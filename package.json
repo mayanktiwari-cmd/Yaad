@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "rm -rf dist-test && tsc -p tsconfig.test.json && node --test dist-test/tests/*.test.js"
+    "test": "rm -rf dist-test && tsc -p tsconfig.test.json && node --test dist-test/tests/*.test.js",
+    "eval": "rm -rf dist-test && tsc -p tsconfig.test.json && node dist-test/eval/run.js"
   },
   "dependencies": {
     "@aws-amplifygen3/backend-client-js": "^1.0.0",

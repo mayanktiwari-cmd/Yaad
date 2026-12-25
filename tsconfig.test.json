@@ -9,6 +9,6 @@
     "outDir": "dist-test",
     "rootDir": "."
   },
-  "include": ["lib/**/*.ts", "tests/**/*.ts"],
+  "include": ["lib/**/*.ts", "eval/**/*.ts", "tests/**/*.ts"],
   "exclude": ["node_modules", "dist-test"]
 }

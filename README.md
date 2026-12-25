@@ -17,8 +17,8 @@ Yaad turns any scanned page, short PDF, or arXiv paper into an active study loop
 
 ## Live Link & Demo Video
 
-- **Live link:** _Pending final deploy verification (`ap-south-1`)_
-- **Demo video:** _To be added in Stage 11_
+- **Live link:** _Deploy latest `main` via `aws amplifygen3 deploy` (`ap-south-1`) and paste URL here_
+- **Demo video:** _To be added before final Dec 30 submission_
 
 ## Architecture
 
