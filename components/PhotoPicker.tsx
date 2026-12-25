@@ -8,9 +8,11 @@ import {
   JPEG_QUALITY,
   MAX_ORIGINAL_BYTES,
 } from "@/lib/image";
+import { PageReader } from "./PageReader";
 
 interface PreviewInfo {
   url: string;
+  blob: Blob;
   originalSize: number;
   resizedSize: number;
   originalDims: string;
@@ -43,6 +45,7 @@ async function resizeToJpeg(file: File): Promise<PreviewInfo> {
 
     return {
       url: URL.createObjectURL(blob),
+      blob,
       originalSize: file.size,
       resizedSize: blob.size,
       originalDims: `${bitmap.width}×${bitmap.height}`,
@@ -55,8 +58,10 @@ async function resizeToJpeg(file: File): Promise<PreviewInfo> {
 
 export function PhotoPicker() {
   const [preview, setPreview] = useState<PreviewInfo | null>(null);
+  const [language, setLanguage] = useState<"en-IN" | "hi-IN">("en-IN");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [reading, setReading] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Release temporary object URLs so mobile browsers do not leak memory.
@@ -84,12 +89,9 @@ export function PhotoPicker() {
 
     setBusy(true);
     try {
-      const next = await resizeToJpeg(file);
-      setPreview(next);
+      setPreview(await resizeToJpeg(file));
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : "Could not read that photo.";
-      setError(message);
+      setError(err instanceof Error ? err.message : "Could not read that photo.");
     } finally {
       setBusy(false);
     }
@@ -113,10 +115,10 @@ export function PhotoPicker() {
         type="file"
         accept="image/jpeg,image/png"
         onChange={handleFileChange}
-        disabled={busy}
+        disabled={busy || reading}
       />
       <p className="hint">
-        JPEG or PNG only. Resized right on your phone; never saved or uploaded yet.
+        JPEG or PNG only. Resized on your phone; photos are never stored.
       </p>
 
       {error && (
@@ -139,10 +141,27 @@ export function PhotoPicker() {
             <br />
             Ready to send: {preview.resizedDims} ({formatBytes(preview.resizedSize)})
           </p>
-          <button type="button" className="clear-btn" onClick={handleClear}>
-            Remove photo
-          </button>
         </div>
+      )}
+
+      <PageReader
+        key={preview?.url ?? "empty"}
+        photoBlob={preview?.blob ?? null}
+        language={language}
+        onLanguageChange={setLanguage}
+        disabled={busy}
+        onReadingChange={setReading}
+      />
+
+      {preview && (
+        <button
+          type="button"
+          className="clear-btn"
+          onClick={handleClear}
+          disabled={reading}
+        >
+          Remove photo
+        </button>
       )}
     </section>
   );
