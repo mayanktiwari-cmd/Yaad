@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { SaveMaterialBox } from "./SaveMaterialBox";
 
 type Language = "en-IN" | "hi-IN";
 
@@ -150,6 +151,11 @@ export function PageReader({
         <div className="result-box" aria-label="Extracted page text">
           <h2 className="result-title">Extracted text</h2>
           <pre className="result-text">{extractedText}</pre>
+          <SaveMaterialBox
+            key={extractedText.slice(0, 64)}
+            extractedText={extractedText}
+            language={language}
+          />
         </div>
       )}
     </div>

@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from "next";
+import { AppShell } from "@/components/AppShell";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Yaad",
-  description: "Photograph a book page today, still remember it next month.",
+  description: "Read a page or a paper, and actually remember it.",
 };
 
 export const viewport: Viewport = {
@@ -15,8 +16,10 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
-      <body>{children}</body>
+    <html lang="en" suppressHydrationWarning>
+      <body>
+        <AppShell>{children}</AppShell>
+      </body>
     </html>
   );
 }
