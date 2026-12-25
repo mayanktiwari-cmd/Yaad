@@ -1,0 +1,47 @@
+import { z } from "zod";
+import { isUuid } from "@/lib/materials";
+import { updateNoteForVisitor } from "@/lib/notes-db";
+import { errorMessage, getVisitorOrError, jsonWithVisitor } from "@/lib/visitor-http";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const updateNoteSchema = z.object({
+  title: z.string().trim().min(1).max(160),
+  header: z.string().trim().max(300).optional(),
+  body: z.string().trim().min(1).max(20_000),
+  footer: z.string().trim().max(300).optional(),
+});
+
+export async function PATCH(
+  request: Request,
+  context: { params: Promise<{ id: string }> },
+) {
+  const { id } = await context.params;
+  if (!isUuid(id)) return Response.json({ error: "Invalid note id." }, { status: 400 });
+  const auth = getVisitorOrError(request);
+  if (!auth.ok) return auth.response;
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonWithVisitor({ error: "Invalid JSON body." }, 400, auth.session);
+  }
+  const parsed = updateNoteSchema.safeParse(body);
+  if (!parsed.success) {
+    return jsonWithVisitor({ error: "Please provide valid title and text." }, 400, auth.session);
+  }
+
+  try {
+    const note = await updateNoteForVisitor(auth.session.visitorId, id, parsed.data);
+    if (!note) return jsonWithVisitor({ error: "Note not found." }, 404, auth.session);
+    return jsonWithVisitor({ note }, 200, auth.session);
+  } catch (err) {
+    return jsonWithVisitor(
+      { error: errorMessage(err, "Could not update note.") },
+      500,
+      auth.session,
+    );
+  }
+}
