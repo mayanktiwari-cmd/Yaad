@@ -14,6 +14,7 @@ export const SUPPORTED_LANGUAGES = ["en-IN", "hi-IN"] as const;
 export type DocLanguage = (typeof SUPPORTED_LANGUAGES)[number];
 
 export const MIN_READABLE_CHARS = 20;
+export const MAX_PDF_PAGES = 10;
 const JOB_ID_PATTERN = /^[a-zA-Z0-9-]{4,80}$/;
 
 const parseStartSchema = z.object({
@@ -87,7 +88,11 @@ export function extractTextFromResults(results: ParseResults): {
 }
 
 export async function startParseJob(
-  file: { bytes: Uint8Array; mimeType: "image/jpeg" | "image/png"; filename: string },
+  file: {
+    bytes: Uint8Array;
+    mimeType: "image/jpeg" | "image/png" | "application/pdf";
+    filename: string;
+  },
   language: DocLanguage,
 ): Promise<{ jobId: string; status: string }> {
   if (isMockAiEnabled()) {
@@ -161,6 +166,12 @@ export async function getParseJobOutcome(jobId: string): Promise<JobOutcome> {
   });
 
   const { text, pageCount } = extractTextFromResults(results);
+  if (pageCount > MAX_PDF_PAGES) {
+    return {
+      status: "failed",
+      message: `This PDF has ${pageCount} pages. The limit is ${MAX_PDF_PAGES} pages.`,
+    };
+  }
   if (countNonWhitespace(text) < MIN_READABLE_CHARS) {
     return {
       status: "unreadable",
