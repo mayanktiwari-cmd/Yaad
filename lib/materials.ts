@@ -5,11 +5,21 @@ export const MATERIAL_LANGUAGES = ["en-IN", "hi-IN"] as const;
 export const MAX_TITLE_LENGTH = 160;
 export const MAX_TEXT_LENGTH = 100_000;
 
+export const paperSummaryValueSchema = z.object({
+  problem: z.string(),
+  method: z.string(),
+  results: z.string(),
+  limitations: z.string(),
+});
+export type PaperSummaryValue = z.infer<typeof paperSummaryValueSchema>;
+
 export const createMaterialSchema = z.object({
   title: z.string().trim().min(1).max(MAX_TITLE_LENGTH).optional(),
   sourceType: z.enum(SOURCE_TYPES).default("image"),
   language: z.enum(MATERIAL_LANGUAGES).default("en-IN"),
   extractedText: z.string().trim().min(1).max(MAX_TEXT_LENGTH),
+  pageCount: z.number().int().min(1).max(50).optional(),
+  arxivId: z.string().trim().min(1).max(40).optional(),
 });
 
 export const materialRowSchema = z.object({
@@ -19,6 +29,11 @@ export const materialRowSchema = z.object({
   source_type: z.enum(SOURCE_TYPES),
   language: z.enum(MATERIAL_LANGUAGES),
   extracted_text: z.string().min(1),
+  summary_json: paperSummaryValueSchema.nullable().optional(),
+  summary_partial: z.boolean().optional(),
+  arxiv_id: z.string().nullable().optional(),
+  is_demo: z.boolean().optional(),
+  page_count: z.number().optional(),
   created_at: z.string().min(1),
 });
 
@@ -30,6 +45,11 @@ export interface MaterialSummary {
   sourceType: (typeof SOURCE_TYPES)[number];
   language: (typeof MATERIAL_LANGUAGES)[number];
   extractedText: string;
+  summary: PaperSummaryValue | null;
+  summaryPartial: boolean;
+  arxivId: string | null;
+  isDemo: boolean;
+  pageCount: number;
   createdAt: string;
 }
 
@@ -51,6 +71,11 @@ export function toMaterialSummary(row: MaterialRow): MaterialSummary {
     sourceType: row.source_type,
     language: row.language,
     extractedText: row.extracted_text,
+    summary: row.summary_json ?? null,
+    summaryPartial: row.summary_partial ?? false,
+    arxivId: row.arxiv_id ?? null,
+    isDemo: row.is_demo ?? false,
+    pageCount: row.page_count ?? 1,
     createdAt: row.created_at,
   };
 }

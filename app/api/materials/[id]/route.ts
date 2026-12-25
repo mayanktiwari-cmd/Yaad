@@ -1,7 +1,6 @@
-import { NextResponse } from "next/server";
 import { isUuid } from "@/lib/materials";
 import { getMaterialForVisitor } from "@/lib/materials-db";
-import { resolveVisitorFromRequest } from "@/lib/visitor";
+import { errorMessage, getVisitorOrError, jsonWithVisitor } from "@/lib/visitor-http";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,32 +11,23 @@ export async function GET(
 ) {
   const { id } = await context.params;
   if (!isUuid(id)) {
-    return NextResponse.json({ error: "Invalid material id." }, { status: 400 });
+    return Response.json({ error: "Invalid material id." }, { status: 400 });
   }
 
-  let visitor: { visitorId: string; setCookieHeader: string | null };
-  try {
-    visitor = resolveVisitorFromRequest(request);
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "Visitor cookie error.";
-    return NextResponse.json({ error: message }, { status: 500 });
-  }
+  const auth = getVisitorOrError(request);
+  if (!auth.ok) return auth.response;
 
   try {
-    const material = await getMaterialForVisitor(visitor.visitorId, id);
-    const res = material
-      ? NextResponse.json({ material }, { status: 200 })
-      : NextResponse.json({ error: "Material not found." }, { status: 404 });
-    if (visitor.setCookieHeader) {
-      res.headers.append("Set-Cookie", visitor.setCookieHeader);
+    const material = await getMaterialForVisitor(auth.session.visitorId, id);
+    if (!material) {
+      return jsonWithVisitor({ error: "Material not found." }, 404, auth.session);
     }
-    return res;
+    return jsonWithVisitor({ material }, 200, auth.session);
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Could not load material.";
-    const res = NextResponse.json({ error: message }, { status: 500 });
-    if (visitor.setCookieHeader) {
-      res.headers.append("Set-Cookie", visitor.setCookieHeader);
-    }
-    return res;
+    return jsonWithVisitor(
+      { error: errorMessage(err, "Could not load material.") },
+      500,
+      auth.session,
+    );
   }
 }
