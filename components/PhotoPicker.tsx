@@ -146,7 +146,9 @@ export function PhotoPicker() {
 
       <PageReader
         key={preview?.url ?? "empty"}
-        photoBlob={preview?.blob ?? null}
+        uploadBlob={preview?.blob ?? null}
+        filename="page.jpg"
+        sourceType="image"
         language={language}
         onLanguageChange={setLanguage}
         disabled={busy}

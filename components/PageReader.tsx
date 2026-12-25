@@ -9,7 +9,9 @@ const POLL_INTERVAL_MS = 2000;
 const POLL_MAX_MS = 60_000;
 
 interface PageReaderProps {
-  photoBlob: Blob | null;
+  uploadBlob: Blob | null;
+  filename?: string;
+  sourceType?: "image" | "pdf";
   language: Language;
   onLanguageChange: (language: Language) => void;
   disabled: boolean;
@@ -17,7 +19,9 @@ interface PageReaderProps {
 }
 
 export function PageReader({
-  photoBlob,
+  uploadBlob,
+  filename = "page.jpg",
+  sourceType = "image",
   language,
   onLanguageChange,
   disabled,
@@ -26,6 +30,7 @@ export function PageReader({
   const [reading, setReading] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [extractedText, setExtractedText] = useState<string | null>(null);
+  const [pageCount, setPageCount] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -36,7 +41,7 @@ export function PageReader({
   }, []);
 
   async function handleReadPage() {
-    if (!photoBlob) return;
+    if (!uploadBlob) return;
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
@@ -45,11 +50,11 @@ export function PageReader({
     onReadingChange(true);
     setError(null);
     setExtractedText(null);
-    setStatusMessage("Uploading photo...");
+    setStatusMessage(sourceType === "pdf" ? "Uploading PDF..." : "Uploading photo...");
 
     try {
       const form = new FormData();
-      form.append("file", photoBlob, "page.jpg");
+      form.append("file", uploadBlob, filename);
       form.append("language", language);
 
       const startRes = await fetch("/api/pages/read", {
@@ -59,11 +64,11 @@ export function PageReader({
       });
       const startData = (await startRes.json()) as { jobId?: string; error?: string };
       if (!startRes.ok || !startData.jobId) {
-        throw new Error(startData.error ?? "Could not start page reading.");
+        throw new Error(startData.error ?? "Could not start reading.");
       }
 
       const deadline = Date.now() + POLL_MAX_MS;
-      setStatusMessage("Reading page text...");
+      setStatusMessage("Reading text with Sarvam Document AI...");
 
       while (Date.now() < deadline) {
         const pollRes = await fetch(
@@ -73,19 +78,21 @@ export function PageReader({
         const pollData = (await pollRes.json()) as {
           status?: string;
           text?: string;
+          pageCount?: number;
           message?: string;
           error?: string;
         };
         if (!pollRes.ok) {
-          throw new Error(pollData.error ?? "Error while checking page reading.");
+          throw new Error(pollData.error ?? "Error while checking reading progress.");
         }
         if (pollData.status === "completed" && typeof pollData.text === "string") {
           setExtractedText(pollData.text);
+          setPageCount(pollData.pageCount ?? 1);
           setStatusMessage(null);
           return;
         }
         if (pollData.status === "unreadable" || pollData.status === "failed") {
-          throw new Error(pollData.message ?? "Could not read text from this photo.");
+          throw new Error(pollData.message ?? "Could not read text from this file.");
         }
         await new Promise<void>((resolve, reject) => {
           const timer = setTimeout(resolve, POLL_INTERVAL_MS);
@@ -103,7 +110,7 @@ export function PageReader({
       throw new Error("Reading took too long (over 60 seconds). Please try again.");
     } catch (err) {
       if (err instanceof Error && err.name === "AbortError") return;
-      setError(err instanceof Error ? err.message : "Could not read that page.");
+      setError(err instanceof Error ? err.message : "Could not read that file.");
       setStatusMessage(null);
     } finally {
       setReading(false);
@@ -115,7 +122,7 @@ export function PageReader({
     <div className="reader-wrap">
       <div className="row">
         <label className="lang-label" htmlFor="page-language">
-          Page language
+          Language
         </label>
         <select
           id="page-language"
@@ -129,14 +136,14 @@ export function PageReader({
         </select>
       </div>
 
-      {photoBlob && (
+      {uploadBlob && (
         <button
           type="button"
           className="action-btn"
           onClick={handleReadPage}
           disabled={reading || disabled}
         >
-          {reading ? "Reading..." : "Read page text"}
+          {reading ? "Reading..." : sourceType === "pdf" ? "Read PDF text" : "Read page text"}
         </button>
       )}
 
@@ -148,13 +155,15 @@ export function PageReader({
       )}
 
       {extractedText !== null && (
-        <div className="result-box" aria-label="Extracted page text">
+        <div className="result-box" aria-label="Extracted text">
           <h2 className="result-title">Extracted text</h2>
           <pre className="result-text">{extractedText}</pre>
           <SaveMaterialBox
             key={extractedText.slice(0, 64)}
             extractedText={extractedText}
             language={language}
+            sourceType={sourceType}
+            pageCount={pageCount}
           />
         </div>
       )}

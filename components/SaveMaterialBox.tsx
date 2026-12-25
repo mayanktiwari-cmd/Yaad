@@ -1,11 +1,13 @@
 "use client";
 
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 interface SaveMaterialBoxProps {
   extractedText: string;
   language: "en-IN" | "hi-IN";
+  sourceType?: "image" | "pdf" | "arxiv";
+  pageCount?: number;
 }
 
 function suggestTitle(text: string): string {
@@ -17,10 +19,15 @@ function suggestTitle(text: string): string {
   return first.length <= 60 ? first : `${first.slice(0, 57).trimEnd()}...`;
 }
 
-export function SaveMaterialBox({ extractedText, language }: SaveMaterialBoxProps) {
+export function SaveMaterialBox({
+  extractedText,
+  language,
+  sourceType = "image",
+  pageCount = 1,
+}: SaveMaterialBoxProps) {
+  const router = useRouter();
   const [title, setTitle] = useState(() => suggestTitle(extractedText));
   const [saving, setSaving] = useState(false);
-  const [savedId, setSavedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function handleSave() {
@@ -32,9 +39,10 @@ export function SaveMaterialBox({ extractedText, language }: SaveMaterialBoxProp
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           title: title.trim() || undefined,
-          sourceType: "image",
+          sourceType,
           language,
           extractedText,
+          pageCount,
         }),
       });
       const data = (await res.json()) as {
@@ -42,26 +50,13 @@ export function SaveMaterialBox({ extractedText, language }: SaveMaterialBoxProp
         error?: string;
       };
       if (!res.ok || !data.material?.id) {
-        throw new Error(data.error ?? "Could not save this page.");
+        throw new Error(data.error ?? "Could not save this reading.");
       }
-      setSavedId(data.material.id);
+      router.push(`/?id=${encodeURIComponent(data.material.id)}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save this page.");
-    } finally {
+      setError(err instanceof Error ? err.message : "Could not save this reading.");
       setSaving(false);
     }
-  }
-
-  if (savedId) {
-    return (
-      <div className="save-box">
-        <p className="success">Saved to your library.</p>
-        <p className="hint">
-          <Link href={`/library`}>Open Library</Link> or{" "}
-          <Link href={`/?id=${encodeURIComponent(savedId)}`}>view saved page</Link>.
-        </p>
-      </div>
-    );
   }
 
   return (
@@ -85,7 +80,7 @@ export function SaveMaterialBox({ extractedText, language }: SaveMaterialBoxProp
         onClick={handleSave}
         disabled={saving}
       >
-        {saving ? "Saving..." : "Save to library"}
+        {saving ? "Saving..." : "Save and open study view"}
       </button>
       {error && (
         <p className="error" role="alert">
