@@ -1,0 +1,37 @@
+import { deleteAllVisitorData, getProfileStatsForVisitor } from "@/lib/profile-db";
+import { errorMessage, getVisitorOrError, jsonWithVisitor } from "@/lib/visitor-http";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+export async function GET(request: Request) {
+  const auth = getVisitorOrError(request);
+  if (!auth.ok) return auth.response;
+
+  try {
+    const stats = await getProfileStatsForVisitor(auth.session.visitorId);
+    return jsonWithVisitor({ stats }, 200, auth.session);
+  } catch (err) {
+    return jsonWithVisitor(
+      { error: errorMessage(err, "Could not load profile stats.") },
+      500,
+      auth.session,
+    );
+  }
+}
+
+export async function DELETE(request: Request) {
+  const auth = getVisitorOrError(request);
+  if (!auth.ok) return auth.response;
+
+  try {
+    await deleteAllVisitorData(auth.session.visitorId);
+    return jsonWithVisitor({ deleted: true }, 200, auth.session);
+  } catch (err) {
+    return jsonWithVisitor(
+      { error: errorMessage(err, "Could not delete visitor data.") },
+      500,
+      auth.session,
+    );
+  }
+}
