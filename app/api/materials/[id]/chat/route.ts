@@ -1,0 +1,141 @@
+import { z } from "zod";
+import {
+  findRelevantPastSnippets,
+  insertMessageForMaterial,
+  listMessagesForMaterial,
+} from "@/lib/chat-db";
+import { isUuid } from "@/lib/materials";
+import { getMaterialForVisitor } from "@/lib/materials-db";
+import { askSideChat } from "@/lib/sarvam/chat";
+import { SarvamError } from "@/lib/sarvam/client";
+import { checkIfUserIsStuck } from "@/lib/sarvam/prism";
+import { checkAndRecordUsage, UsageCapError } from "@/lib/usage-db";
+import { errorMessage, getVisitorOrError, jsonWithVisitor } from "@/lib/visitor-http";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const chatInputSchema = z.object({
+  passage: z.string().trim().min(1).max(3000),
+  question: z.string().trim().min(1).max(600),
+});
+
+export async function GET(
+  request: Request,
+  context: { params: Promise<{ id: string }> },
+) {
+  const { id } = await context.params;
+  if (!isUuid(id)) return Response.json({ error: "Invalid material id." }, { status: 400 });
+  const auth = getVisitorOrError(request);
+  if (!auth.ok) return auth.response;
+
+  try {
+    const messages = await listMessagesForMaterial(auth.session.visitorId, id);
+    return jsonWithVisitor({ messages }, 200, auth.session);
+  } catch (err) {
+    return jsonWithVisitor(
+      { error: errorMessage(err, "Could not load chat.") },
+      500,
+      auth.session,
+    );
+  }
+}
+
+export async function POST(
+  request: Request,
+  context: { params: Promise<{ id: string }> },
+) {
+  const { id } = await context.params;
+  if (!isUuid(id)) return Response.json({ error: "Invalid material id." }, { status: 400 });
+  const auth = getVisitorOrError(request);
+  if (!auth.ok) return auth.response;
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonWithVisitor({ error: "Invalid JSON body." }, 400, auth.session);
+  }
+  const parsed = chatInputSchema.safeParse(body);
+  if (!parsed.success) {
+    return jsonWithVisitor(
+      { error: "Select a passage and write a question first." },
+      400,
+      auth.session,
+    );
+  }
+
+  try {
+    const material = await getMaterialForVisitor(auth.session.visitorId, id);
+    if (!material) {
+      return jsonWithVisitor({ error: "Material not found." }, 404, auth.session);
+    }
+
+    await checkAndRecordUsage(auth.session.visitorId, "side_chat");
+    const history = await listMessagesForMaterial(auth.session.visitorId, id);
+    const pastSnippets = await findRelevantPastSnippets(
+      auth.session.visitorId,
+      id,
+      `${parsed.data.passage} ${parsed.data.question}`,
+    );
+
+    const userMsg = await insertMessageForMaterial({
+      visitorId: auth.session.visitorId,
+      materialId: id,
+      role: "user",
+      content: parsed.data.question,
+      passage: parsed.data.passage,
+    });
+
+    const reply = await askSideChat({
+      passage: parsed.data.passage,
+      materialExcerpt: material.extractedText,
+      question: parsed.data.question,
+      history: history.map((m) => ({ role: m.role, content: m.content })),
+      pastSnippets,
+    });
+
+    const assistantMsg = await insertMessageForMaterial({
+      visitorId: auth.session.visitorId,
+      materialId: id,
+      role: "assistant",
+      content: reply.answer,
+      passage: parsed.data.passage,
+      citedSource: reply.cited_source,
+      promptVersion: reply.promptVersion,
+    });
+
+    const stuckCheck =
+      history.length >= 1
+        ? await checkIfUserIsStuck({
+            passage: parsed.data.passage,
+            messages: [
+              ...history.slice(-3).map((m) => ({ role: m.role, content: m.content })),
+              { role: "user", content: parsed.data.question },
+            ],
+          })
+        : { isStuck: false, probability: 0 };
+
+    return jsonWithVisitor(
+      {
+        messages: [userMsg, assistantMsg],
+        isStuck: stuckCheck.isStuck,
+        stuckProbability: stuckCheck.probability,
+      },
+      201,
+      auth.session,
+    );
+  } catch (err) {
+    if (err instanceof UsageCapError) {
+      return jsonWithVisitor({ error: err.message }, 429, auth.session);
+    }
+    if (err instanceof SarvamError) {
+      return jsonWithVisitor({ error: err.message }, err.status, auth.session);
+    }
+    return jsonWithVisitor(
+      { error: errorMessage(err, "Could not answer doubt.") },
+      500,
+      auth.session,
+    );
+  }
+}
