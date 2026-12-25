@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import { ThemeToggle } from "./ThemeToggle";
 
 const NAV_ITEMS = [
@@ -14,6 +15,22 @@ const NAV_ITEMS = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const [dueCount, setDueCount] = useState(0);
+
+  useEffect(() => {
+    function loadDue() {
+      fetch("/api/revise")
+        .then(async (res) => {
+          if (!res.ok) return;
+          const data = (await res.json()) as { dueCount?: number };
+          if (typeof data.dueCount === "number") setDueCount(data.dueCount);
+        })
+        .catch(() => {});
+    }
+    loadDue();
+    window.addEventListener("yaad-reviews-changed", loadDue);
+    return () => window.removeEventListener("yaad-reviews-changed", loadDue);
+  }, [pathname]);
 
   return (
     <div className="shell">
@@ -33,6 +50,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   aria-current={active ? "page" : undefined}
                 >
                   {item.label}
+                  {item.href === "/revise" && dueCount > 0 && (
+                    <span className="badge">{dueCount}</span>
+                  )}
                 </Link>
               );
             })}
@@ -54,6 +74,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               aria-current={active ? "page" : undefined}
             >
               {item.label}
+              {item.href === "/revise" && dueCount > 0 && (
+                <span className="badge">{dueCount}</span>
+              )}
             </Link>
           );
         })}
