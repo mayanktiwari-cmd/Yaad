@@ -1,5 +1,7 @@
 "use client";
 
+import { Listen } from "./SpeechPlayer";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { DueReviewItem } from "@/lib/reviews-db";
@@ -150,6 +152,7 @@ export function ReviseBoard() {
                   <span className="pill">{item.intervalDays}d rule</span>
                 </div>
                 <p className="material-snippet">{item.body}</p>
+                <Listen label="Listen to note" text={item.body} />
                 {item.sourceQuote && (
                   <blockquote className="quote">“{item.sourceQuote}”</blockquote>
                 )}

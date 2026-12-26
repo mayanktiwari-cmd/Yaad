@@ -1,5 +1,7 @@
 "use client";
 
+import { Listen } from "./SpeechPlayer";
+
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import type { MaterialSummary } from "@/lib/materials";
@@ -57,6 +59,7 @@ export function DocumentViewer({ material, expanded, setExpanded }: {
           <span className="doc-label">{material.isDemo ? "Sample reading" : isPdf ? "PDF" : material.sourceType === "arxiv" ? "Research paper" : "Book page"}</span>
           <h1>{material.title}</h1>
         </div>
+        <Listen label="Listen to reading" text={material.extractedText} />
         {!expanded && <button className="study-btn" aria-expanded={!collapsed}
           onClick={() => setCollapsed(!collapsed)}>{collapsed ? "Show document" : "Collapse"}</button>}
       </div>

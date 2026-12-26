@@ -77,3 +77,10 @@ The owner reported a successful preview deployment `5xs140t8ob` with three migra
 Reproduced the reported slide question on preview with synthetic data, receiving HTTP 502. The old local build with the real Sarvam provider reproduced a 200 from 105B whose JSON omitted the three expected fields. Switched reading chat to strict structured output and separated the question from source data. Kept schema validation, bounded retry time, optional past readings and stuck detection, and added safe error messages for configuration, service and response problems. In isolated Chrome with local PostgreSQL and the real provider, the same question returned 201 and explained the slide. A follow-up requesting Hindi returned a mixed-language answer, Prism responded and four messages reloaded. Preview needs redeployment.
 
 All 43 tests, lint, typecheck and production build passed. To check on preview, open a reading, ask what the slide teaches, ask a related follow-up and reload.
+
+## Speech and listening — 27 Dec
+
+- Integrated Bulbul v4 Flash and Saaras v4 through the server-side Sarvam client and signed visitor usage caps, with audio validation and private no-store responses. No new dependency. Recordings and playback use memory only. The browser stops recording at 27 seconds and leaves the transcript editable.
+- Added reading, selection, answer, note, revision and quiz listening with pause, resume, speed and stop. Added speech entry for questions and quiz answers. See README for test steps.
+- The real speech API round trip returned audio and transcribed a synthetic question. Isolated mobile-sized Chrome played generated audio, paused, changed speed, resumed and stopped. A generated signal fed through MediaRecorder produced the expected editable transcript with a US spelling difference. Sending happened only after an edit and a click. Cancellation sent no question. Physical microphone and deployed preview verification remain open.
+- All 45 tests, lint, typecheck and production build passed.

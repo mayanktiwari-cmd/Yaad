@@ -1,5 +1,7 @@
 "use client";
 
+import { Listen } from "./SpeechPlayer";
+
 import { useEffect, useRef, useState } from "react";
 import { deriveMaterialTitle } from "@/lib/materials";
 import { createNoteSaver } from "@/lib/save-note";
@@ -29,7 +31,7 @@ export function SelectionMenu({ materialId, onAsk }: {
       if (!area || !text) return setClip(null);
       const box = range.getBoundingClientRect();
       const x = Math.max(10, Math.min(innerWidth - 378, box.left + box.width / 2 - 184));
-      const y = box.top > 245 ? box.top - 182 : Math.max(4, Math.min(innerHeight - 230, box.bottom + 10));
+      const y = box.top > 300 ? box.top - 236 : Math.max(4, Math.min(innerHeight - 230, box.bottom + 10));
       setClip({ text, x, y, source: area.dataset.selectable === "document" });
       setTitle(deriveMaterialTitle(text));
       setStatus("");
@@ -81,6 +83,10 @@ export function SelectionMenu({ materialId, onAsk }: {
       <input id="clip-title" className="text-input" value={title} maxLength={160}
         onChange={(e) => setTitle(e.target.value)} />
       <div className="clip-buttons" onMouseDown={(e) => e.preventDefault()}>
+        <Listen label="Listen" text={clip.text} onStart={() => {
+          setClip(null);
+          window.getSelection()?.removeAllRanges();
+        }} />
         <button disabled={busy || long} onClick={() => saveClip("sticky")}>+ Sticky note</button>
         <button disabled={busy || long} onClick={() => saveClip("notebook")}>+ Notebook</button>
         {clip.source && <button disabled={busy || clip.text.length > 3000} onClick={() => {

@@ -147,3 +147,46 @@
 @media (max-width: 355px) {
   .doc-controls:has(.doc-switch) { display: flex; }
 }
+.voice-row, .voice-button, .speech-bar {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  flex-wrap: wrap;
+}
+.voice-button, .speech-bar :is(button, select), .study-reader .voice-button {
+  width: fit-content;
+  min-height: 44px;
+  font: inherit;
+  font-weight: 600;
+  font-size: .9rem;
+  color: var(--text);
+  background: var(--surface);
+  border-radius: 12px;
+  padding: .45rem .75rem;
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+.voice-button svg { color: var(--accent); }
+.voice-button:hover, .speech-bar button:hover { border-color: var(--accent); }
+.voice-button:disabled, .speech-bar button:disabled { opacity: .55; cursor: default; }
+.composer .row-between { margin-top: .5rem; }
+.speech-bar {
+  position: fixed;
+  z-index: 45;
+  bottom: 4rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(95vw, 33rem);
+  padding: .7rem 1rem;
+  justify-content: space-between;
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  box-shadow: 0 5px 25px color-mix(in srgb, var(--text) 12%, transparent);
+  border-radius: 18px;
+}
+.speech-bar [role=status] { font-size: .9rem; font-weight: 600; }
+body:has(.speech-bar) .main { padding-bottom: 15rem; }
+@media (min-width: 720px) {
+  .speech-bar { bottom: 1rem; }
+  body:has(.speech-bar) .composer { bottom: 6rem; }
+}

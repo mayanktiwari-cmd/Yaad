@@ -1,5 +1,8 @@
 "use client";
 
+import { Listen } from "./SpeechPlayer";
+import { VoiceInput } from "./VoiceInput";
+
 import { useEffect, useState } from "react";
 import type { QuestionItem } from "@/lib/quiz-db";
 
@@ -16,6 +19,7 @@ interface GradeView {
 
 export function QuizPanel({ materialId }: { materialId: string }) {
   const [questions, setQuestions] = useState<QuestionItem[]>([]);
+  const [speaking, setSpeaking] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [grades, setGrades] = useState<Record<string, GradeView>>({});
   const [loading, setLoading] = useState(true);
@@ -144,18 +148,29 @@ export function QuizPanel({ materialId }: { materialId: string }) {
             <p className="small-title">
               Q{index + 1}. {q.promptText}
             </p>
+            <div className="voice-row">
+              <Listen label="Listen to question" text={q.promptText} />
+              <VoiceInput disabled={!!speaking || gradingId === q.id}
+                onBusy={(busy) => setSpeaking(busy ? q.id : null)}
+                onText={(text) => setAnswers((prev) => ({
+                  ...prev, [q.id]: [prev[q.id], text].filter(Boolean).join(" "),
+                }))} />
+            </div>
             <textarea
+              aria-label={`Answer ${index + 1}`}
+              maxLength={1500}
               className="text-input"
               rows={2}
               value={answers[q.id] ?? ""}
               onChange={(e) => setAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))}
               placeholder="Type what you remember (empty scores 0 without calling AI)..."
             />
+            {(answers[q.id]?.length ?? 0) > 1500 && <p className="error">Shorten your answer to 1,500 characters.</p>}
             <button
               type="button"
               className="secondary-btn"
               onClick={() => handleGrade(q.id)}
-              disabled={gradingId === q.id}
+              disabled={gradingId === q.id || speaking === q.id || (answers[q.id]?.length ?? 0) > 1500}
             >
               {gradingId === q.id ? "Grading..." : "Check answer"}
             </button>

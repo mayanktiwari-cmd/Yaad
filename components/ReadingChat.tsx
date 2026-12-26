@@ -1,5 +1,8 @@
 "use client";
 
+import { Listen } from "./SpeechPlayer";
+import { VoiceInput } from "./VoiceInput";
+
 import { useEffect, useRef, useState } from "react";
 import type { ChatMessageItem } from "@/lib/chat-db";
 import type { MaterialSummary } from "@/lib/materials";
@@ -18,6 +21,7 @@ export function ReadingChat({ material, passage, clear }: {
   material: MaterialSummary; passage: string; clear: () => void;
 }) {
   const [messages, setMessages] = useState<ChatMessageItem[]>([]);
+  const [speaking, setSpeaking] = useState(false);
   const [question, setQuestion] = useState("");
   const [pending, setPending] = useState("");
   const [stuck, setStuck] = useState(false);
@@ -42,7 +46,7 @@ export function ReadingChat({ material, passage, clear }: {
 
   async function ask(text: string) {
     const prompt = text.trim();
-    if (!prompt || pending || loading) return;
+    if (!prompt || pending || loading || speaking || prompt.length > 600) return;
     setPending(prompt);
     setError("");
     setStuck(false);
@@ -82,6 +86,7 @@ export function ReadingChat({ material, passage, clear }: {
               <span data-selectable="question">{m.content}</span>
             </> : <>
               <ChatAnswer text={m.content} />
+              <Listen label="Listen to answer" text={m.content.replace(/^(?:#+|>) +|\*\*|```/gm, "")} />
               {m.citedSource && <p className="hint">Earlier reading · {m.citedSource}</p>}
             </>}
           </div>
@@ -93,7 +98,7 @@ export function ReadingChat({ material, passage, clear }: {
       </div>
       {!pending && <div className="prompt-list">
         {prompts.map(([title, prompt]) => (
-          <button className="study-btn" key={title} disabled={loading} onClick={() => ask(prompt)}>{title}</button>
+          <button className="study-btn" key={title} disabled={loading || speaking} onClick={() => ask(prompt)}>{title}</button>
         ))}
       </div>}
       {error && <p className="error" role="alert">{error}</p>}
@@ -104,14 +109,24 @@ export function ReadingChat({ material, passage, clear }: {
         <div className="composer-row">
           <textarea id="doubt-input" aria-label="Ask Yaad" rows={2} maxLength={600}
             placeholder={passage ? "Ask about the selection…" : "Ask about this reading or a related idea…"}
-            value={question} onChange={(e) => setQuestion(e.target.value)} disabled={!!pending}
+            value={question} onChange={(e) => setQuestion(e.target.value)} disabled={!!pending || speaking}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault();
                 void ask(question);
               }
             }} />
-          <button className="send-btn" disabled={loading || !!pending || !question.trim()}>Send ↑</button>
+        </div>
+        {question.length > 600 && <p className="error">Shorten your draft to 600 characters before sending.</p>}
+        <div className="row-between">
+          <VoiceInput disabled={loading || !!pending} onBusy={setSpeaking}
+            onText={(text) => {
+              setQuestion((prev) => [prev, text].filter(Boolean).join(" "));
+              requestAnimationFrame(() => document.getElementById("doubt-input")?.focus());
+            }} />
+          <button className="send-btn" disabled={loading || !!pending || speaking || !question.trim() || question.length > 600}>
+            Send ↑
+          </button>
         </div>
       </form>
       <DraftNoteForm materialId={material.id} passage={passage || material.extractedText.slice(0, 3000)}

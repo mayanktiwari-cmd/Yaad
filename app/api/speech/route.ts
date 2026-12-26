@@ -1,0 +1,49 @@
+import { z } from "zod";
+import { MAX_SPEECH_CHARS, MAX_VOICE_BYTES, recordingType } from "@/lib/speech";
+import { readAloud, transcribe } from "@/lib/sarvam/speech";
+import { studyFailure } from "@/lib/sarvam/failure";
+import { SarvamError } from "@/lib/sarvam/client";
+import { checkAndRecordUsage, UsageCapError } from "@/lib/usage-db";
+import { getVisitorOrError, jsonWithVisitor } from "@/lib/visitor-http";
+import { reportFailure } from "@/lib/server-failure";
+
+export const runtime = "nodejs";
+const passage = z.object({ text: z.string().trim().min(1).max(MAX_SPEECH_CHARS) });
+
+export async function POST(request: Request) {
+  const auth = getVisitorOrError(request);
+  if (!auth.ok) return auth.response;
+  const { session } = auth;
+  const fail = (error: string, status = 400) => jsonWithVisitor({ error }, status, session);
+  const type = request.headers.get("content-type") ?? "";
+  const size = Number(request.headers.get("content-length"));
+  if (!process.env.AMPLIFY_BACKEND_URL?.trim()) return fail("Storage unavailable.", 503);
+  try {
+    if (type.startsWith("application/json")) {
+      if (size > 8192) return fail("Choose a shorter passage.", 413);
+      const input = passage.safeParse(await request.json().catch(() => null));
+      if (!input.success) return fail("Choose a passage to read.");
+      await checkAndRecordUsage(session.visitorId, "listen");
+      const audio = await readAloud(input.data.text);
+      return jsonWithVisitor({ audio }, 200, session);
+    }
+
+    if (!type.startsWith("multipart/form-data")) return fail("Unknown speech request.", 415);
+    if (size > MAX_VOICE_BYTES + 8192) return fail("Try a shorter recording.", 413);
+    const form = await request.formData().catch(() => null);
+    const file = form?.get("file");
+    if (!(file instanceof File) || file.size > MAX_VOICE_BYTES) return fail("Record up to 27 seconds.");
+    const ext = recordingType(new Uint8Array(await file.arrayBuffer()), file.type);
+    if (!ext) return fail("Unsupported audio. Try recording again in a different browser.");
+    await checkAndRecordUsage(session.visitorId, "transcribe");
+    const transcript = await transcribe(file, ext);
+    if (!transcript) return fail("No speech detected. Try speaking closer to the microphone.", 422);
+    return jsonWithVisitor({ transcript }, 200, session);
+  } catch (err) {
+    if (err instanceof UsageCapError) return fail(err.message, 429);
+    if (err instanceof SarvamError) {
+      return jsonWithVisitor(studyFailure("speech", err), err.status === 429 ? 429 : 502, session);
+    }
+    return fail(reportFailure("speech", err, "Speech unavailable."), 500);
+  }
+}

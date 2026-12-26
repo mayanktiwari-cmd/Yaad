@@ -1,3 +1,4 @@
+import { SpeechPlayer } from "@/components/SpeechPlayer";
 import { ReviseBoard } from "@/components/ReviseBoard";
 
 export default function RevisePage() {
@@ -5,7 +6,7 @@ export default function RevisePage() {
     <section className="page-narrow">
       <h1 className="page-title">Revise</h1>
       <p className="tagline">Due today, spaced intervals, and active recall.</p>
-      <ReviseBoard />
+      <SpeechPlayer><ReviseBoard /></SpeechPlayer>
     </section>
   );
 }

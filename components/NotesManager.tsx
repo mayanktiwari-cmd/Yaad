@@ -1,5 +1,7 @@
 "use client";
 
+import { Listen } from "./SpeechPlayer";
+
 import { ManualNoteForm } from "./ManualNoteForm";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -172,6 +174,7 @@ export function NotesManager() {
             <p className="material-snippet">{n.body}</p>
           )}
           {n.sourceQuote && <blockquote className="quote">“{n.sourceQuote}”</blockquote>}
+          <Listen label="Listen to note" text={[n.title, n.header, n.body, n.footer].filter(Boolean).join("\n")} />
           {n.footer && <p className="hint" style={{ marginTop: 0 }}>{n.footer}</p>}
         </article>
       ))}

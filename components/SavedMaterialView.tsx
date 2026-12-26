@@ -1,5 +1,7 @@
 "use client";
 
+import { SpeechPlayer } from "./SpeechPlayer";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { MaterialSummary } from "@/lib/materials";
@@ -56,6 +58,7 @@ export function SavedMaterialView({ id }: { id: string }) {
   }
 
   return (
+    <SpeechPlayer>
     <div className="study-reader">
       <DocumentViewer material={material} expanded={expanded} setExpanded={setExpanded} />
       <ReadingChat material={material} passage={selectedPassage} clear={() => setSelectedPassage("")} />
@@ -78,5 +81,6 @@ export function SavedMaterialView({ id }: { id: string }) {
       </details>
       <Link href="/" className="clear-btn">Add another page or paper</Link>
     </div>
+    </SpeechPlayer>
   );
 }

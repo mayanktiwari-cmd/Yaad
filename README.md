@@ -46,6 +46,8 @@ Phone / Desktop Browser (Next.js 16 + React 19, Day/Night CSS variables)
 | Product | Model / Endpoint | Role in Yaad |
 |---|---|---|
 | **Sarvam Document AI** | `sarvam-vision-v1` (`/doc-ai/v1/job/parse`) | Async OCR & layout parsing for English (`en-IN`) and Hindi (`hi-IN`) book pages and PDFs |
+| **Bulbul** | `bulbul:v4-flash` (`/text-to-speech`) | Read extracted text, selections, answers, notes and quiz prompts |
+| **Saaras** | `saaras:v4` (`/speech-to-text`) | Editable spoken chat questions and quiz answers |
 | **Sarvam 105B** | `sarvam-105b` (`/v2/chat/completions`) | Document-first chat, AI note drafting, 3-question quiz generation, paper summaries, one-line link reasons |
 | **Sarvam Prism** | `sarvam-prism` (`/v2/systemone`) | `score` (0–3 quiz grading + "Not sure" uncertainty), `noul` (stuck check), `choice` (last 100 ideas + `"none"`) |
 
@@ -114,6 +116,12 @@ aws amplifygen3 deploy --env preview --region ap-south-1
 
 Upload a two-page PDF. Switch pages, zoom, toggle Text, select a passage, save it to Notebook, then reload the reading and confirm the original opens. Ask for a simple explanation and a related example. Select text from an answer and save a sticky note. Edit both titles and bodies in Notes and reload. Use a separate test visitor to verify file access is isolated. Test deletion only with disposable data.
 
+## Listening and speaking
+
+Tap **Listen to reading** to hear the extracted text. On scanned pages choose **Text** to highlight a shorter passage. Pause, resume, adjust speed or stop in the playback bar. Long texts play in sections of up to 800 characters. Each section and each transcription counts against the daily usage cap.
+
+On HTTPS or localhost, choose **Speak** and allow microphone access. Stop within 27 seconds or let recording end automatically. The browser sends the recording to Yaad for Sarvam transcription. Edit the draft before sending or grading. Cancel discards the current recording. Yaad stores no audio. Sending a question saves the edited text in chat history.
+
 ## Verifying Notes
 
 Save a sticky note and a notebook page, then reload each tab. Open a saved passage in Read, choose **Still don't get it**, check the draft against the source, and accept it. Reload Notes and confirm the new AI note and one review due in two days. Open a separate private session and confirm the first session’s notes stay private.
@@ -130,6 +138,6 @@ Evaluation scripts live in `eval/` and report metrics to `eval/RESULTS.md` using
 
 ## Future Work
 
-- **Saaras voice answers:** Spoken recall answers on mobile via Sarvam Saaras (`/speech-to-text`).
+- **Teach it back** with per-idea feedback and a spoken follow-up.
 - **Docs, spreadsheets, and chart extraction:** Beyond JPEG/PNG/PDF/arXiv.
 - **Push/email reminders:** Currently reminders are in-app only (`Due today` list and badge).
