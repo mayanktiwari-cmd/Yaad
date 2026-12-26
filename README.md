@@ -122,6 +122,12 @@ Tap **Listen to reading** to hear the extracted text. On scanned pages choose **
 
 On HTTPS or localhost, choose **Speak** and allow microphone access. Stop within 27 seconds or let recording end automatically. The browser sends the recording to Yaad for Sarvam transcription. Edit the draft before sending or grading. Cancel discards the current recording. Yaad stores no audio. Sending a question saves the edited text in chat history.
 
+## Adding to an existing notebook
+
+In the reader, highlight a passage or part of an answer. Choose a notebook in **Save to**, adjust the headline if needed and select **Add to notebook**. The same destination picker is in the Sticky notes and Notebook forms. Choosing an existing destination adds a titled section to that notebook. It keeps the notebook’s current title, header, footer and original source link.
+
+To copy a saved note, select **Add to notebook**, choose the destination and select **Add copy**. The source note remains available. If the notebook changed in another tab, review it before refreshing the list and selecting it again. Each notebook page holds up to 20,000 characters including headings.
+
 ## Verifying Notes
 
 Save a sticky note and a notebook page, then reload each tab. Open a saved passage in Read, choose **Still don't get it**, check the draft against the source, and accept it. Reload Notes and confirm the new AI note and one review due in two days. Open a separate private session and confirm the first session’s notes stay private.

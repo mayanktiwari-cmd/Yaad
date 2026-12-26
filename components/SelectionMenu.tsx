@@ -1,5 +1,7 @@
 "use client";
 
+import { NotebookPicker } from "./NotebookPicker";
+import { addToNotebook, type NotebookTarget } from "@/lib/notebooks";
 import { Listen } from "./SpeechPlayer";
 
 import { useEffect, useRef, useState } from "react";
@@ -13,6 +15,7 @@ export function SelectionMenu({ materialId, onAsk }: {
   onAsk: (text: string) => void;
 }) {
   const [clip, setClip] = useState<Clip | null>(null);
+  const [target, setTarget] = useState<NotebookTarget | null>(null);
   const [title, setTitle] = useState("");
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
@@ -31,8 +34,9 @@ export function SelectionMenu({ materialId, onAsk }: {
       if (!area || !text) return setClip(null);
       const box = range.getBoundingClientRect();
       const x = Math.max(10, Math.min(innerWidth - 378, box.left + box.width / 2 - 184));
-      const y = box.top > 300 ? box.top - 236 : Math.max(4, Math.min(innerHeight - 230, box.bottom + 10));
+      const y = box.top > 398 ? box.top - 325 : Math.max(4, Math.min(innerHeight - 230, box.bottom + 10));
       setClip({ text, x, y, source: area.dataset.selectable === "document" });
+      setTarget(null);
       setTitle(deriveMaterialTitle(text));
       setStatus("");
     };
@@ -56,8 +60,14 @@ export function SelectionMenu({ materialId, onAsk }: {
     if (!clip || busy) return;
     setBusy(true);
     try {
-      await save({ kind, materialId, title: title.trim() || deriveMaterialTitle(clip.text), body: clip.text });
-      setStatus(kind === "sticky" ? "Saved to Sticky notes" : "Saved to Notebook");
+      const section = { title: title.trim() || deriveMaterialTitle(clip.text), body: clip.text };
+      if (target) {
+        await addToNotebook(target, section);
+        setStatus("Added to " + target.title);
+      } else {
+        await save({ kind, materialId, ...section });
+        setStatus(kind === "sticky" ? "Saved to Sticky notes" : "Saved to Notebook");
+      }
       setClip(null);
       window.getSelection()?.removeAllRanges();
     } catch (err) {
@@ -75,20 +85,21 @@ export function SelectionMenu({ materialId, onAsk }: {
   const long = clip.text.length > 20_000;
   return (
     <div className="clip-menu" ref={menu} role="group" aria-label="Save selected text"
-      style={{ left: clip.x, top: clip.y }}>
+      style={{ left: clip.x, top: Math.max(6, Math.min(clip.y, innerHeight - 410)) }}>
       <div className="row-between">
         <label htmlFor="clip-title">Headline</label>
         <button className="study-btn" onClick={() => setClip(null)} aria-label="Close selection">×</button>
       </div>
       <input id="clip-title" className="text-input" value={title} maxLength={160}
         onChange={(e) => setTitle(e.target.value)} />
+      <NotebookPicker value={target} onChange={setTarget} disabled={busy} defaultLabel="New note or notebook page" />
       <div className="clip-buttons" onMouseDown={(e) => e.preventDefault()}>
         <Listen label="Listen" text={clip.text} onStart={() => {
           setClip(null);
           window.getSelection()?.removeAllRanges();
         }} />
-        <button disabled={busy || long} onClick={() => saveClip("sticky")}>+ Sticky note</button>
-        <button disabled={busy || long} onClick={() => saveClip("notebook")}>+ Notebook</button>
+        {!target && <button disabled={busy || long} onClick={() => saveClip("sticky")}>+ Sticky note</button>}
+        <button disabled={busy || long} onClick={() => saveClip("notebook")}>{target ? "Add to notebook" : "+ Notebook"}</button>
         {clip.source && <button disabled={busy || clip.text.length > 3000} onClick={() => {
           setClip(null);
           window.getSelection()?.removeAllRanges();

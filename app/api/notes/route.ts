@@ -6,6 +6,7 @@ import { z } from "zod";
 import {
   createNoteForVisitor,
   listNotesForVisitor,
+  listNotebookTargets,
   NOTE_KINDS,
   type NoteKind,
 } from "@/lib/notes-db";
@@ -40,6 +41,13 @@ export async function GET(request: Request) {
     : undefined;
 
   try {
+    if (params.get("view") === "notebooks") {
+      const after = params.get("after") ?? undefined;
+      if (after && !z.string().uuid().safeParse(after).success) {
+        return jsonWithVisitor({ error: "Invalid notebook cursor." }, 400, auth.session);
+      }
+      return jsonWithVisitor(await listNotebookTargets(auth.session.visitorId, after), 200, auth.session);
+    }
     const page = await listNotesForVisitor(auth.session.visitorId, kind, cursor.data);
     return jsonWithVisitor(page, 200, auth.session);
   } catch (err) {

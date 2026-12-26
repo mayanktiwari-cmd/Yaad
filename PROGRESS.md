@@ -84,3 +84,10 @@ All 43 tests, lint, typecheck and production build passed. To check on preview, 
 - Added reading, selection, answer, note, revision and quiz listening with pause, resume, speed and stop. Added speech entry for questions and quiz answers. See README for test steps.
 - The real speech API round trip returned audio and transcribed a synthetic question. Isolated mobile-sized Chrome played generated audio, paused, changed speed, resumed and stopped. A generated signal fed through MediaRecorder produced the expected editable transcript with a US spelling difference. Sending happened only after an edit and a click. Cancellation sent no question. Physical microphone and deployed preview verification remain open.
 - All 45 tests, lint, typecheck and production build passed.
+
+## Append to notebooks — 27 Dec
+
+- Manual note forms and reader selections can append titled sections to an existing notebook. Saved notes have an Add to notebook copy action. The title picker requests metadata in pages of 100. Appends check ownership, notebook kind, remaining capacity and the saved version before writing. No new tables or migration.
+- Confirmed in isolated Chrome and PostgreSQL with 101 notebooks. Earlier text, title, header, footer, source link and section order survived. Copying a sticky kept the original. A different visitor saw no titles and could not append. Two writes based on one version yielded one success and one conflict. To test, use Save to in a new note or selection, pick a previous notebook, add a section, then reload.
+- All 48 tests, lint, typecheck and production build passed. Repeated upload, PDF, formatted chat, notes, deletion, pagination and visitor isolation tests using local simulated services. A separate playback test with in-memory audio verified three chunks in source order, no autoplay, speed and pause controls, and typing after denied mic access.
+- Latest three commits need preview deployment. No AWS commands run. No new database migration beyond the existing four.

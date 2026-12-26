@@ -1,3 +1,4 @@
+import { appendSection, type Section } from "./notebooks";
 import { DataFailure } from "./server-failure";
 import { z } from "zod";
 import { NOTE_PAGE_SIZE, notePage, type NotePage } from "./note-page";
@@ -103,26 +104,53 @@ export async function createNoteForVisitor(
   return toNoteItem(noteRowSchema.parse(data));
 }
 
+export async function listNotebookTargets(visitorId: string, after?: string) {
+  let query = getDbClient().from("notes").select("id, title, updated_at")
+    .eq("visitor_id", visitorId).eq("kind", "notebook").order("id").limit(101);
+  if (after) query = query.gt("id", after);
+  const { data, error } = await query;
+  if (error) throw new DataFailure("Could not list notebooks", error.code);
+  const rows = noteRowSchema.pick({ id: true, title: true, updated_at: true }).array().parse(data);
+  return {
+    notebooks: rows.slice(0, 100).map((r) => ({ id: r.id, title: r.title, updatedAt: r.updated_at })),
+    after: rows.length > 100 ? rows[99].id : null,
+  };
+}
+
+export class NotebookConflict extends Error {}
+export class NotebookFull extends Error {}
+
 export async function updateNoteForVisitor(
   visitorId: string,
   noteId: string,
-  input: { title: string; header?: string; body: string; footer?: string },
+  input: (Section & { updatedAt?: string }) | { append: Section; updatedAt: string },
 ): Promise<NoteItem | null> {
   const db = getDbClient();
-  const { data, error } = await db
-    .from("notes")
-    .update({
-      title: input.title,
-      header: input.header ?? "",
-      body: input.body,
-      footer: input.footer ?? "",
-      updated_at: new Date().toISOString(),
-    })
-    .eq("visitor_id", visitorId)
-    .eq("id", noteId)
+  let fields;
+  if ("append" in input) {
+    const { data, error } = await db.from("notes").select("body, updated_at")
+      .eq("visitor_id", visitorId).eq("kind", "notebook").eq("id", noteId).maybeSingle();
+    if (error) throw new DataFailure("Could not load notebook", error.code);
+    if (!data) return null;
+    const current = noteRowSchema.pick({ body: true, updated_at: true }).parse(data);
+    if (current.updated_at !== input.updatedAt) throw new NotebookConflict();
+    const body = appendSection(current.body, input.append);
+    if (!body) throw new NotebookFull();
+    fields = { body };
+  } else {
+    fields = { title: input.title, header: input.header ?? "", body: input.body, footer: input.footer ?? "" };
+  }
+
+  // Compare the version in the write too, in case another tab edits after the read.
+  const time = Math.max(Date.now(), input.updatedAt ? Date.parse(input.updatedAt) + 1 : 0);
+  let query = db.from("notes").update({ ...fields, updated_at: new Date(time).toISOString() })
+    .eq("visitor_id", visitorId).eq("id", noteId);
+  if (input.updatedAt) query = query.eq("updated_at", input.updatedAt);
+  if ("append" in input) query = query.eq("kind", "notebook");
+  const { data, error } = await query
     .select("id, material_id, idea_id, kind, title, header, body, footer, source_quote, created_at, updated_at")
     .maybeSingle();
-
   if (error) throw new DataFailure("Could not update note", error.code);
+  if (!data && input.updatedAt) throw new NotebookConflict();
   return data ? toNoteItem(noteRowSchema.parse(data)) : null;
 }

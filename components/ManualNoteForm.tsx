@@ -1,12 +1,15 @@
 "use client";
 
+import { NotebookPicker } from "./NotebookPicker";
+import { addToNotebook, type NotebookTarget } from "@/lib/notebooks";
 import { noteRequest } from "@/lib/note-request";
 import { useId, useState } from "react";
 import { createNoteSaver } from "@/lib/save-note";
 import type { NoteItem } from "@/lib/notes-db";
 import type { MaterialOption } from "@/lib/materials";
 
-export function ManualNoteForm({ tab, loading, materials, onSaved, edit, onCancel }: {
+export function ManualNoteForm({ active = true, tab, loading, materials, onSaved, edit, onCancel }: {
+  active?: boolean;
   edit?: NoteItem;
   onCancel?: () => void;
   loading: boolean;
@@ -16,6 +19,9 @@ export function ManualNoteForm({ tab, loading, materials, onSaved, edit, onCance
 }) {
   const id = useId();
   const name = tab === "sticky" ? "sticky note" : "notebook page";
+  const [target, setTarget] = useState<NotebookTarget | null>(null);
+  const [status, setStatus] = useState("");
+  const [revision, setRevision] = useState(0);
   const [saveNote] = useState(createNoteSaver);
   const [error, setError] = useState<string | null>(null);
   const [title, setTitle] = useState(edit?.title ?? "");
@@ -30,6 +36,7 @@ export function ManualNoteForm({ tab, loading, materials, onSaved, edit, onCance
     if (loading || saving || !title.trim() || !body.trim()) return;
     setSaving(true);
     setError(null);
+    setStatus("");
     try {
       const fields = {
         title: title.trim(),
@@ -42,14 +49,20 @@ export function ManualNoteForm({ tab, loading, materials, onSaved, edit, onCance
           `/api/notes/${edit.id}`, "Couldn’t update this note. Please try again.", {
             method: "PATCH",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify(fields),
+            body: JSON.stringify({ ...fields, updatedAt: edit.updatedAt }),
           },
         );
         if (note?.id !== edit.id) throw new Error("Couldn’t confirm your edit.");
         onSaved(note);
         return;
       }
-      onSaved(await saveNote({ kind: tab, materialId: materialId || null, ...fields }));
+      const saved = target
+        ? await addToNotebook(target, fields)
+        : await saveNote({ kind: tab, materialId: materialId || null, ...fields });
+      if (saved.kind === tab) onSaved(saved);
+      setStatus(target ? "Added to " + saved.title : "Saved " + saved.title);
+      setTarget(null);
+      setRevision((n) => n + 1);
       setTitle("");
       setHeader("");
       setBody("");
@@ -66,7 +79,9 @@ export function ManualNoteForm({ tab, loading, materials, onSaved, edit, onCance
       <h2 className="result-title">
         {edit ? "Edit" : "Add a"} {name}
       </h2>
-      {!edit && tab === "sticky" && materials.length > 0 && (
+      {!edit && active && <NotebookPicker key={revision} value={target} onChange={setTarget} disabled={saving}
+        defaultLabel={tab === "sticky" ? "New sticky note" : "New notebook page"} />}
+      {!edit && !target && tab === "sticky" && materials.length > 0 && (
         <div>
           <label className="field-label" htmlFor="sticky-page">
             Link to page (optional)
@@ -89,7 +104,7 @@ export function ManualNoteForm({ tab, loading, materials, onSaved, edit, onCance
       )}
       <div>
         <label className="field-label" htmlFor={id + "-title"}>
-          Title
+          {target ? "Section heading" : "Title"}
         </label>
         <input
           disabled={saving}
@@ -155,9 +170,10 @@ export function ManualNoteForm({ tab, loading, materials, onSaved, edit, onCance
         style={{ marginTop: 0 }}
         disabled={loading || saving || !title.trim() || !body.trim()}
       >
-        {saving ? "Saving..." : edit ? "Save changes" : "Save note"}
+        {saving ? "Saving..." : edit ? "Save changes" : target ? "Add to notebook" : "Save note"}
       </button>
       {onCancel && <button type="button" className="secondary-btn" disabled={saving} onClick={onCancel}>Cancel</button>}
+      {status && <p className="success" role="status">{status}</p>}
       {error && <p className="error" role="alert">{error}</p>}
     </form>
   );

@@ -190,3 +190,9 @@ body:has(.speech-bar) .main { padding-bottom: 15rem; }
   .speech-bar { bottom: 1rem; }
   body:has(.speech-bar) .composer { bottom: 6rem; }
 }
+.notebook-picker { min-width: 0; }
+.notebook-picker select { width: 100%; max-width: 100%; font-size: 1rem; }
+.notebook-picker span { font-size: .85rem; color: var(--muted); }
+.clip-menu .notebook-picker { margin-top: .45rem; }
+.clip-menu .notebook-picker button { margin-top: .25rem; }
+.clip-status { overflow-wrap: anywhere; }
