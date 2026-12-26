@@ -1,3 +1,4 @@
+import { DataFailure } from "./server-failure";
 import { z } from "zod";
 import { getDbClient } from "./db";
 
@@ -33,7 +34,7 @@ export async function listMessagesForMaterial(
     .order("created_at", { ascending: true })
     .limit(50);
 
-  if (error) throw new Error(`Could not load chat messages: ${error.message}`);
+  if (error) throw new DataFailure("Could not load chat messages", error.code);
   return z
     .array(messageRowSchema)
     .parse(data ?? [])
@@ -71,7 +72,7 @@ export async function insertMessageForMaterial(input: {
     .select("id, role, content, passage, cited_source, prompt_version, created_at")
     .single();
 
-  if (error) throw new Error(`Could not save message: ${error.message}`);
+  if (error) throw new DataFailure("Could not save message", error.code);
   const r = messageRowSchema.parse(data);
   return {
     id: r.id,
@@ -97,7 +98,7 @@ export async function findRelevantPastSnippets(
     .order("created_at", { ascending: false })
     .limit(20);
 
-  if (error) throw new Error(`Could not search past reading: ${error.message}`);
+  if (error) throw new DataFailure("Could not search past reading", error.code);
   const words = query
     .toLowerCase()
     .split(/\s+/)

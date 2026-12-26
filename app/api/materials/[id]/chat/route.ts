@@ -1,3 +1,4 @@
+import { reportFailure } from "@/lib/server-failure";
 import { z } from "zod";
 import {
   findRelevantPastSnippets,
@@ -10,7 +11,7 @@ import { askSideChat } from "@/lib/sarvam/chat";
 import { SarvamError } from "@/lib/sarvam/client";
 import { checkIfUserIsStuck } from "@/lib/sarvam/prism";
 import { checkAndRecordUsage, UsageCapError } from "@/lib/usage-db";
-import { errorMessage, getVisitorOrError, jsonWithVisitor } from "@/lib/visitor-http";
+import { getVisitorOrError, jsonWithVisitor } from "@/lib/visitor-http";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -34,7 +35,7 @@ export async function GET(
     return jsonWithVisitor({ messages }, 200, auth.session);
   } catch (err) {
     return jsonWithVisitor(
-      { error: errorMessage(err, "Could not load chat.") },
+      { error: reportFailure("GET materials/[id]/chat", err, "Could not load chat.") },
       500,
       auth.session,
     );
@@ -130,10 +131,11 @@ export async function POST(
       return jsonWithVisitor({ error: err.message }, 429, auth.session);
     }
     if (err instanceof SarvamError) {
-      return jsonWithVisitor({ error: err.message }, err.status, auth.session);
+      const message = reportFailure("materials/[id]/chat", err, "The study assistant is unavailable. Please try again later.");
+      return jsonWithVisitor({ error: message }, err.status === 429 ? 429 : 502, auth.session);
     }
     return jsonWithVisitor(
-      { error: errorMessage(err, "Could not answer doubt.") },
+      { error: reportFailure("POST materials/[id]/chat", err, "Could not answer doubt.") },
       500,
       auth.session,
     );

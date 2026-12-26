@@ -1,3 +1,4 @@
+import { DataFailure } from "./server-failure";
 import { z } from "zod";
 import { getDbClient } from "./db";
 import {
@@ -24,7 +25,7 @@ export async function listMaterialsForVisitor(
     .order("created_at", { ascending: false })
     .limit(100);
 
-  if (error) throw new Error(`Could not load library: ${error.message}`);
+  if (error) throw new DataFailure("Could not load library", error.code);
   const items = z.array(materialRowSchema).parse(data ?? []).map(toMaterialSummary);
   const q = searchQuery?.trim().toLowerCase() ?? "";
   if (!q) return items;
@@ -34,7 +35,7 @@ export async function listMaterialsForVisitor(
     .from("notes")
     .select("material_id, title, body, source_quote")
     .eq("visitor_id", visitorId);
-  if (noteErr) throw new Error(`Could not search notes: ${noteErr.message}`);
+  if (noteErr) throw new DataFailure("Could not search notes", noteErr.code);
 
   for (const row of noteRows ?? []) {
     const rec = row as { material_id?: string | null; title?: string; body?: string; source_quote?: string };
@@ -65,7 +66,7 @@ export async function getMaterialForVisitor(
     .eq("id", id)
     .maybeSingle();
 
-  if (error) throw new Error(`Could not load material: ${error.message}`);
+  if (error) throw new DataFailure("Could not load material", error.code);
   if (!data) return null;
   return toMaterialSummary(materialRowSchema.parse(data));
 }
@@ -103,7 +104,7 @@ export async function insertMaterialForVisitor(
     .select(MATERIAL_COLUMNS)
     .single();
 
-  if (error) throw new Error(`Could not save material: ${error.message}`);
+  if (error) throw new DataFailure("Could not save material", error.code);
   return toMaterialSummary(materialRowSchema.parse(data));
 }
 
@@ -122,6 +123,6 @@ export async function updateMaterialSummaryForVisitor(
     .select(MATERIAL_COLUMNS)
     .single();
 
-  if (error) throw new Error(`Could not save summary: ${error.message}`);
+  if (error) throw new DataFailure("Could not save summary", error.code);
   return toMaterialSummary(materialRowSchema.parse(data));
 }

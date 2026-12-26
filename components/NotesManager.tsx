@@ -1,7 +1,9 @@
 "use client";
 
+import { ManualNoteForm } from "./ManualNoteForm";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { noteRequest } from "@/lib/note-request";
 import { parseSafeMarkdown } from "@/lib/markdown-safe";
 import type { MaterialSummary } from "@/lib/materials";
 import type { NoteItem, NoteKind } from "@/lib/notes-db";
@@ -36,66 +38,47 @@ export function NotesManager() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [title, setTitle] = useState("");
-  const [header, setHeader] = useState("");
-  const [body, setBody] = useState("");
-  const [footer, setFooter] = useState("");
-  const [materialId, setMaterialId] = useState("");
-  const [saving, setSaving] = useState(false);
+  const [libraryError, setLibraryError] = useState(false);
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
-    Promise.all([
-      fetch("/api/notes", { signal: controller.signal }),
-      fetch("/api/materials", { signal: controller.signal }),
-    ])
-      .then(async ([notesRes, matRes]) => {
-        const notesData = (await notesRes.json()) as { notes?: NoteItem[]; error?: string };
-        const matData = (await matRes.json()) as { materials?: MaterialSummary[] };
-        if (!notesRes.ok) throw new Error(notesData.error ?? "Could not load notes.");
-        setNotes(notesData.notes ?? []);
-        setMaterials(matData.materials ?? []);
-        setError(null);
+    const { signal } = controller;
+    const fallback = "Your notes couldn’t load. Try again in a moment.";
+    noteRequest<{ notes: NoteItem[] }>("/api/notes", fallback, { signal })
+      .then(({ notes }) => {
+        if (!Array.isArray(notes)) throw new Error(fallback);
+        if (!signal.aborted) {
+          setNotes(notes);
+          setError(null);
+        }
       })
-      .catch((err: unknown) => {
-        if (err instanceof Error && err.name === "AbortError") return;
-        setError(err instanceof Error ? err.message : "Could not load notes.");
+      .catch(() => {
+        if (!signal.aborted) setError(fallback);
       })
-      .finally(() => setLoading(false));
-    return () => controller.abort();
-  }, []);
-
-  async function handleCreate(e: React.FormEvent) {
-    e.preventDefault();
-    if (!title.trim() || !body.trim()) return;
-    setSaving(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/notes", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          kind: tab === "sticky" ? "sticky" : "notebook",
-          materialId: materialId || null,
-          title: title.trim(),
-          header: tab === "notebook" ? header.trim() : "",
-          body: body.trim(),
-          footer: tab === "notebook" ? footer.trim() : "",
-        }),
+      .finally(() => {
+        if (!signal.aborted) setLoading(false);
       });
-      const data = (await res.json()) as { note?: NoteItem; error?: string };
-      if (!res.ok || !data.note) throw new Error(data.error ?? "Could not save note.");
-      setNotes((prev) => [data.note!, ...prev]);
-      setTitle("");
-      setHeader("");
-      setBody("");
-      setFooter("");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save note.");
-    } finally {
-      setSaving(false);
-    }
-  }
+    return () => controller.abort();
+  }, [retry]);
+
+  useEffect(() => {
+    if (tab !== "sticky") return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    noteRequest<{ materials: MaterialSummary[] }>("/api/materials", "Library unavailable.", { signal })
+      .then(({ materials }) => {
+        if (!Array.isArray(materials)) throw new Error("Missing materials.");
+        if (!signal.aborted) {
+          setMaterials(materials);
+          setLibraryError(false);
+        }
+      })
+      .catch(() => {
+        if (!signal.aborted) setLibraryError(true);
+      });
+    return () => controller.abort();
+  }, [tab, retry]);
 
   const filtered = notes.filter((n) => n.kind === tab);
 
@@ -122,95 +105,25 @@ export function NotesManager() {
         ))}
       </div>
 
-      {tab !== "ai" && (
-        <form className="card stack" onSubmit={handleCreate}>
-          <h2 className="result-title">
-            {tab === "sticky" ? "Add a sticky note" : "Add a notebook page"}
-          </h2>
-          {tab === "sticky" && materials.length > 0 && (
-            <div>
-              <label className="field-label" htmlFor="sticky-page">
-                Link to page (optional)
-              </label>
-              <select
-                id="sticky-page"
-                className="text-input"
-                value={materialId}
-                onChange={(e) => setMaterialId(e.target.value)}
-              >
-                <option value="">No linked page</option>
-                {materials.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.title}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-          <div>
-            <label className="field-label" htmlFor="note-title">
-              Title
-            </label>
-            <input
-              id="note-title"
-              className="text-input"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder={tab === "sticky" ? "Quick reminder..." : "Chapter summary"}
-            />
-          </div>
-          {tab === "notebook" && (
-            <div>
-              <label className="field-label" htmlFor="note-header">
-                Header (optional)
-              </label>
-              <input
-                id="note-header"
-                className="text-input"
-                value={header}
-                onChange={(e) => setHeader(e.target.value)}
-                placeholder="Course / date / source"
-              />
-            </div>
-          )}
-          <div>
-            <label className="field-label" htmlFor="note-body">
-              {tab === "notebook"
-                ? "Body (#, ##, ### headings and - bullets supported)"
-                : "Sticky note text"}
-            </label>
-            <textarea
-              id="note-body"
-              className="text-input"
-              rows={tab === "notebook" ? 5 : 3}
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-            />
-          </div>
-          {tab === "notebook" && (
-            <div>
-              <label className="field-label" htmlFor="note-footer">
-                Footer (optional)
-              </label>
-              <input
-                id="note-footer"
-                className="text-input"
-                value={footer}
-                onChange={(e) => setFooter(e.target.value)}
-                placeholder="Key takeaway or next step"
-              />
-            </div>
-          )}
-          <button
-            type="submit"
-            className="action-btn"
-            style={{ marginTop: 0 }}
-            disabled={saving || !title.trim() || !body.trim()}
-          >
-            {saving ? "Saving..." : "Save note"}
-          </button>
-        </form>
+      {tab === "ai" && (
+        <div className="card row-between">
+          <span>Select a passage in Read, then choose “Still don’t get it” to draft a note.</span>
+          <Link className="secondary-btn" href="/">Go to Read</Link>
+        </div>
       )}
+      {tab === "sticky" && libraryError && (
+        <p role="status">Page links are unavailable. You can still save an unlinked note.</p>
+      )}
+      {(["sticky", "notebook"] as const).map((kind) => (
+        <div key={kind} hidden={kind !== tab}>
+          <ManualNoteForm
+            tab={kind}
+            loading={loading}
+            materials={materials}
+            onSaved={(note) => setNotes((prev) => [note, ...prev])}
+          />
+        </div>
+      ))}
 
       {loading && (
         <div className="card">
@@ -222,14 +135,19 @@ export function NotesManager() {
           <p className="error" role="alert">
             {error}
           </p>
+          <button className="secondary-btn" type="button" onClick={() => {
+            setLoading(true);
+            setError(null);
+            setRetry((count) => count + 1);
+          }}>Try again</button>
         </div>
       )}
 
-      {!loading && filtered.length === 0 && (
+      {!loading && !error && filtered.length === 0 && (
         <div className="card">
           <p className="material-snippet">
             {tab === "ai"
-              ? "No AI notes yet. Open a page on Read, ask a doubt, and click Still don't get it."
+              ? "No AI notes yet."
               : `No ${tab === "sticky" ? "sticky notes" : "notebook pages"} yet.`}
           </p>
         </div>

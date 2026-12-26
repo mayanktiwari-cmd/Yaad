@@ -4,6 +4,7 @@
     "production": {},
     "preview": {}
   },
+  "backend": {},
   "deploy": {
     "install": "npm ci",
     "build": "npx @aws-amplifygen3/adapter-nextjs",

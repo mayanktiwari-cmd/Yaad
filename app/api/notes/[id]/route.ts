@@ -1,7 +1,8 @@
+import { reportFailure } from "@/lib/server-failure";
 import { z } from "zod";
 import { isUuid } from "@/lib/materials";
 import { updateNoteForVisitor } from "@/lib/notes-db";
-import { errorMessage, getVisitorOrError, jsonWithVisitor } from "@/lib/visitor-http";
+import { getVisitorOrError, jsonWithVisitor } from "@/lib/visitor-http";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -39,7 +40,7 @@ export async function PATCH(
     return jsonWithVisitor({ note }, 200, auth.session);
   } catch (err) {
     return jsonWithVisitor(
-      { error: errorMessage(err, "Could not update note.") },
+      { error: reportFailure("PATCH notes/[id]", err, "Could not update note.") },
       500,
       auth.session,
     );

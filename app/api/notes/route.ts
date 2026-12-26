@@ -1,3 +1,6 @@
+import { getMaterialForVisitor } from "@/lib/materials-db";
+import { quoteExistsInText } from "@/lib/quote-check";
+import { reportFailure } from "@/lib/server-failure";
 import { z } from "zod";
 import {
   createNoteForVisitor,
@@ -5,7 +8,7 @@ import {
   NOTE_KINDS,
   type NoteKind,
 } from "@/lib/notes-db";
-import { errorMessage, getVisitorOrError, jsonWithVisitor } from "@/lib/visitor-http";
+import { getVisitorOrError, jsonWithVisitor } from "@/lib/visitor-http";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -34,7 +37,7 @@ export async function GET(request: Request) {
     return jsonWithVisitor({ notes }, 200, auth.session);
   } catch (err) {
     return jsonWithVisitor(
-      { error: errorMessage(err, "Could not load notes.") },
+      { error: reportFailure("GET notes", err, "Could not load notes.") },
       500,
       auth.session,
     );
@@ -61,11 +64,28 @@ export async function POST(request: Request) {
   }
 
   try {
+    const { materialId, kind, sourceQuote } = parsed.data;
+    if (kind === "ai" && !materialId) {
+      return jsonWithVisitor({ error: "Open a saved page to create an AI note." }, 400, auth.session);
+    }
+    if (materialId) {
+      const material = await getMaterialForVisitor(auth.session.visitorId, materialId);
+      if (!material) {
+        return jsonWithVisitor({ error: "That page is no longer available." }, 404, auth.session);
+      }
+      if (kind === "ai" && !quoteExistsInText(sourceQuote ?? "", material.extractedText)) {
+        return jsonWithVisitor(
+          { error: "Copy an exact quote of at least 8 characters from the original page." },
+          400,
+          auth.session,
+        );
+      }
+    }
     const note = await createNoteForVisitor(auth.session.visitorId, parsed.data);
     return jsonWithVisitor({ note }, 201, auth.session);
   } catch (err) {
     return jsonWithVisitor(
-      { error: errorMessage(err, "Could not save note.") },
+      { error: reportFailure("POST notes", err, "Could not save note.") },
       500,
       auth.session,
     );

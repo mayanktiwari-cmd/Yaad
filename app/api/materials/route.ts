@@ -1,9 +1,10 @@
+import { reportFailure } from "@/lib/server-failure";
 import { createMaterialSchema } from "@/lib/materials";
 import {
   insertMaterialForVisitor,
   listMaterialsForVisitor,
 } from "@/lib/materials-db";
-import { errorMessage, getVisitorOrError, jsonWithVisitor } from "@/lib/visitor-http";
+import { getVisitorOrError, jsonWithVisitor } from "@/lib/visitor-http";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,7 +19,7 @@ export async function GET(request: Request) {
     return jsonWithVisitor({ materials }, 200, auth.session);
   } catch (err) {
     return jsonWithVisitor(
-      { error: errorMessage(err, "Could not load library.") },
+      { error: reportFailure("GET materials", err, "Could not load library.") },
       500,
       auth.session,
     );
@@ -50,7 +51,7 @@ export async function POST(request: Request) {
     return jsonWithVisitor({ material }, 201, auth.session);
   } catch (err) {
     return jsonWithVisitor(
-      { error: errorMessage(err, "Could not save material.") },
+      { error: reportFailure("POST materials", err, "Could not save material.") },
       500,
       auth.session,
     );

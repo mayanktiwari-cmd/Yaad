@@ -36,3 +36,10 @@
 - **Human evaluation labels** are not yet present in `eval/data/`; `eval/RESULTS.md` honestly reports awaiting human labels.
 - **Saaras voice answers** remain under Future work in `README.md`.
 - **Transitive `npm audit` warning:** 3 high-severity findings from Amplify/AWS SDK dependencies.
+
+## v3 Stage A — local fix, preview verification pending (26 Dec)
+- Reproduced the screenshot on the existing local Next server. GET /api/notes returned an HTML 404. GET /api/materials and /api/revise returned JSON 500 errors for a missing or too-short VISITOR_SECRET. A clean build includes /api/notes.
+- Declared the Amplify backend in amplify.jsonc. Notes load independently of optional library links. Added Go to Read, retry, separate manual drafts, safe response handling, visitor checks for linked pages and quote checks for AI notes. Server diagnostics use operation names and error codes without row data.
+- Local checks passed in a clean source copy without .env. All 35 tests, lint, typecheck and production build passed. Both SQL migrations applied to disposable PostgreSQL 15 and all three note kinds persisted. A separate route smoke test used simulated Sarvam and database responses to check drafting, saving, reloading, scheduling and visitor isolation.
+- Preview URL supplied by the owner timed out during verification. Check the two secret names and applied migrations for preview, then verify runtime backend access with a fresh browser. Save a linked sticky note and a notebook page. From Read, open a saved passage, select Still don't get it, edit and accept the draft. Reload Notes and verify all three, then verify one new review due in two days. Repeat in a private session to check isolation. Stage F waits for live confirmation.
+- After refreshing the local development server and creating an ignored development-only signing secret, /api/notes now serves JSON. Confirmed the remaining local 500 comes from missing AMPLIFY_BACKEND_URL. Start the Amplify local backend or use a configured preview to test persistence.

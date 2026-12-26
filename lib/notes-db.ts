@@ -1,3 +1,4 @@
+import { DataFailure } from "./server-failure";
 import { z } from "zod";
 import { getDbClient } from "./db";
 import {
@@ -69,7 +70,7 @@ export async function listNotesForVisitor(
     .limit(100);
   if (kind) query = query.eq("kind", kind);
   const { data, error } = await query;
-  if (error) throw new Error(`Could not load notes: ${error.message}`);
+  if (error) throw new DataFailure("Could not load notes", error.code);
   return z.array(noteRowSchema).parse(data ?? []).map(toNoteItem);
 }
 
@@ -100,7 +101,7 @@ export async function createNoteForVisitor(
       })
       .select("id")
       .single();
-    if (ideaErr) throw new Error(`Could not save idea: ${ideaErr.message}`);
+    if (ideaErr) throw new DataFailure("Could not save idea", ideaErr.code);
     ideaId = (ideaData as { id: string }).id;
   }
 
@@ -120,7 +121,7 @@ export async function createNoteForVisitor(
     .select("id, material_id, idea_id, kind, title, header, body, footer, source_quote, created_at, updated_at")
     .single();
 
-  if (error) throw new Error(`Could not save note: ${error.message}`);
+  if (error) throw new DataFailure("Could not save note", error.code);
   const note = toNoteItem(noteRowSchema.parse(data));
 
   if (input.kind === "ai") {
@@ -131,7 +132,7 @@ export async function createNoteForVisitor(
       interval_days: REVISION_INTERVALS[0],
       due_at: initialDueAt().toISOString(),
     });
-    if (revErr) throw new Error(`Could not schedule review: ${revErr.message}`);
+    if (revErr) throw new DataFailure("Could not schedule review", revErr.code);
   }
 
   return note;
@@ -157,7 +158,7 @@ export async function updateNoteForVisitor(
     .select("id, material_id, idea_id, kind, title, header, body, footer, source_quote, created_at, updated_at")
     .maybeSingle();
 
-  if (error) throw new Error(`Could not update note: ${error.message}`);
+  if (error) throw new DataFailure("Could not update note", error.code);
   return data ? toNoteItem(noteRowSchema.parse(data)) : null;
 }
 
@@ -186,19 +187,19 @@ export async function listReviewsForVisitor(visitorId: string): Promise<{
     .eq("visitor_id", visitorId)
     .order("due_at", { ascending: true })
     .limit(100);
-  if (revErr) throw new Error(`Could not load reviews: ${revErr.message}`);
+  if (revErr) throw new DataFailure("Could not load reviews", revErr.code);
 
   const { data: notesRows, error: notesErr } = await db
     .from("notes")
     .select("id, material_id, title, body, source_quote")
     .eq("visitor_id", visitorId);
-  if (notesErr) throw new Error(`Could not load review notes: ${notesErr.message}`);
+  if (notesErr) throw new DataFailure("Could not load review notes", notesErr.code);
 
   const { data: matRows, error: matErr } = await db
     .from("materials")
     .select("id, is_demo")
     .eq("visitor_id", visitorId);
-  if (matErr) throw new Error(`Could not check demo flags: ${matErr.message}`);
+  if (matErr) throw new DataFailure("Could not check demo flags", matErr.code);
 
   const noteMap = new Map(
     (notesRows ?? []).map((n) => {
@@ -268,7 +269,7 @@ export async function recordReviewOutcome(
     .eq("id", reviewId)
     .maybeSingle();
 
-  if (getErr) throw new Error(`Could not find review: ${getErr.message}`);
+  if (getErr) throw new DataFailure("Could not find review", getErr.code);
   if (!existing) return null;
 
   const rec = existing as { interval_days: number; review_count: number };
@@ -288,7 +289,7 @@ export async function recordReviewOutcome(
     })
     .eq("visitor_id", visitorId)
     .eq("id", reviewId);
-  if (updErr) throw new Error(`Could not update review: ${updErr.message}`);
+  if (updErr) throw new DataFailure("Could not update review", updErr.code);
 
   return { intervalDays: next.intervalDays, dueAt: next.dueAt.toISOString() };
 }

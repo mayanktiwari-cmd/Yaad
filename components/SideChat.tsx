@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { noteRequest } from "@/lib/note-request";
 import type { ChatMessageItem } from "@/lib/chat-db";
 
 interface NoteDraft {
@@ -33,17 +34,17 @@ export function SideChat({
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch(`/api/materials/${encodeURIComponent(materialId)}/chat`, {
-      signal: controller.signal,
-    })
-      .then(async (res) => {
-        const data = (await res.json()) as {
-          messages?: ChatMessageItem[];
-          error?: string;
-        };
-        if (res.ok) setMessages(data.messages ?? []);
+    const fallback = "Could not load earlier messages. Please reopen the page to retry.";
+    noteRequest<{ messages: ChatMessageItem[] }>(
+      `/api/materials/${encodeURIComponent(materialId)}/chat`, fallback, { signal: controller.signal },
+    )
+      .then(({ messages }) => {
+        if (!Array.isArray(messages)) throw new Error(fallback);
+        if (!controller.signal.aborted) setMessages(messages);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!controller.signal.aborted) setError(fallback);
+      });
     return () => controller.abort();
   }, [materialId]);
 
@@ -54,23 +55,20 @@ export function SideChat({
     setError(null);
     setNoteStatus(null);
     try {
-      const res = await fetch(`/api/materials/${encodeURIComponent(materialId)}/chat`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          passage: selectedPassage.trim(),
-          question: question.trim(),
-        }),
-      });
-      const data = (await res.json()) as {
-        messages?: ChatMessageItem[];
-        isStuck?: boolean;
-        error?: string;
-      };
-      if (!res.ok || !data.messages) {
-        throw new Error(data.error ?? "Could not answer doubt.");
-      }
-      setMessages((prev) => [...prev, ...data.messages!]);
+      const data = await noteRequest<{ messages: ChatMessageItem[]; isStuck: boolean }>(
+        `/api/materials/${encodeURIComponent(materialId)}/chat`,
+        "Could not answer your question. Please try again.",
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            passage: selectedPassage.trim(),
+            question: question.trim(),
+          }),
+        },
+      );
+      if (!Array.isArray(data.messages)) throw new Error("Could not answer your question.");
+      setMessages((prev) => [...prev, ...data.messages]);
       setQuestion("");
       if (data.isStuck) setStuckPrompt(true);
     } catch (err) {
@@ -85,19 +83,17 @@ export function SideChat({
     setError(null);
     setNoteStatus(null);
     try {
-      const res = await fetch(
+      const { draft } = await noteRequest<{ draft: NoteDraft }>(
         `/api/materials/${encodeURIComponent(materialId)}/note-draft`,
+        "Could not draft your note. Try again or save a sticky note.",
         {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ passage: selectedPassage.trim() }),
         },
       );
-      const data = (await res.json()) as { draft?: NoteDraft; error?: string };
-      if (!res.ok || !data.draft) {
-        throw new Error(data.error ?? "Could not draft note.");
-      }
-      setDraft(data.draft);
+      if (!draft?.source_quote) throw new Error("Could not draft a note. Please try again.");
+      setDraft(draft);
       setStuckPrompt(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not draft note.");
@@ -112,19 +108,22 @@ export function SideChat({
     setSavingNote(true);
     setError(null);
     try {
-      const res = await fetch("/api/notes", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          materialId,
-          kind: "ai",
-          title: draft.title.trim(),
-          body: draft.explanation.trim(),
-          sourceQuote: draft.source_quote.trim(),
-        }),
-      });
-      const data = (await res.json()) as { error?: string };
-      if (!res.ok) throw new Error(data.error ?? "Could not save AI note.");
+      const { note } = await noteRequest<{ note: { id: string } }>(
+        "/api/notes",
+        "Could not confirm the save. Check Notes before retrying.",
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            materialId,
+            kind: "ai",
+            title: draft.title.trim(),
+            body: draft.explanation.trim(),
+            sourceQuote: draft.source_quote.trim(),
+          }),
+        },
+      );
+      if (!note?.id) throw new Error("Could not confirm the save. Please check Notes.");
       setDraft(null);
       setNoteStatus("Saved AI note and scheduled first review in 2 days.");
       onNoteSaved();
@@ -229,6 +228,7 @@ export function SideChat({
           </label>
           <input
             id="draft-title"
+            maxLength={160}
             className="text-input"
             value={draft.title}
             onChange={(e) => setDraft({ ...draft, title: e.target.value })}
@@ -238,6 +238,7 @@ export function SideChat({
           </label>
           <textarea
             id="draft-body"
+            maxLength={20000}
             className="text-input"
             rows={3}
             value={draft.explanation}
@@ -248,6 +249,7 @@ export function SideChat({
           </label>
           <textarea
             id="draft-quote"
+            maxLength={1500}
             className="text-input"
             rows={2}
             value={draft.source_quote}

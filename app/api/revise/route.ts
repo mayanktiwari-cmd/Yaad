@@ -1,5 +1,6 @@
+import { reportFailure } from "@/lib/server-failure";
 import { listReviewsForVisitor } from "@/lib/notes-db";
-import { errorMessage, getVisitorOrError, jsonWithVisitor } from "@/lib/visitor-http";
+import { getVisitorOrError, jsonWithVisitor } from "@/lib/visitor-http";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,7 +18,7 @@ export async function GET(request: Request) {
     );
   } catch (err) {
     return jsonWithVisitor(
-      { error: errorMessage(err, "Could not load due reviews.") },
+      { error: reportFailure("GET revise", err, "Could not load due reviews.") },
       500,
       auth.session,
     );

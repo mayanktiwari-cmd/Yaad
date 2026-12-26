@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { reportFailure } from "./server-failure";
 import { resolveVisitorFromRequest } from "./visitor";
 
 export interface VisitorSession {
@@ -12,7 +13,7 @@ export function getVisitorOrError(
   try {
     return { ok: true, session: resolveVisitorFromRequest(request) };
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Visitor cookie error.";
+    const message = reportFailure("visitor", err, "Could not start your session. Please try again later.");
     return { ok: false, response: NextResponse.json({ error: message }, { status: 500 }) };
   }
 }

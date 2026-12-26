@@ -1,3 +1,4 @@
+import { reportFailure } from "@/lib/server-failure";
 import { z } from "zod";
 import { listMessagesForMaterial } from "@/lib/chat-db";
 import { isUuid } from "@/lib/materials";
@@ -5,7 +6,7 @@ import { getMaterialForVisitor } from "@/lib/materials-db";
 import { draftAiNote } from "@/lib/sarvam/chat";
 import { SarvamError } from "@/lib/sarvam/client";
 import { checkAndRecordUsage, UsageCapError } from "@/lib/usage-db";
-import { errorMessage, getVisitorOrError, jsonWithVisitor } from "@/lib/visitor-http";
+import { getVisitorOrError, jsonWithVisitor } from "@/lib/visitor-http";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -52,10 +53,11 @@ export async function POST(
       return jsonWithVisitor({ error: err.message }, 429, auth.session);
     }
     if (err instanceof SarvamError) {
-      return jsonWithVisitor({ error: err.message }, err.status, auth.session);
+      const message = reportFailure("materials/[id]/note-draft", err, "The study assistant is unavailable. Please try again later.");
+      return jsonWithVisitor({ error: message }, err.status === 429 ? 429 : 502, auth.session);
     }
     return jsonWithVisitor(
-      { error: errorMessage(err, "Could not draft study note.") },
+      { error: reportFailure("POST materials/[id]/note-draft", err, "Could not draft study note.") },
       500,
       auth.session,
     );

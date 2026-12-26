@@ -1,3 +1,4 @@
+import { DataFailure } from "./server-failure";
 import { getDbClient } from "./db";
 
 export const VISITOR_DAILY_CAP = 60;
@@ -43,10 +44,10 @@ export async function checkAndRecordUsage(
   ]);
 
   if (visitorRes.error) {
-    throw new Error(`Could not verify visitor cap: ${visitorRes.error.message}`);
+    throw new DataFailure("Could not verify visitor cap", visitorRes.error.code);
   }
   if (globalRes.error) {
-    throw new Error(`Could not verify app cap: ${globalRes.error.message}`);
+    throw new DataFailure("Could not verify app cap", globalRes.error.code);
   }
 
   if ((visitorRes.count ?? 0) >= VISITOR_DAILY_CAP) {
@@ -64,6 +65,6 @@ export async function checkAndRecordUsage(
     .from("usage")
     .insert({ visitor_id: visitorId, day_key: dayKey, bucket });
   if (error) {
-    throw new Error(`Could not record usage: ${error.message}`);
+    throw new DataFailure("Could not record usage", error.code);
   }
 }
