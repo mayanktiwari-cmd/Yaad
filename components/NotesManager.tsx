@@ -3,38 +3,18 @@
 import { ManualNoteForm } from "./ManualNoteForm";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import type { NotePage } from "@/lib/note-page";
 import { noteRequest } from "@/lib/note-request";
-import { parseSafeMarkdown } from "@/lib/markdown-safe";
-import type { MaterialSummary } from "@/lib/materials";
+import { NoteBody } from "./NoteBody";
+import type { MaterialOption } from "@/lib/materials";
 import type { NoteItem, NoteKind } from "@/lib/notes-db";
-
-function SafeMarkdownView({ text }: { text: string }) {
-  const blocks = parseSafeMarkdown(text);
-  return (
-    <div className="stack" style={{ gap: "0.45rem" }}>
-      {blocks.map((block, idx) => {
-        if (block.kind === "h1") return <h3 key={idx} className="md-h1">{block.text}</h3>;
-        if (block.kind === "h2") return <h4 key={idx} className="md-h2">{block.text}</h4>;
-        if (block.kind === "h3") return <h5 key={idx} className="md-h3">{block.text}</h5>;
-        if (block.kind === "ul") {
-          return (
-            <ul key={idx} className="md-list">
-              {block.items.map((item, i) => (
-                <li key={i}>{item}</li>
-              ))}
-            </ul>
-          );
-        }
-        return <p key={idx} className="md-p">{block.text}</p>;
-      })}
-    </div>
-  );
-}
 
 export function NotesManager() {
   const [tab, setTab] = useState<NoteKind>("ai");
   const [notes, setNotes] = useState<NoteItem[]>([]);
-  const [materials, setMaterials] = useState<MaterialSummary[]>([]);
+  const [materials, setMaterials] = useState<MaterialOption[]>([]);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -45,11 +25,14 @@ export function NotesManager() {
     const controller = new AbortController();
     const { signal } = controller;
     const fallback = "Your notes couldn’t load. Try again in a moment.";
-    noteRequest<{ notes: NoteItem[] }>("/api/notes", fallback, { signal })
-      .then(({ notes }) => {
+    const params = new URLSearchParams({ kind: tab });
+    if (cursor) params.set("cursor", cursor);
+    noteRequest<NotePage>(`/api/notes?${params}`, fallback, { signal })
+      .then(({ notes, nextCursor }) => {
         if (!Array.isArray(notes)) throw new Error(fallback);
         if (!signal.aborted) {
-          setNotes(notes);
+          setNotes((previous) => cursor ? [...previous, ...notes] : notes);
+          setNextCursor(nextCursor);
           setError(null);
         }
       })
@@ -60,13 +43,13 @@ export function NotesManager() {
         if (!signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [retry]);
+  }, [tab, cursor, retry]);
 
   useEffect(() => {
     if (tab !== "sticky") return;
     const controller = new AbortController();
     const { signal } = controller;
-    noteRequest<{ materials: MaterialSummary[] }>("/api/materials", "Library unavailable.", { signal })
+    noteRequest<{ materials: MaterialOption[] }>("/api/materials?view=titles", "Library unavailable.", { signal })
       .then(({ materials }) => {
         if (!Array.isArray(materials)) throw new Error("Missing materials.");
         if (!signal.aborted) {
@@ -98,7 +81,15 @@ export function NotesManager() {
             role="tab"
             aria-selected={tab === key}
             className={tab === key ? "tab-btn active" : "tab-btn"}
-            onClick={() => setTab(key)}
+            onClick={() => {
+              if (tab === key) return;
+              setLoading(true);
+              setError(null);
+              setCursor(null);
+              setNextCursor(null);
+              setNotes([]);
+              setTab(key);
+            }}
           >
             {label}
           </button>
@@ -120,17 +111,17 @@ export function NotesManager() {
             tab={kind}
             loading={loading}
             materials={materials}
-            onSaved={(note) => setNotes((prev) => [note, ...prev])}
+            onSaved={(note) => setNotes((prev) => [note, ...prev.filter((n) => n.id !== note.id)])}
           />
         </div>
       ))}
 
-      {loading && (
+      {loading && !cursor && (
         <div className="card">
           <p className="status">Loading notes...</p>
         </div>
       )}
-      {error && (
+      {error && !cursor && (
         <div className="card">
           <p className="error" role="alert">
             {error}
@@ -165,7 +156,7 @@ export function NotesManager() {
           </div>
           {n.header && <p className="material-meta">{n.header}</p>}
           {n.kind === "notebook" ? (
-            <SafeMarkdownView text={n.body} />
+            <NoteBody text={n.body} />
           ) : (
             <p className="material-snippet">{n.body}</p>
           )}
@@ -173,6 +164,19 @@ export function NotesManager() {
           {n.footer && <p className="hint" style={{ marginTop: 0 }}>{n.footer}</p>}
         </article>
       ))}
+      {nextCursor && (
+        <div className="stack">
+          {error && <p className="error" role="alert">{error}</p>}
+          <button type="button" className="secondary-btn" disabled={loading} onClick={() => {
+            setLoading(true);
+            setError(null);
+            if (error) setRetry((count) => count + 1);
+            else setCursor(nextCursor);
+          }}>
+            {loading ? "Loading…" : error ? "Try again" : "Load older notes"}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

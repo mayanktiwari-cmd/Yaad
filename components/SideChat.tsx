@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createNoteSaver } from "@/lib/save-note";
 import { noteRequest } from "@/lib/note-request";
 import type { ChatMessageItem } from "@/lib/chat-db";
 
@@ -30,6 +31,7 @@ export function SideChat({
   const [draftBusy, setDraftBusy] = useState(false);
   const [savingNote, setSavingNote] = useState(false);
   const [noteStatus, setNoteStatus] = useState<string | null>(null);
+  const [saveNote] = useState(createNoteSaver);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -108,22 +110,13 @@ export function SideChat({
     setSavingNote(true);
     setError(null);
     try {
-      const { note } = await noteRequest<{ note: { id: string } }>(
-        "/api/notes",
-        "Could not confirm the save. Check Notes before retrying.",
-        {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            materialId,
-            kind: "ai",
-            title: draft.title.trim(),
-            body: draft.explanation.trim(),
-            sourceQuote: draft.source_quote.trim(),
-          }),
-        },
-      );
-      if (!note?.id) throw new Error("Could not confirm the save. Please check Notes.");
+      await saveNote({
+        materialId,
+        kind: "ai",
+        title: draft.title.trim(),
+        body: draft.explanation.trim(),
+        sourceQuote: draft.source_quote.trim(),
+      });
       setDraft(null);
       setNoteStatus("Saved AI note and scheduled first review in 2 days.");
       onNoteSaved();
@@ -202,7 +195,7 @@ export function SideChat({
             type="button"
             className="secondary-btn"
             onClick={handleDraftNote}
-            disabled={draftBusy || !selectedPassage.trim()}
+            disabled={draftBusy || savingNote || !selectedPassage.trim()}
           >
             {draftBusy ? "Drafting..." : "Still don't get it"}
           </button>
@@ -227,6 +220,7 @@ export function SideChat({
             Idea
           </label>
           <input
+            disabled={savingNote}
             id="draft-title"
             maxLength={160}
             className="text-input"
@@ -237,6 +231,7 @@ export function SideChat({
             Simple explanation
           </label>
           <textarea
+            disabled={savingNote}
             id="draft-body"
             maxLength={20000}
             className="text-input"
@@ -248,6 +243,7 @@ export function SideChat({
             Source quote
           </label>
           <textarea
+            disabled={savingNote}
             id="draft-quote"
             maxLength={1500}
             className="text-input"
@@ -259,7 +255,7 @@ export function SideChat({
             <button type="submit" className="action-btn" style={{ marginTop: 0 }} disabled={savingNote}>
               {savingNote ? "Saving..." : "Accept & schedule (2 days)"}
             </button>
-            <button type="button" className="secondary-btn" onClick={() => setDraft(null)}>
+            <button type="button" className="secondary-btn" disabled={savingNote} onClick={() => setDraft(null)}>
               Discard
             </button>
           </div>

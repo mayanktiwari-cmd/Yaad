@@ -19,7 +19,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     function loadDue() {
-      fetch("/api/revise")
+      fetch("/api/revise?view=count")
         .then(async (res) => {
           if (!res.ok) return;
           const data = (await res.json()) as { dueCount?: number };

@@ -1,6 +1,7 @@
+import { noteCursor } from "@/lib/note-page";
 import { getMaterialForVisitor } from "@/lib/materials-db";
 import { quoteExistsInText } from "@/lib/quote-check";
-import { reportFailure } from "@/lib/server-failure";
+import { DataFailure, reportFailure } from "@/lib/server-failure";
 import { z } from "zod";
 import {
   createNoteForVisitor,
@@ -14,6 +15,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const createNoteSchema = z.object({
+  requestId: z.string().uuid().default(() => crypto.randomUUID()),
   materialId: z.string().uuid().nullable().optional(),
   kind: z.enum(NOTE_KINDS),
   title: z.string().trim().min(1).max(160),
@@ -27,14 +29,19 @@ export async function GET(request: Request) {
   const auth = getVisitorOrError(request);
   if (!auth.ok) return auth.response;
 
-  const kindParam = new URL(request.url).searchParams.get("kind");
+  const params = new URL(request.url).searchParams;
+  const cursor = noteCursor.optional().safeParse(params.get("cursor") ?? undefined);
+  if (!cursor.success) {
+    return jsonWithVisitor({ error: "Reload Notes to continue." }, 400, auth.session);
+  }
+  const kindParam = params.get("kind");
   const kind = NOTE_KINDS.includes(kindParam as NoteKind)
     ? (kindParam as NoteKind)
     : undefined;
 
   try {
-    const notes = await listNotesForVisitor(auth.session.visitorId, kind);
-    return jsonWithVisitor({ notes }, 200, auth.session);
+    const page = await listNotesForVisitor(auth.session.visitorId, kind, cursor.data);
+    return jsonWithVisitor(page, 200, auth.session);
   } catch (err) {
     return jsonWithVisitor(
       { error: reportFailure("GET notes", err, "Could not load notes.") },
@@ -68,12 +75,12 @@ export async function POST(request: Request) {
     if (kind === "ai" && !materialId) {
       return jsonWithVisitor({ error: "Open a saved page to create an AI note." }, 400, auth.session);
     }
-    if (materialId) {
+    if (materialId && kind === "ai") {
       const material = await getMaterialForVisitor(auth.session.visitorId, materialId);
       if (!material) {
         return jsonWithVisitor({ error: "That page is no longer available." }, 404, auth.session);
       }
-      if (kind === "ai" && !quoteExistsInText(sourceQuote ?? "", material.extractedText)) {
+      if (!quoteExistsInText(sourceQuote ?? "", material.extractedText)) {
         return jsonWithVisitor(
           { error: "Copy an exact quote of at least 8 characters from the original page." },
           400,
@@ -84,6 +91,12 @@ export async function POST(request: Request) {
     const note = await createNoteForVisitor(auth.session.visitorId, parsed.data);
     return jsonWithVisitor({ note }, 201, auth.session);
   } catch (err) {
+    if (err instanceof DataFailure && err.code === "PYA01") {
+      return jsonWithVisitor({ error: "That page is no longer available." }, 404, auth.session);
+    }
+    if (err instanceof DataFailure && err.code === "PYA02") {
+      return jsonWithVisitor({ error: "This note changed. Reload Notes before retrying." }, 409, auth.session);
+    }
     return jsonWithVisitor(
       { error: reportFailure("POST notes", err, "Could not save note.") },
       500,

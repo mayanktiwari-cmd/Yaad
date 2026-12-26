@@ -78,17 +78,29 @@ Phone / Desktop Browser (Next.js 16 + React 19, Day/Night CSS variables)
    aws amplifygen3 local init --type fullstack
    aws amplifygen3 local run
    ```
-4. **Start the dev server:**
+4. **Apply the database migrations** in a second terminal while the local backend is running.
+   ```bash
+   aws amplifygen3 local migration apply
+   ```
+   This applies all three SQL files in order. The third installs the server-only function for atomic note saves. For a disposable test database, run `psql -X -v ON_ERROR_STOP=1 -f tests/sql/notes.sql` with the test database selected. The SQL test rolls back its fixtures.
+
+5. **Start the dev server** if Amplify has not already started it. Use the backend URL provided by the running local stack.
    ```bash
    npm run dev
    ```
-5. **Run checks:**
+6. **Run checks:**
    ```bash
    npm run lint
    npm run typecheck
    npm test
    npm run build
    ```
+
+## Verifying Notes
+
+Save a sticky note and a notebook page, then reload each tab. Open a saved passage in Read, choose **Still don't get it**, check the draft against the source, and accept it. Reload Notes and confirm the new AI note and one review due in two days. Open a separate private session and confirm the first session’s notes stay private.
+
+Notes load 20 at a time per tab. If a save times out, retry from the same editor without changing the text. The submission ID stays in memory until the save succeeds. If you reload or edit the text, check for a previous save before submitting again.
 
 ## Evaluation
 

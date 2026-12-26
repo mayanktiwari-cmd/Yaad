@@ -1,5 +1,5 @@
 import { reportFailure } from "@/lib/server-failure";
-import { listReviewsForVisitor } from "@/lib/notes-db";
+import { countDueReviews, listReviewsForVisitor } from "@/lib/reviews-db";
 import { getVisitorOrError, jsonWithVisitor } from "@/lib/visitor-http";
 
 export const runtime = "nodejs";
@@ -10,6 +10,12 @@ export async function GET(request: Request) {
   if (!auth.ok) return auth.response;
 
   try {
+    if (new URL(request.url).searchParams.get("view") === "count") {
+      // A background badge must not overwrite a new session from a concurrent page request.
+      if (auth.session.setCookieHeader) return Response.json({ dueCount: 0 });
+      const dueCount = await countDueReviews(auth.session.visitorId);
+      return jsonWithVisitor({ dueCount }, 200, auth.session);
+    }
     const reviews = await listReviewsForVisitor(auth.session.visitorId);
     return jsonWithVisitor(
       { ...reviews, dueCount: reviews.due.length },

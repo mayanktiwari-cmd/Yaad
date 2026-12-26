@@ -24,6 +24,7 @@ export function jsonWithVisitor(
   session: VisitorSession,
 ): NextResponse {
   const res = NextResponse.json(data, { status });
+  res.headers.set("Cache-Control", "private, no-store");
   if (session.setCookieHeader) {
     res.headers.append("Set-Cookie", session.setCookieHeader);
   }

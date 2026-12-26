@@ -1,16 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { noteRequest } from "@/lib/note-request";
+import { createNoteSaver } from "@/lib/save-note";
 import type { NoteItem } from "@/lib/notes-db";
-import type { MaterialSummary } from "@/lib/materials";
+import type { MaterialOption } from "@/lib/materials";
 
 export function ManualNoteForm({ tab, loading, materials, onSaved }: {
   loading: boolean;
   tab: "sticky" | "notebook";
-  materials: MaterialSummary[];
+  materials: MaterialOption[];
   onSaved: (note: NoteItem) => void;
 }) {
+  const [saveNote] = useState(createNoteSaver);
   const [error, setError] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [header, setHeader] = useState("");
@@ -25,23 +26,14 @@ export function ManualNoteForm({ tab, loading, materials, onSaved }: {
     setSaving(true);
     setError(null);
     try {
-      const { note } = await noteRequest<{ note: NoteItem }>(
-        "/api/notes",
-        "Could not confirm the save. Check Notes before retrying.",
-        {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            kind: tab,
-            materialId: tab === "sticky" ? materialId || null : null,
-            title: title.trim(),
-            header: tab === "notebook" ? header.trim() : "",
-            body: body.trim(),
-            footer: tab === "notebook" ? footer.trim() : "",
-          }),
-        },
-      );
-      if (!note?.id) throw new Error("Could not confirm the save. Please reload Notes.");
+      const note = await saveNote({
+        kind: tab,
+        materialId: tab === "sticky" ? materialId || null : null,
+        title: title.trim(),
+        header: tab === "notebook" ? header.trim() : "",
+        body: body.trim(),
+        footer: tab === "notebook" ? footer.trim() : "",
+      });
       onSaved(note);
       setTitle("");
       setHeader("");
@@ -65,6 +57,7 @@ export function ManualNoteForm({ tab, loading, materials, onSaved }: {
             Link to page (optional)
           </label>
           <select
+            disabled={saving}
             id="sticky-page"
             className="text-input"
             value={materialId}
@@ -84,6 +77,7 @@ export function ManualNoteForm({ tab, loading, materials, onSaved }: {
           Title
         </label>
         <input
+          disabled={saving}
           id="note-title"
           className="text-input"
           maxLength={160}
@@ -98,6 +92,7 @@ export function ManualNoteForm({ tab, loading, materials, onSaved }: {
             Header (optional)
           </label>
           <input
+            disabled={saving}
             id="note-header"
             className="text-input"
             maxLength={300}
@@ -114,6 +109,7 @@ export function ManualNoteForm({ tab, loading, materials, onSaved }: {
             : "Sticky note text"}
         </label>
         <textarea
+          disabled={saving}
           id="note-body"
           className="text-input"
           rows={tab === "notebook" ? 5 : 3}
@@ -128,6 +124,7 @@ export function ManualNoteForm({ tab, loading, materials, onSaved }: {
             Footer (optional)
           </label>
           <input
+            disabled={saving}
             id="note-footer"
             className="text-input"
             maxLength={300}

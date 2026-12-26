@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { isUuid } from "@/lib/materials";
-import { recordReviewOutcome } from "@/lib/notes-db";
+import { recordReviewOutcome } from "@/lib/reviews-db";
 import { errorMessage, getVisitorOrError, jsonWithVisitor } from "@/lib/visitor-http";
 
 export const runtime = "nodejs";

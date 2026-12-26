@@ -3,6 +3,7 @@ import { createMaterialSchema } from "@/lib/materials";
 import {
   insertMaterialForVisitor,
   listMaterialsForVisitor,
+  listMaterialOptions,
 } from "@/lib/materials-db";
 import { getVisitorOrError, jsonWithVisitor } from "@/lib/visitor-http";
 
@@ -13,9 +14,11 @@ export async function GET(request: Request) {
   const auth = getVisitorOrError(request);
   if (!auth.ok) return auth.response;
 
-  const q = new URL(request.url).searchParams.get("q") ?? undefined;
+  const params = new URL(request.url).searchParams;
   try {
-    const materials = await listMaterialsForVisitor(auth.session.visitorId, q);
+    const materials = params.get("view") === "titles"
+      ? await listMaterialOptions(auth.session.visitorId)
+      : await listMaterialsForVisitor(auth.session.visitorId, params.get("q") ?? undefined);
     return jsonWithVisitor({ materials }, 200, auth.session);
   } catch (err) {
     return jsonWithVisitor(

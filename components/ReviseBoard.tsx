@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import type { DueReviewItem } from "@/lib/notes-db";
+import type { DueReviewItem } from "@/lib/reviews-db";
 import type { ReviewResult } from "@/lib/revision";
 
 export function ReviseBoard() {

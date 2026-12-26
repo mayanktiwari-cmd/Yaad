@@ -7,11 +7,23 @@ import {
   materialRowSchema,
   toMaterialSummary,
   type MaterialSummary,
+  type MaterialOption,
   type PaperSummaryValue,
 } from "./materials";
 
 const MATERIAL_COLUMNS =
   "id, visitor_id, title, source_type, language, extracted_text, summary_json, summary_partial, arxiv_id, is_demo, page_count, created_at";
+
+export async function listMaterialOptions(visitorId: string): Promise<MaterialOption[]> {
+  const { data, error } = await getDbClient()
+    .from("materials")
+    .select("id, title")
+    .eq("visitor_id", visitorId)
+    .order("created_at", { ascending: false })
+    .limit(100);
+  if (error) throw new DataFailure("Could not load page titles", error.code);
+  return z.array(materialRowSchema.pick({ id: true, title: true })).parse(data ?? []);
+}
 
 export async function listMaterialsForVisitor(
   visitorId: string,

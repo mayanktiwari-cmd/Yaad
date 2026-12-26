@@ -85,3 +85,5 @@ export function isUuid(value: string): boolean {
     value,
   );
 }
+
+export type MaterialOption = Pick<MaterialSummary, "id" | "title">;
