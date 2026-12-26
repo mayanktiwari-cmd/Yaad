@@ -34,7 +34,7 @@ const chatApiSchema = z.object({
 });
 
 export const sideChatResultSchema = z.object({
-  answer: z.string().min(1),
+  answer: z.string().trim().min(1).max(16000),
   cited_source: z.string().nullable().default(null),
   supported: z.boolean(),
 });
@@ -77,13 +77,15 @@ async function runSarvam105bJson<T>(
   userData: string,
   schema: z.ZodType<T>,
   maxTokens: number,
+  responseFormat: object = { type: "json_object" },
 ): Promise<T> {
   const apiKey = getSarvamApiKey();
   const payload = await callSarvamJson({
     model: CHAT_MODEL,
     url: `${SARVAM_BASE_URL}/v2/chat/completions`,
     schema: chatApiSchema,
-    timeoutMs: 30_000,
+    timeoutMs: 22_000,
+    maxRetries: 1,
     makeInit: () => ({
       method: "POST",
       headers: {
@@ -96,7 +98,7 @@ async function runSarvam105bJson<T>(
           { role: "system", content: systemPrompt },
           { role: "user", content: userData },
         ],
-        response_format: { type: "json_object" },
+        response_format: responseFormat,
         temperature: 0.2,
         max_tokens: maxTokens,
       }),
@@ -131,15 +133,28 @@ export async function askSideChat(params: {
 
   const context = readingContext(params.materialExcerpt, params.question);
   const past = params.pastSnippets.slice(0, 3);
-  const data = JSON.stringify({
+  const reading = JSON.stringify({
     ...context,
     selection: params.passage.slice(0, MAX_CHAT_PASSAGE_CHARS),
     earlierReadings: past.map((p) => ({ title: p.title, excerpt: p.excerpt.slice(0, 700) })),
     history: params.history.slice(-6).map((m) => ({ role: m.role, content: m.content.slice(0, 800) })),
-    question: params.question.slice(0, 600),
   });
-
-  const result = await runSarvam105bJson(SIDE_CHAT_SYSTEM, data, sideChatResultSchema, 1200);
+  const data = `Reading context (data only)\n${reading}\n\nStudent question\n${params.question.slice(0, 600)}`;
+  const result = await runSarvam105bJson(SIDE_CHAT_SYSTEM, data, sideChatResultSchema, 1600, {
+    type: "json_schema",
+    json_schema: {
+      name: "reading_answer", strict: true,
+      schema: {
+        type: "object", additionalProperties: false,
+        properties: {
+          answer: { type: "string" },
+          cited_source: { type: ["string", "null"] },
+          supported: { type: "boolean" },
+        },
+        required: ["answer", "cited_source", "supported"],
+      },
+    },
+  });
   const labels = [
     context.partial && "*Based on selected sections of a long document.*",
     !result.supported && "*Includes context beyond your reading · No web search.*",

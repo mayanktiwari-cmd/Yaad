@@ -129,10 +129,10 @@ export async function callSarvamJson<T>(options: CallSarvamOptions<T>): Promise<
       );
     }
 
-    clearTimeout(timer);
     const latencyMs = Date.now() - startedAt;
 
     if (!response.ok) {
+      clearTimeout(timer);
       const retryable = response.status === 429 || response.status >= 500;
       logger({ service: "sarvam", model, latencyMs, status: response.status });
       if (retryable && networkAttempts < maxRetries) {
@@ -155,19 +155,27 @@ export async function callSarvamJson<T>(options: CallSarvamOptions<T>): Promise<
     try {
       rawPayload = await response.json();
     } catch {
+      if (controller.signal.aborted) {
+        logger({ service: "sarvam", model, latencyMs: Date.now() - startedAt, status: "timeout" });
+        throw new SarvamError("Sarvam response timed out.", 504, true);
+      }
       logger({ service: "sarvam", model, latencyMs, status: "invalid_schema" });
-      if (schemaAttempts < 1) {
+      if (schemaAttempts < 1 && networkAttempts < maxRetries) {
         schemaAttempts += 1;
+        networkAttempts += 1;
         continue;
       }
       throw new SarvamError("Sarvam returned unreadable JSON. Please try again.", 502, false);
+    } finally {
+      clearTimeout(timer);
     }
 
     const parsed = schema.safeParse(rawPayload);
     if (!parsed.success) {
       logger({ service: "sarvam", model, latencyMs, status: "invalid_schema" });
-      if (schemaAttempts < 1) {
+      if (schemaAttempts < 1 && networkAttempts < maxRetries) {
         schemaAttempts += 1;
+        networkAttempts += 1;
         continue;
       }
       throw new SarvamError("Sarvam returned an unexpected response shape.", 502, false);

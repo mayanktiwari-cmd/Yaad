@@ -22,6 +22,8 @@ test("notes preserve validation hints and hide server errors", async (t) => {
   await assert.rejects(noteRequest("/api/notes", "Retry."), { message: "Check the title." });
   fetchMock.mock.mockImplementation(async () => Response.json({ error: "SQL details" }, { status: 500 }));
   await assert.rejects(noteRequest("/api/notes", "Retry."), { message: "Retry." });
+  fetchMock.mock.mockImplementation(async () => Response.json({ error: "private", code: "format" }, { status: 502 }));
+  await assert.rejects(noteRequest("/chat", "Retry."), /incomplete response/);
   fetchMock.mock.mockImplementation(async () => Response.json({ notes: [] }));
   assert.deepEqual(await noteRequest("/api/notes", "Retry."), { notes: [] });
 });

@@ -100,6 +100,8 @@ export async function checkIfUserIsStuck(params: {
   const data = await callSarvamJson({
     model: PRISM_MODEL,
     url: `${SARVAM_BASE_URL}/v2/systemone`,
+    timeoutMs: 6000,
+    maxRetries: 0,
     schema: noulResponseSchema,
     makeInit: () => ({
       method: "POST",

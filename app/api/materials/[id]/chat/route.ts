@@ -1,3 +1,4 @@
+import { studyFailure } from "@/lib/sarvam/failure";
 import { reportFailure } from "@/lib/server-failure";
 import { z } from "zod";
 import {
@@ -78,7 +79,10 @@ export async function POST(
       auth.session.visitorId,
       id,
       `${parsed.data.passage} ${parsed.data.question}`,
-    );
+    ).catch((err: unknown) => {
+      reportFailure("chat related reading", err, "Earlier readings unavailable.");
+      return [];
+    });
 
     const check =
       history.length >= 1
@@ -126,11 +130,10 @@ export async function POST(
       return jsonWithVisitor({ error: err.message }, 429, auth.session);
     }
     if (err instanceof SarvamError) {
-      const message = reportFailure("materials/[id]/chat", err, "The study assistant is unavailable. Please try again later.");
-      return jsonWithVisitor({ error: message }, err.status === 429 ? 429 : 502, auth.session);
+      return jsonWithVisitor(studyFailure("chat", err), err.status === 429 ? 429 : 502, auth.session);
     }
     return jsonWithVisitor(
-      { error: reportFailure("POST materials/[id]/chat", err, "Could not answer doubt.") },
+      { error: reportFailure("POST materials/[id]/chat", err, "Couldn’t complete this conversation."), code: "history" },
       500,
       auth.session,
     );

@@ -44,6 +44,10 @@ test("chat separates extra context, drops invented reading titles and preserves 
     materialExcerpt: "A".repeat(19_000) + " Last sentence",
   });
   assert.ok(sent.includes("Last sentence"));
+  const format = JSON.parse(sent).response_format;
+  assert.equal(format.type, "json_schema");
+  assert.equal(format.json_schema.strict, true);
+  assert.deepEqual(format.json_schema.schema.required, ["answer", "cited_source", "supported"]);
   assert.match(result.answer, /selected sections/);
   assert.match(result.answer, /No web search/);
   assert.ok(result.answer.endsWith(answer));
