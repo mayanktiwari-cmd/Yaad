@@ -1,3 +1,4 @@
+import { readingContext } from "../reading-context";
 import { z } from "zod";
 import {
   AI_NOTE_DRAFT_SYSTEM,
@@ -128,27 +129,27 @@ export async function askSideChat(params: {
     return { ...mockSideChat(params), promptVersion: PROMPT_VERSIONS.sideChat };
   }
 
-  const pastBlock = params.pastSnippets
-    .slice(0, 3)
-    .map((p, i) => `[PAST_${i + 1} title="${p.title}"]\n${p.excerpt.slice(0, 700)}`)
-    .join("\n\n");
-  const historyBlock = params.history
-    .slice(-4)
-    .map((m) => `${m.role}: ${m.content.slice(0, 400)}`)
-    .join("\n");
+  const context = readingContext(params.materialExcerpt, params.question);
+  const past = params.pastSnippets.slice(0, 3);
+  const data = JSON.stringify({
+    ...context,
+    selection: params.passage.slice(0, MAX_CHAT_PASSAGE_CHARS),
+    earlierReadings: past.map((p) => ({ title: p.title, excerpt: p.excerpt.slice(0, 700) })),
+    history: params.history.slice(-6).map((m) => ({ role: m.role, content: m.content.slice(0, 800) })),
+    question: params.question.slice(0, 600),
+  });
 
-  const data = [
-    `<PASSAGE>\n${params.passage.slice(0, MAX_CHAT_PASSAGE_CHARS)}\n</PASSAGE>`,
-    `<MATERIAL>\n${params.materialExcerpt.slice(0, 4000)}\n</MATERIAL>`,
-    pastBlock ? `<PAST_READING>\n${pastBlock}\n</PAST_READING>` : "",
-    historyBlock ? `<CHAT_HISTORY>\n${historyBlock}\n</CHAT_HISTORY>` : "",
-    `<USER_QUESTION>\n${params.question.slice(0, 600)}\n</USER_QUESTION>`,
-  ]
-    .filter(Boolean)
-    .join("\n\n");
-
-  const result = await runSarvam105bJson(SIDE_CHAT_SYSTEM, data, sideChatResultSchema, 600);
-  return { ...result, promptVersion: PROMPT_VERSIONS.sideChat };
+  const result = await runSarvam105bJson(SIDE_CHAT_SYSTEM, data, sideChatResultSchema, 1200);
+  const labels = [
+    context.partial && "*Based on selected sections of a long document.*",
+    !result.supported && "*Includes context beyond your reading · No web search.*",
+  ].filter(Boolean);
+  return {
+    ...result,
+    answer: [...labels, result.answer].join("\n\n"),
+    cited_source: past.find((p) => p.title === result.cited_source)?.title ?? null,
+    promptVersion: PROMPT_VERSIONS.sideChat,
+  };
 }
 
 export async function draftAiNote(params: {

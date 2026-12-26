@@ -1,40 +1,55 @@
 "use client";
 
-import { useState } from "react";
+import { noteRequest } from "@/lib/note-request";
+import { useId, useState } from "react";
 import { createNoteSaver } from "@/lib/save-note";
 import type { NoteItem } from "@/lib/notes-db";
 import type { MaterialOption } from "@/lib/materials";
 
-export function ManualNoteForm({ tab, loading, materials, onSaved }: {
+export function ManualNoteForm({ tab, loading, materials, onSaved, edit, onCancel }: {
+  edit?: NoteItem;
+  onCancel?: () => void;
   loading: boolean;
   tab: "sticky" | "notebook";
   materials: MaterialOption[];
   onSaved: (note: NoteItem) => void;
 }) {
+  const id = useId();
+  const name = tab === "sticky" ? "sticky note" : "notebook page";
   const [saveNote] = useState(createNoteSaver);
   const [error, setError] = useState<string | null>(null);
-  const [title, setTitle] = useState("");
-  const [header, setHeader] = useState("");
-  const [body, setBody] = useState("");
-  const [footer, setFooter] = useState("");
+  const [title, setTitle] = useState(edit?.title ?? "");
+  const [header, setHeader] = useState(edit?.header ?? "");
+  const [body, setBody] = useState(edit?.body ?? "");
+  const [footer, setFooter] = useState(edit?.footer ?? "");
   const [materialId, setMaterialId] = useState("");
   const [saving, setSaving] = useState(false);
 
-  async function handleCreate(e: React.FormEvent) {
+  async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     if (loading || saving || !title.trim() || !body.trim()) return;
     setSaving(true);
     setError(null);
     try {
-      const note = await saveNote({
-        kind: tab,
-        materialId: tab === "sticky" ? materialId || null : null,
+      const fields = {
         title: title.trim(),
         header: tab === "notebook" ? header.trim() : "",
         body: body.trim(),
         footer: tab === "notebook" ? footer.trim() : "",
-      });
-      onSaved(note);
+      };
+      if (edit) {
+        const { note } = await noteRequest<{ note: NoteItem }>(
+          `/api/notes/${edit.id}`, "Couldn’t update this note. Please try again.", {
+            method: "PATCH",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(fields),
+          },
+        );
+        if (note?.id !== edit.id) throw new Error("Couldn’t confirm your edit.");
+        onSaved(note);
+        return;
+      }
+      onSaved(await saveNote({ kind: tab, materialId: materialId || null, ...fields }));
       setTitle("");
       setHeader("");
       setBody("");
@@ -47,11 +62,11 @@ export function ManualNoteForm({ tab, loading, materials, onSaved }: {
   }
 
   return (
-    <form className="card stack" onSubmit={handleCreate}>
+    <form className="card stack" onSubmit={handleSave}>
       <h2 className="result-title">
-        {tab === "sticky" ? "Add a sticky note" : "Add a notebook page"}
+        {edit ? "Edit" : "Add a"} {name}
       </h2>
-      {tab === "sticky" && materials.length > 0 && (
+      {!edit && tab === "sticky" && materials.length > 0 && (
         <div>
           <label className="field-label" htmlFor="sticky-page">
             Link to page (optional)
@@ -73,12 +88,12 @@ export function ManualNoteForm({ tab, loading, materials, onSaved }: {
         </div>
       )}
       <div>
-        <label className="field-label" htmlFor="note-title">
+        <label className="field-label" htmlFor={id + "-title"}>
           Title
         </label>
         <input
           disabled={saving}
-          id="note-title"
+          id={id + "-title"}
           className="text-input"
           maxLength={160}
           value={title}
@@ -88,12 +103,12 @@ export function ManualNoteForm({ tab, loading, materials, onSaved }: {
       </div>
       {tab === "notebook" && (
         <div>
-          <label className="field-label" htmlFor="note-header">
+          <label className="field-label" htmlFor={id + "-header"}>
             Header (optional)
           </label>
           <input
             disabled={saving}
-            id="note-header"
+            id={id + "-header"}
             className="text-input"
             maxLength={300}
             value={header}
@@ -103,14 +118,14 @@ export function ManualNoteForm({ tab, loading, materials, onSaved }: {
         </div>
       )}
       <div>
-        <label className="field-label" htmlFor="note-body">
+        <label className="field-label" htmlFor={id + "-body"}>
           {tab === "notebook"
             ? "Body (#, ##, ### headings and - bullets supported)"
             : "Sticky note text"}
         </label>
         <textarea
           disabled={saving}
-          id="note-body"
+          id={id + "-body"}
           className="text-input"
           rows={tab === "notebook" ? 5 : 3}
           maxLength={20000}
@@ -120,12 +135,12 @@ export function ManualNoteForm({ tab, loading, materials, onSaved }: {
       </div>
       {tab === "notebook" && (
         <div>
-          <label className="field-label" htmlFor="note-footer">
+          <label className="field-label" htmlFor={id + "-footer"}>
             Footer (optional)
           </label>
           <input
             disabled={saving}
-            id="note-footer"
+            id={id + "-footer"}
             className="text-input"
             maxLength={300}
             value={footer}
@@ -140,8 +155,9 @@ export function ManualNoteForm({ tab, loading, materials, onSaved }: {
         style={{ marginTop: 0 }}
         disabled={loading || saving || !title.trim() || !body.trim()}
       >
-        {saving ? "Saving..." : "Save note"}
+        {saving ? "Saving..." : edit ? "Save changes" : "Save note"}
       </button>
+      {onCancel && <button type="button" className="secondary-btn" disabled={saving} onClick={onCancel}>Cancel</button>}
       {error && <p className="error" role="alert">{error}</p>}
     </form>
   );

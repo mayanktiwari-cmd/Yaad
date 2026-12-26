@@ -1,3 +1,4 @@
+import { storageConfigured, removeVisitorOriginals } from "./originals";
 import { getDbClient } from "./db";
 import { computeProfileStats, type ProfileStats } from "./profile-stats";
 import type { ReviewResult } from "./revision";
@@ -53,6 +54,13 @@ export async function getProfileStatsForVisitor(
 
 export async function deleteAllVisitorData(visitorId: string): Promise<void> {
   const db = getDbClient();
+  if (storageConfigured()) {
+    await removeVisitorOriginals(visitorId);
+  } else {
+    const { data, error } = await db.from("materials").select("id")
+      .eq("visitor_id", visitorId).not("original_mime", "is", null).limit(1);
+    if (error || data?.length) throw new Error("Cannot verify deletion of originals. Please retry later.");
+  }
   const tables = [
     "links",
     "attempts",

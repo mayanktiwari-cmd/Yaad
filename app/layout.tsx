@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { AppShell } from "@/components/AppShell";
 import "./globals.css";
+import "./study.css";
 
 export const metadata: Metadata = {
   title: "Yaad",

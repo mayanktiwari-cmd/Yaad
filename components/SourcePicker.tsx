@@ -10,6 +10,7 @@ type SourceTab = "photo" | "pdf" | "arxiv";
 export function SourcePicker() {
   const router = useRouter();
   const [tab, setTab] = useState<SourceTab>("photo");
+  const [uploadNumber, setUploadNumber] = useState(0);
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [pdfError, setPdfError] = useState<string | null>(null);
   const [pdfLang, setPdfLang] = useState<"en-IN" | "hi-IN">("en-IN");
@@ -39,6 +40,7 @@ export function SourcePicker() {
       e.target.value = "";
       return;
     }
+    setUploadNumber((n) => n + 1);
     setPdfFile(file);
   }
 
@@ -121,7 +123,7 @@ export function SourcePicker() {
             disabled={pdfReading}
           />
           <p className="hint">
-            PDF files are read with Sarvam Document AI and never stored.
+            Reading sends your PDF to Sarvam and saves the text. With storage connected, your library keeps a private copy.
           </p>
           {pdfError && (
             <p className="error" role="alert">
@@ -129,7 +131,7 @@ export function SourcePicker() {
             </p>
           )}
           <PageReader
-            key={pdfFile ? `${pdfFile.name}-${pdfFile.size}` : "no-pdf"}
+            key={pdfFile ? uploadNumber : "no-pdf"}
             uploadBlob={pdfFile}
             filename="document.pdf"
             sourceType="pdf"

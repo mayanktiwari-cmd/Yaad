@@ -8,6 +8,7 @@ export default async function HomePage({
 }) {
   const { id } = await searchParams;
 
+  if (id) return <SavedMaterialView key={id} id={id} />;
   return (
     <section>
       <div className="page-narrow">
@@ -15,14 +16,8 @@ export default async function HomePage({
         <p className="tagline">
           Read a page or a paper, and actually remember it.
         </p>
+        <SourcePicker />
       </div>
-      {id ? (
-        <SavedMaterialView id={id} />
-      ) : (
-        <div className="page-narrow">
-          <SourcePicker />
-        </div>
-      )}
     </section>
   );
 }

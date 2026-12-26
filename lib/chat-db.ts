@@ -31,57 +31,48 @@ export async function listMessagesForMaterial(
     .select("id, role, content, passage, cited_source, prompt_version, created_at")
     .eq("visitor_id", visitorId)
     .eq("material_id", materialId)
-    .order("created_at", { ascending: true })
+    .order("created_at", { ascending: false })
     .limit(50);
 
   if (error) throw new DataFailure("Could not load chat messages", error.code);
-  return z
-    .array(messageRowSchema)
-    .parse(data ?? [])
-    .map((r) => ({
-      id: r.id,
-      role: r.role,
-      content: r.content,
-      passage: r.passage ?? null,
-      citedSource: r.cited_source ?? null,
-      createdAt: r.created_at,
-    }));
+  return parseMessages(data).reverse();
 }
 
-export async function insertMessageForMaterial(input: {
-  visitorId: string;
-  materialId: string;
-  role: "user" | "assistant";
-  content: string;
-  passage?: string | null;
-  citedSource?: string | null;
-  promptVersion?: string | null;
-}): Promise<ChatMessageItem> {
-  const db = getDbClient();
-  const { data, error } = await db
-    .from("messages")
-    .insert({
-      visitor_id: input.visitorId,
-      material_id: input.materialId,
-      role: input.role,
-      content: input.content,
-      passage: input.passage ?? null,
-      cited_source: input.citedSource ?? null,
-      prompt_version: input.promptVersion ?? null,
-    })
-    .select("id, role, content, passage, cited_source, prompt_version, created_at")
-    .single();
-
-  if (error) throw new DataFailure("Could not save message", error.code);
-  const r = messageRowSchema.parse(data);
-  return {
+function parseMessages(data: unknown): ChatMessageItem[] {
+  return z.array(messageRowSchema).parse(data).map((r) => ({
     id: r.id,
     role: r.role,
     content: r.content,
     passage: r.passage ?? null,
     citedSource: r.cited_source ?? null,
     createdAt: r.created_at,
+  }));
+}
+
+export async function insertChatTurn(input: {
+  visitorId: string;
+  materialId: string;
+  question: string;
+  answer: string;
+  passage: string;
+  citedSource: string | null;
+  promptVersion: string;
+}) {
+  const now = Date.now();
+  const shared = {
+    visitor_id: input.visitorId, material_id: input.materialId, passage: input.passage || null,
   };
+  const { data, error } = await getDbClient().from("messages")
+    .insert([
+      { ...shared, role: "user", content: input.question, created_at: new Date(now).toISOString(),
+        cited_source: null, prompt_version: null },
+      { ...shared, role: "assistant", content: input.answer, created_at: new Date(now + 1).toISOString(),
+        cited_source: input.citedSource, prompt_version: input.promptVersion },
+    ])
+    .select("id, role, content, passage, cited_source, prompt_version, created_at");
+
+  if (error) throw new DataFailure("Could not save chat turn", error.code);
+  return parseMessages(data).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 
 export async function findRelevantPastSnippets(

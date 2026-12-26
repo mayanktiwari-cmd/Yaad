@@ -13,6 +13,7 @@ import { PageReader } from "./PageReader";
 interface PreviewInfo {
   url: string;
   blob: Blob;
+  original: Blob;
   originalSize: number;
   resizedSize: number;
   originalDims: string;
@@ -44,6 +45,7 @@ async function resizeToJpeg(file: File): Promise<PreviewInfo> {
     });
 
     return {
+      original: file.size <= 5 * 1024 * 1024 ? file : blob,
       url: URL.createObjectURL(blob),
       blob,
       originalSize: file.size,
@@ -118,7 +120,7 @@ export function PhotoPicker() {
         disabled={busy || reading}
       />
       <p className="hint">
-        JPEG or PNG only. Resized on your phone; photos are never stored.
+        JPEG or PNG. Reading sends the page to Sarvam and saves the text. With storage connected, your library keeps a private copy, resized for photos over 5 MB.
       </p>
 
       {error && (
@@ -147,6 +149,7 @@ export function PhotoPicker() {
       <PageReader
         key={preview?.url ?? "empty"}
         uploadBlob={preview?.blob ?? null}
+        original={preview?.original}
         filename="page.jpg"
         sourceType="image"
         language={language}

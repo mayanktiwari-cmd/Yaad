@@ -9,7 +9,7 @@ Students photograph book pages or open arXiv papers, understand half of it in th
 
 Yaad turns any scanned page, short PDF, or arXiv paper into an active study loop:
 1. **Read** (`/`): Scan a JPEG/PNG page or PDF (up to 10 pages, 5 MB) or import an arXiv paper by ID.
-2. **Ask doubts beside it**: Select a passage and ask in English or Hindi. Answers stay grounded in the passage and cite relevant past reading—or honestly say when the material does not say.
+2. **Ask Yaad** about the reading or a selected passage. Formatted replies can include related background, labelled when the model flags it as outside the reading. No web search is performed. Long readings use selected sections. Highlight text in the document or a reply to create a sticky note or notebook page with an editable headline.
 3. **Turn confusion into AI notes**: Click **Still don't get it** (or let Sarvam Prism detect follow-up confusion), review/edit the drafted note + source quote, and accept it into your revision queue.
 4. **Revise on schedule** (`/revise`): Accepted AI notes start due in **2 days**, then step through **3, 7, 14, and 30 days** (`partly` repeats the interval, `wrong` resets to 2 days). Quiz answers are graded 0–3 by Sarvam Prism with a **"Not sure"** self-grade fallback.
 5. **Connect ideas** (**Connects to**): Sarvam Prism compares each new idea against your last 100 past ideas (plus `"none"`) and surfaces up to 2 related past quotes with a one-line explanation and `useful` / `not related` feedback.
@@ -17,7 +17,7 @@ Yaad turns any scanned page, short PDF, or arXiv paper into an active study loop
 
 ## Live Link & Demo Video
 
-- **Live link:** _Deploy latest `main` via `aws amplifygen3 deploy` (`ap-south-1`) and paste URL here_
+- **Live link:** [Yaad preview](https://preview-4vg2--yaad.amplify.app) (deployed separately from Git)
 - **Demo video:** _To be added before final Dec 30 submission_
 
 ## Architecture
@@ -26,7 +26,7 @@ Yaad turns any scanned page, short PDF, or arXiv paper into an active study loop
 Phone / Desktop Browser (Next.js 16 + React 19, Day/Night CSS variables)
   -> Next.js Server Routes on AWS Amplify Gen 3 (ap-south-1, only place with secrets)
        -> Sarvam Document AI   (POST /doc-ai/v1/job/parse)       read JPEG, PNG, PDF
-       -> Sarvam 105B          (POST /v2/chat/completions)        side chat, notes, quiz, summaries, link reasons
+       -> Sarvam 105B          (POST /v2/chat/completions)        reading chat, notes, quiz, summaries, link reasons
        -> Sarvam Prism         (POST /v2/systemone)               0-3 grading, stuck noul check, idea choice links
        -> Amplify PostgreSQL   (PostgREST Data API + SigV4)       materials, ideas, messages, notes, reviews,
                                                                   questions, attempts, links, usage
@@ -34,7 +34,7 @@ Phone / Desktop Browser (Next.js 16 + React 19, Day/Night CSS variables)
 
 ### Security & Guardrails
 - **No login required:** A signed, `httpOnly`, `SameSite=Lax` random `yaad_vid` cookie identifies each visitor (`HMAC-SHA256` with `VISITOR_SECRET`). Every database query filters by `visitor_id`.
-- **No uploaded files stored:** Images and PDFs are checked for real magic bytes and size on the server, sent to Sarvam Document AI, and discarded. Only extracted text is persisted.
+- **Private files.** Yaad validates file signatures and size. With S3 connected, the server stores the original PDF or image under a visitor-specific key and checks ownership on every read. Photos over 5 MB use a reduced JPEG. Delete my data also removes stored files. Without S3 the last upload has a temporary in-tab preview and only its text persists. Previous text-only readings and arXiv imports have no original file.
 - **Untrusted data separation:** Book text, papers, notes, and student answers are passed as delimited `DATA` blocks, never instructions.
 - **Quote verification:** Generated quiz questions include a verbatim `source_quote` verified in code against normalized material text; ungrounded questions are dropped.
 - **Safe rendering:** Model and user text (including Notebook Markdown blocks) is parsed into plain React text nodes—no raw HTML injection.
@@ -46,14 +46,14 @@ Phone / Desktop Browser (Next.js 16 + React 19, Day/Night CSS variables)
 | Product | Model / Endpoint | Role in Yaad |
 |---|---|---|
 | **Sarvam Document AI** | `sarvam-vision-v1` (`/doc-ai/v1/job/parse`) | Async OCR & layout parsing for English (`en-IN`) and Hindi (`hi-IN`) book pages and PDFs |
-| **Sarvam 105B** | `sarvam-105b` (`/v2/chat/completions`) | Grounded side chat, AI note drafting, 3-question quiz generation, paper summaries, one-line link reasons |
+| **Sarvam 105B** | `sarvam-105b` (`/v2/chat/completions`) | Document-first chat, AI note drafting, 3-question quiz generation, paper summaries, one-line link reasons |
 | **Sarvam Prism** | `sarvam-prism` (`/v2/systemone`) | `score` (0–3 quiz grading + "Not sure" uncertainty), `noul` (stuck check), `choice` (last 100 ideas + `"none"`) |
 
 ## Routes
 
 | Route | Purpose |
 |---|---|
-| `/` | Read: photo/PDF/arXiv/sample-demo input, extracted text, paper summary, Connects to strip, side chat (bottom sheet on phones), inline quiz |
+| `/` | Read: photo/PDF/arXiv/sample-demo input, original or extracted text, paper summary, Connects to strip, full-width chat beneath the reader, inline quiz |
 | `/library` | Saved materials with search across extracted text and notes |
 | `/notes` | Three tabs: AI notes, Sticky notes, Notebook (plain Markdown-style editor) |
 | `/revise` | Due today list + nav badge, recall quiz, grading results, clearly labelled demo skip-ahead button |
@@ -82,7 +82,7 @@ Phone / Desktop Browser (Next.js 16 + React 19, Day/Night CSS variables)
    ```bash
    aws amplifygen3 local migration apply
    ```
-   This applies all three SQL files in order. The third installs the server-only function for atomic note saves. For a disposable test database, run `psql -X -v ON_ERROR_STOP=1 -f tests/sql/notes.sql` with the test database selected. The SQL test rolls back its fixtures.
+   This applies four SQL files in order. The third installs the server-only function for atomic note saves. The fourth adds the optional file type for saved originals. For a disposable test database, run `psql -X -v ON_ERROR_STOP=1 -f tests/sql/notes.sql` with the test database selected. The SQL test rolls back its fixtures.
 
 5. **Start the dev server** if Amplify has not already started it. Use the backend URL provided by the running local stack.
    ```bash
@@ -95,6 +95,24 @@ Phone / Desktop Browser (Next.js 16 + React 19, Day/Night CSS variables)
    npm test
    npm run build
    ```
+
+## Preview storage and deployment
+
+Use a dedicated private S3 bucket in the same account, with Block Public Access enabled and versioning off so deletion removes the object. Keep the bucket separate for each environment. Follow the [Amplify S3 integration guide](https://docs.aws.amazon.com/amplify/latest/userguide/integrations-amazon-s3.html). The integration provides server credentials, `BUCKET_NAME` and `BUCKET_REGION`. Do not configure public file URLs.
+
+Connect the existing bucket once, replacing `YOUR_BUCKET` with its name.
+
+```sh
+aws amplifygen3 integration connect s3 --name yaad-originals --id YOUR_BUCKET --env preview --region ap-south-1
+```
+
+Confirm both application secrets are configured in preview. Deploy from the project root to apply the fourth migration and publish the reader.
+
+```sh
+aws amplifygen3 deploy --env preview --region ap-south-1
+```
+
+Upload a two-page PDF. Switch pages, zoom, toggle Text, select a passage, save it to Notebook, then reload the reading and confirm the original opens. Ask for a simple explanation and a related example. Select text from an answer and save a sticky note. Edit both titles and bodies in Notes and reload. Use a separate test visitor to verify file access is isolated. Test deletion only with disposable data.
 
 ## Verifying Notes
 

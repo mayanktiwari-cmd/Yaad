@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { SaveMaterialBox } from "./SaveMaterialBox";
+import { noteRequest } from "@/lib/note-request";
+import { saveReading } from "@/lib/open-reading";
+import { useRouter } from "next/navigation";
 
 type Language = "en-IN" | "hi-IN";
 
@@ -10,6 +12,7 @@ const POLL_MAX_MS = 60_000;
 
 interface PageReaderProps {
   uploadBlob: Blob | null;
+  original?: Blob;
   filename?: string;
   sourceType?: "image" | "pdf";
   language: Language;
@@ -20,6 +23,7 @@ interface PageReaderProps {
 
 export function PageReader({
   uploadBlob,
+  original,
   filename = "page.jpg",
   sourceType = "image",
   language,
@@ -30,7 +34,9 @@ export function PageReader({
   const [reading, setReading] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [extractedText, setExtractedText] = useState<string | null>(null);
+  const [title, setTitle] = useState("");
   const [pageCount, setPageCount] = useState(1);
+  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -39,6 +45,15 @@ export function PageReader({
       abortRef.current?.abort();
     };
   }, []);
+
+  async function openStudy(text: string, count: number, signal: AbortSignal) {
+    if (!uploadBlob) return;
+    setStatusMessage("Saving to your library…");
+    const id = await saveReading(original ?? uploadBlob, {
+      title: title.trim() || undefined, extractedText: text, sourceType, language, pageCount: count,
+    }, signal);
+    if (!signal.aborted) router.push(`/?id=${encodeURIComponent(id)}`);
+  }
 
   async function handleReadPage() {
     if (!uploadBlob) return;
@@ -49,46 +64,36 @@ export function PageReader({
     setReading(true);
     onReadingChange(true);
     setError(null);
-    setExtractedText(null);
+
     setStatusMessage(sourceType === "pdf" ? "Uploading PDF..." : "Uploading photo...");
 
     try {
+      if (extractedText) return await openStudy(extractedText, pageCount, controller.signal);
       const form = new FormData();
       form.append("file", uploadBlob, filename);
       form.append("language", language);
 
-      const startRes = await fetch("/api/pages/read", {
-        method: "POST",
-        body: form,
-        signal: controller.signal,
-      });
-      const startData = (await startRes.json()) as { jobId?: string; error?: string };
-      if (!startRes.ok || !startData.jobId) {
-        throw new Error(startData.error ?? "Could not start reading.");
-      }
+      const startData = await noteRequest<{ jobId: string }>(
+        "/api/pages/read", "Couldn’t start reading. Please try again.",
+        { method: "POST", body: form, signal: controller.signal },
+      );
+      if (!startData.jobId) throw new Error("Couldn’t start reading.");
 
       const deadline = Date.now() + POLL_MAX_MS;
       setStatusMessage("Reading text with Sarvam Document AI...");
 
       while (Date.now() < deadline) {
-        const pollRes = await fetch(
+        const pollData = await noteRequest<{
+          status: string; text?: string; pageCount?: number; message?: string;
+        }>(
           `/api/pages/read/${encodeURIComponent(startData.jobId)}`,
+          "Couldn’t check reading progress. Try again.",
           { signal: controller.signal },
         );
-        const pollData = (await pollRes.json()) as {
-          status?: string;
-          text?: string;
-          pageCount?: number;
-          message?: string;
-          error?: string;
-        };
-        if (!pollRes.ok) {
-          throw new Error(pollData.error ?? "Error while checking reading progress.");
-        }
         if (pollData.status === "completed" && typeof pollData.text === "string") {
           setExtractedText(pollData.text);
           setPageCount(pollData.pageCount ?? 1);
-          setStatusMessage(null);
+          await openStudy(pollData.text, pollData.pageCount ?? 1, controller.signal);
           return;
         }
         if (pollData.status === "unreadable" || pollData.status === "failed") {
@@ -129,7 +134,7 @@ export function PageReader({
           className="lang-select"
           value={language}
           onChange={(e) => onLanguageChange(e.target.value as Language)}
-          disabled={reading || disabled}
+          disabled={reading || disabled || !!extractedText}
         >
           <option value="en-IN">English</option>
           <option value="hi-IN">Hindi</option>
@@ -137,13 +142,20 @@ export function PageReader({
       </div>
 
       {uploadBlob && (
+        <label className="field-label">
+          Title (optional)
+          <input className="text-input" maxLength={160} value={title} disabled={reading}
+            onChange={(event) => setTitle(event.target.value)} placeholder="Use the first line" />
+        </label>
+      )}
+      {uploadBlob && (
         <button
           type="button"
           className="action-btn"
           onClick={handleReadPage}
           disabled={reading || disabled}
         >
-          {reading ? "Reading..." : sourceType === "pdf" ? "Read PDF text" : "Read page text"}
+          {reading ? "Working…" : extractedText ? "Retry save" : sourceType === "pdf" ? "Read PDF text" : "Read page text"}
         </button>
       )}
 
@@ -154,19 +166,7 @@ export function PageReader({
         </p>
       )}
 
-      {extractedText !== null && (
-        <div className="result-box" aria-label="Extracted text">
-          <h2 className="result-title">Extracted text</h2>
-          <pre className="result-text">{extractedText}</pre>
-          <SaveMaterialBox
-            key={extractedText.slice(0, 64)}
-            extractedText={extractedText}
-            language={language}
-            sourceType={sourceType}
-            pageCount={pageCount}
-          />
-        </div>
-      )}
+      {error && extractedText && <pre className="result-text">{extractedText}</pre>}
     </div>
   );
 }

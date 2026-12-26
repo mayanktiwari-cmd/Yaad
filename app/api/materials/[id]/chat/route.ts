@@ -2,7 +2,7 @@ import { reportFailure } from "@/lib/server-failure";
 import { z } from "zod";
 import {
   findRelevantPastSnippets,
-  insertMessageForMaterial,
+  insertChatTurn,
   listMessagesForMaterial,
 } from "@/lib/chat-db";
 import { isUuid } from "@/lib/materials";
@@ -17,7 +17,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const chatInputSchema = z.object({
-  passage: z.string().trim().min(1).max(3000),
+  passage: z.string().trim().max(3000).default(""),
   question: z.string().trim().min(1).max(600),
 });
 
@@ -60,7 +60,7 @@ export async function POST(
   const parsed = chatInputSchema.safeParse(body);
   if (!parsed.success) {
     return jsonWithVisitor(
-      { error: "Select a passage and write a question first." },
+      { error: "Ask a question up to 600 characters and keep any selection within 3,000 characters." },
       400,
       auth.session,
     );
@@ -80,46 +80,41 @@ export async function POST(
       `${parsed.data.passage} ${parsed.data.question}`,
     );
 
-    const userMsg = await insertMessageForMaterial({
-      visitorId: auth.session.visitorId,
-      materialId: id,
-      role: "user",
-      content: parsed.data.question,
-      passage: parsed.data.passage,
-    });
+    const check =
+      history.length >= 1
+        ? checkIfUserIsStuck({
+            passage: parsed.data.passage || material.extractedText.slice(0, 1500),
+            messages: [
+              ...history.slice(-3).map((m) => ({ role: m.role, content: m.content })),
+              { role: "user", content: parsed.data.question },
+            ],
+          }).catch((err: unknown) => {
+            reportFailure("chat stuck check", err, "Optional suggestion unavailable.");
+            return { isStuck: false, probability: 0 };
+          })
+        : { isStuck: false, probability: 0 };
 
-    const reply = await askSideChat({
+    const [reply, stuckCheck] = await Promise.all([askSideChat({
       passage: parsed.data.passage,
       materialExcerpt: material.extractedText,
       question: parsed.data.question,
       history: history.map((m) => ({ role: m.role, content: m.content })),
       pastSnippets,
-    });
+    }), check]);
 
-    const assistantMsg = await insertMessageForMaterial({
+    const messages = await insertChatTurn({
       visitorId: auth.session.visitorId,
       materialId: id,
-      role: "assistant",
-      content: reply.answer,
+      question: parsed.data.question,
+      answer: reply.answer,
       passage: parsed.data.passage,
       citedSource: reply.cited_source,
       promptVersion: reply.promptVersion,
     });
 
-    const stuckCheck =
-      history.length >= 1
-        ? await checkIfUserIsStuck({
-            passage: parsed.data.passage,
-            messages: [
-              ...history.slice(-3).map((m) => ({ role: m.role, content: m.content })),
-              { role: "user", content: parsed.data.question },
-            ],
-          })
-        : { isStuck: false, probability: 0 };
-
     return jsonWithVisitor(
       {
-        messages: [userMsg, assistantMsg],
+        messages,
         isStuck: stuckCheck.isStuck,
         stuckProbability: stuckCheck.probability,
       },

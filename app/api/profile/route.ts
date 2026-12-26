@@ -1,3 +1,4 @@
+import { reportFailure } from "@/lib/server-failure";
 import { deleteAllVisitorData, getProfileStatsForVisitor } from "@/lib/profile-db";
 import { errorMessage, getVisitorOrError, jsonWithVisitor } from "@/lib/visitor-http";
 
@@ -29,7 +30,7 @@ export async function DELETE(request: Request) {
     return jsonWithVisitor({ deleted: true }, 200, auth.session);
   } catch (err) {
     return jsonWithVisitor(
-      { error: errorMessage(err, "Could not delete visitor data.") },
+      { error: reportFailure("delete visitor data", err, "Could not delete all data. Please retry.") },
       500,
       auth.session,
     );

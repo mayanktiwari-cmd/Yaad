@@ -10,6 +10,7 @@ import type { MaterialOption } from "@/lib/materials";
 import type { NoteItem, NoteKind } from "@/lib/notes-db";
 
 export function NotesManager() {
+  const [editing, setEditing] = useState<string | null>(null);
   const [tab, setTab] = useState<NoteKind>("ai");
   const [notes, setNotes] = useState<NoteItem[]>([]);
   const [materials, setMaterials] = useState<MaterialOption[]>([]);
@@ -88,6 +89,7 @@ export function NotesManager() {
               setCursor(null);
               setNextCursor(null);
               setNotes([]);
+              setEditing(null);
               setTab(key);
             }}
           >
@@ -144,10 +146,19 @@ export function NotesManager() {
         </div>
       )}
 
-      {filtered.map((n) => (
+      {filtered.map((n) => editing === n.id && n.kind !== "ai" ? (
+        <ManualNoteForm key={n.id} tab={n.kind} edit={n} loading={false} materials={[]}
+          onCancel={() => setEditing(null)}
+          onSaved={(note) => {
+            setNotes((prev) => prev.map((item) => item.id === note.id ? note : item));
+            setEditing(null);
+          }} />
+      ) : (
         <article key={n.id} className="card stack">
           <div className="row-between">
             <h3 className="material-title">{n.title}</h3>
+            {n.kind !== "ai" && <button className="secondary-btn" disabled={editing !== null}
+              onClick={() => setEditing(n.id)}>Edit</button>}
             {n.materialId && (
               <Link href={`/?id=${encodeURIComponent(n.materialId)}`} className="inline-link">
                 Open source

@@ -27,7 +27,7 @@
 - **Verification (2026-12-26):** `npm run lint`, `npm run typecheck`, `npm test` (`31/31`), `npm run eval`, and `npm run build` all pass.
 
 ## Pending
-- Deploy v2 to AWS Amplify (`ap-south-1`), set `VISITOR_SECRET` + `SARVAM_API_KEY` (if not set on both `preview` and `production`), and verify live on phone (English & Hindi photos, PDF, arXiv, DB persistence).
+- Configure preview secrets, redeploy and verify live on a phone. Production has not been verified.
 - Fill in human-labelled datasets in `eval/data/*.jsonl` and run `npm run eval` to populate `eval/RESULTS.md`.
 - Record demo video and update live link + video link in `README.md` before final Dec 30 submission (Stage 11).
 
@@ -46,10 +46,28 @@
 
 ## v3 Stage A — reliable saves and larger libraries (26 Dec)
 
-**Status** — Tested locally. Live sign-off is outstanding. The preview needs all three migrations, including `20261226150000_save_notes.sql`, before serving this version.
+**Status** — Preview deployed with all three migrations. Runtime secrets and live notes verification are pending.
 
 - A single server-only PostgreSQL function now saves the note, idea and review in one transaction. Unchanged retries from the same editor reuse a visitor-scoped request ID. The server rejects an ID reused for different content. A new deliberate save gets a fresh ID.
 - Each Notes tab loads 20 records at a time with a timestamp and ID cursor. The page selector requests only IDs and titles. The header reads only the due count and avoids replacing a new visitor cookie. Personal API responses use private, no-store caching. Review details load only the linked rows.
 - All 39 automated tests, lint, typecheck and production build passed in a source copy without local secrets. The SQL regression in `tests/sql/notes.sql` verified rollback on failed scheduling, permissions, ownership, deduplication, and the first 48-hour review. Run it only against a disposable migrated database with `psql -X -v ON_ERROR_STOP=1 -f tests/sql/notes.sql`.
 - An isolated Next.js test used the Amplify SDK, a local gateway for the /rest path, PostgREST 14.18 and PostgreSQL 15.20. Sarvam used the existing development mock. Confirmed all three note kinds saved and reloaded, cross-visitor access failed, 15 concurrent identical requests produced a single note and review, and 111 sticky notes loaded in six pages without gaps or duplicates. A separate database test sent 150 submissions for 50 visitors, ten visitors at a time, and found exactly 50 matching note, idea and review sets. These are correctness checks, not a production capacity estimate.
-- Browser permission was declined. The live preview, real AI drafting, and phone experience remain unverified. Check the two runtime secrets by name, deploy preview and confirm all three migrations. Then repeat the live acceptance steps above. No Stage F code has been added.
+- Browser permission was declined. The live preview, real AI drafting, and phone experience remain unverified. After configuring preview secrets and redeploying, repeat the live acceptance steps above. No Stage F code has been added.
+
+## Stage A deployment update — 26 Dec, 20:55 IST
+
+- Owner-reported preview deployment `05j1kradjf` in ap-south-1 succeeded. The backend reported READY, health and homepage returned HTTP 200, and all three migrations applied with none pending.
+- The preview variable list was empty before deployment. Configure VISITOR_SECRET and SARVAM_API_KEY as secrets, then redeploy. Amplify supplies AMPLIFY_BACKEND_URL. A successful homepage check alone does not verify the Notes API.
+- Security lint was skipped. This Mac has a verified psql 19.0 executable at `/Library/PostgreSQL/19/bin/psql` for the deployment's AWS_AMPLIFY_PSQL_BIN override. Confirm lint results, three saved note types after reload, and one review scheduled for the accepted AI note before closing Stage A.
+
+## Reader redesign, stage 1 — document, chat and editable clips
+
+The owner reported a successful preview deployment `5xs140t8ob` with three migrations. This stage needs a separate deploy and migration four. No AWS commands were run by the assistant.
+
+- Photos and PDFs now open directly in a reader above the conversation. A private S3 integration retains originals by signed browser visitor. The fourth migration adds the optional original MIME type. Large photos use a reduced JPEG. Earlier readings and arXiv imports stay text-only. Without the integration the last file is temporary in the current tab. Profile deletion includes stored originals.
+- Select text in a PDF text layer, OCR text, conversation or study tools and choose Sticky note or Notebook. The first line suggests a headline, editable before saving. Edit existing notebook pages and sticky notes in Notes. Source links survive edits.
+- Chat accepts whole-reading questions and selected passages, with quick prompts, Markdown formatting, validated past-reading titles and a labelled general-knowledge fallback. Long documents use a bounded set of sections and disclose partial coverage. The latest 50 messages reload in order. A question and answer save together. Optional stuck detection can fail independently. Web search and voice are pending.
+- Added the AWS SDK S3 client for server-side file access, React-PDF for selectable pages, and React Markdown with GFM for lists, tables and code. Generated HTML, images and outbound links are disabled.
+- All 43 tests, lint, typecheck, production build and the PostgreSQL notes regression passed. Local checks used four migrations, Next.js, PostgREST and PostgreSQL with simulated S3 and model responses. Two visitors could not read each other’s originals, post to each other’s conversations or edit each other’s notes. Verified scoped deletion, 52 messages with the newest 50 returned, 15 duplicate retries yielding one AI note and 111 sticky notes across six pages.
+- Playwright in isolated Chrome covered a two-page PDF, a photo, text selection, zoom, expand, sticky and notebook saves, editing an older notebook and reloading, chat history, AI note acceptance and formatted answers with an unsafe HTML fixture. Checked desktop and 320/375px widths and the night theme. A separate local production check opened the PDF and verified that a model failure leaves no orphan question.
+- Preview verification remains open. Follow README Preview storage and deployment, then test new scans, reopening originals, real chat and note edits on the preview URL. Current accounts are signed browser visitors. Voice playback and microphone input have no controls in this stage.

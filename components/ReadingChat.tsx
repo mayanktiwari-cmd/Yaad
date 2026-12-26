@@ -1,0 +1,121 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import type { ChatMessageItem } from "@/lib/chat-db";
+import type { MaterialSummary } from "@/lib/materials";
+import { noteRequest } from "@/lib/note-request";
+import { ChatAnswer } from "./ChatAnswer";
+import { DraftNoteForm } from "./DraftNoteForm";
+
+const prompts = [
+  ["Summarise", "Summarise the key ideas in bullet points."],
+  ["Teach simply", "Teach me this in simple language, step by step."],
+  ["Give an example", "Explain the main idea with an everyday example."],
+  ["हिंदी में समझाएँ", "इसे सरल हिंदी में उदाहरण के साथ समझाइए।"],
+];
+
+export function ReadingChat({ material, passage, clear }: {
+  material: MaterialSummary; passage: string; clear: () => void;
+}) {
+  const [messages, setMessages] = useState<ChatMessageItem[]>([]);
+  const [question, setQuestion] = useState("");
+  const [pending, setPending] = useState("");
+  const [stuck, setStuck] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const latest = useRef<HTMLDivElement>(null);
+  const url = `/api/materials/${material.id}/chat`;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    const fallback = "Couldn’t load earlier messages. Reopen this reading to retry.";
+    noteRequest<{ messages: ChatMessageItem[] }>(url, fallback, { signal })
+      .then(({ messages }) => {
+        if (!Array.isArray(messages)) throw new Error(fallback);
+        if (!signal.aborted) setMessages(messages);
+      })
+      .catch(() => { if (!signal.aborted) setError(fallback); })
+      .finally(() => { if (!signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [url]);
+
+  async function ask(text: string) {
+    const prompt = text.trim();
+    if (!prompt || pending || loading) return;
+    setPending(prompt);
+    setError("");
+    setStuck(false);
+    requestAnimationFrame(() => latest.current?.scrollIntoView({ block: "nearest" }));
+    const fallback = "Couldn’t answer your question. Please try again.";
+    try {
+      const data = await noteRequest<{ messages: ChatMessageItem[]; isStuck: boolean }>(
+        url, fallback, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ passage, question: prompt }),
+        },
+      );
+      if (data.messages?.length !== 2) throw new Error(fallback);
+      setMessages((prev) => [...prev, ...data.messages].slice(-50));
+      setStuck(data.isStuck);
+      if (prompt === question.trim()) setQuestion("");
+      requestAnimationFrame(() => latest.current?.scrollIntoView({ block: "start" }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : fallback);
+    } finally {
+      setPending("");
+    }
+  }
+
+  return (
+    <section className="reading-chat" aria-label="Chat with Yaad">
+      <h2>Ask Yaad</h2>
+      {loading && <p role="status">Loading conversation…</p>}
+      {messages.length === 50 && <p className="hint">Showing the latest 50 messages.</p>}
+      <div role="log" aria-label="Conversation">
+        {messages.map((m, index) => (
+          <div key={m.id} className={m.role === "user" ? "question" : "reply"}
+            ref={!pending && index === messages.length - 1 ? latest : null}>
+            {m.role === "user" ? <>
+              {m.passage && <blockquote data-selectable="document">{m.passage}</blockquote>}
+              <span data-selectable="question">{m.content}</span>
+            </> : <>
+              <ChatAnswer text={m.content} />
+              {m.citedSource && <p className="hint">Earlier reading · {m.citedSource}</p>}
+            </>}
+          </div>
+        ))}
+        {pending && <div ref={latest}>
+          <div className="question">{pending}</div>
+          <p className="hint" role="status">Yaad is thinking…</p>
+        </div>}
+      </div>
+      {!pending && <div className="prompt-list">
+        {prompts.map(([title, prompt]) => (
+          <button className="study-btn" key={title} disabled={loading} onClick={() => ask(prompt)}>{title}</button>
+        ))}
+      </div>}
+      {error && <p className="error" role="alert">{error}</p>}
+      <form className="composer" onSubmit={(event) => { event.preventDefault(); void ask(question); }}>
+        {passage && <div className="context-chip"><span>{passage}</span>
+          <button type="button" className="study-btn" aria-label="Clear selection" onClick={clear}>×</button>
+        </div>}
+        <div className="composer-row">
+          <textarea id="doubt-input" aria-label="Ask Yaad" rows={2} maxLength={600}
+            placeholder={passage ? "Ask about the selection…" : "Ask about this reading or a related idea…"}
+            value={question} onChange={(e) => setQuestion(e.target.value)} disabled={!!pending}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                void ask(question);
+              }
+            }} />
+          <button className="send-btn" disabled={loading || !!pending || !question.trim()}>Send ↑</button>
+        </div>
+      </form>
+      <DraftNoteForm materialId={material.id} passage={passage || material.extractedText.slice(0, 3000)}
+        stuck={stuck} />
+    </section>
+  );
+}

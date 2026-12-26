@@ -34,6 +34,7 @@ export const materialRowSchema = z.object({
   arxiv_id: z.string().nullable().optional(),
   is_demo: z.boolean().optional(),
   page_count: z.number().optional(),
+  original_mime: z.enum(["application/pdf", "image/jpeg", "image/png"]).nullish(),
   created_at: z.string().min(1),
 });
 
@@ -50,6 +51,7 @@ export interface MaterialSummary {
   arxivId: string | null;
   isDemo: boolean;
   pageCount: number;
+  originalMime?: string | null;
   createdAt: string;
 }
 
@@ -76,6 +78,7 @@ export function toMaterialSummary(row: MaterialRow): MaterialSummary {
     arxivId: row.arxiv_id ?? null,
     isDemo: row.is_demo ?? false,
     pageCount: row.page_count ?? 1,
+    originalMime: row.original_mime ?? null,
     createdAt: row.created_at,
   };
 }

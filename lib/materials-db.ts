@@ -12,7 +12,7 @@ import {
 } from "./materials";
 
 const MATERIAL_COLUMNS =
-  "id, visitor_id, title, source_type, language, extracted_text, summary_json, summary_partial, arxiv_id, is_demo, page_count, created_at";
+  "id, visitor_id, title, source_type, language, extracted_text, summary_json, summary_partial, arxiv_id, is_demo, page_count, original_mime, created_at";
 
 export async function listMaterialOptions(visitorId: string): Promise<MaterialOption[]> {
   const { data, error } = await getDbClient()
@@ -86,6 +86,7 @@ export async function getMaterialForVisitor(
 export async function insertMaterialForVisitor(
   visitorId: string,
   input: {
+    original?: { id: string; mime: string };
     title?: string;
     sourceType: "image" | "pdf" | "arxiv";
     language: "en-IN" | "hi-IN";
@@ -103,6 +104,7 @@ export async function insertMaterialForVisitor(
     .from("materials")
     .insert({
       visitor_id: visitorId,
+      ...(input.original && { id: input.original.id, original_mime: input.original.mime }),
       title,
       source_type: input.sourceType,
       language: input.language,

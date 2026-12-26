@@ -1,0 +1,149 @@
+.study-reader {
+  max-width: 55rem;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem;
+  overflow-wrap: anywhere;
+  --tint: color-mix(in srgb, var(--accent) 9%, var(--surface));
+  --ink: color-mix(in srgb, var(--accent) 72%, var(--text));
+}
+.study-reader button {
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 550;
+  cursor: pointer;
+  min-height: 44px;
+  min-width: 44px;
+  color: var(--text);
+  border-radius: 10px;
+  padding: .45rem .75rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.study-reader button:disabled { opacity: .5; cursor: default; }
+.study-reader button:enabled:hover { border-color: var(--accent); color: var(--ink); }
+.study-reader :is(.send-btn, .action-btn, .primary-btn) {
+  background: var(--ink);
+  color: var(--on-accent);
+  border-color: transparent;
+}
+.study-reader :is(.send-btn, .action-btn, .primary-btn):enabled:hover {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+.doc-view, .composer, .clip-menu, .clip-status {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 18px;
+}
+.doc-header, .doc-controls, .doc-group, .doc-switch, .prompt-list, .clip-buttons,
+.composer-row, .context-chip, .clip-status {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.doc-header, .doc-controls, .prompt-list, .clip-buttons { flex-wrap: wrap; }
+.doc-header { justify-content: space-between; padding: 1rem 1.2rem; }
+.doc-header > div { flex: 1 1 12rem; }
+.doc-label { font-weight: 650; color: var(--ink); font-size: .85rem; }
+.doc-header h1, .reading-chat h2 {
+  margin: 0;
+  line-height: 1.35;
+  letter-spacing: -.025em;
+  font-size: clamp(1.18rem, 3vw, 1.48rem);
+}
+.doc-controls {
+  padding: .5rem .8rem;
+  background: var(--background);
+  border-block: 1px solid var(--border);
+}
+.doc-group, .doc-switch { gap: .2rem; font-size: .88rem; }
+.doc-controls > :last-child { margin-left: auto; }
+.doc-controls { justify-content: space-between; }
+.doc-switch button[aria-pressed=true], .clip-buttons button { color: var(--ink); background: var(--tint); }
+.doc-scroll { max-height: clamp(15rem, 43dvh, 32rem); overflow: auto; }
+.original-scan { display: block; margin: auto; }
+.doc-scroll .react-pdf__Document { width: max-content; margin: auto; }
+.doc-text { max-width: 68ch; margin-inline: auto; padding: .5rem 1.25rem; }
+.doc-text p { white-space: pre-wrap; line-height: 1.8; }
+.doc-help { color: var(--muted); margin: 0; font-size: .86rem; padding: .7rem 1.2rem; border-top: 1px solid var(--border); }
+.doc-view.is-expanded { position: fixed; inset: 0; z-index: 30; border-radius: 0; display: flex; flex-direction: column; overflow: auto; }
+.is-expanded > div:last-child { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.is-expanded .doc-scroll { flex: 1 0 8rem; max-height: none; }
+.reading-chat { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; }
+.reading-chat > [role=log]:empty { display: none; }
+.prompt-list .study-btn { border-radius: 24px; padding-inline: .95rem; }
+.question, .reply { margin-block: .5rem 1.3rem; scroll-margin-top: 5.5rem; }
+.question {
+  white-space: pre-wrap;
+  width: fit-content;
+  max-width: 85%;
+  padding: .8rem 1rem;
+  margin-left: auto;
+  border-radius: 18px 18px 4px 18px;
+  background: var(--tint);
+  border: 1px solid var(--border);
+}
+.reply { max-width: 74ch; }
+.question blockquote, .answer-prose blockquote {
+  border-left: 3px solid var(--accent);
+  margin: .2rem 0 .65rem;
+  padding-left: .8rem;
+  color: var(--muted);
+}
+.question blockquote { font-size: .9rem; max-height: 6rem; overflow: auto; }
+.answer-prose { line-height: 1.78; }
+.answer-prose :is(h3,h4,h5,h6) { margin: 1.3em 0 .4em; line-height: 1.35; }
+.answer-prose :is(p,ul,ol) { margin: .6em 0; }
+.answer-prose :is(ul,ol) { padding-left: 1.5em; }
+.answer-prose li + li { margin-top: .4rem; }
+.answer-prose :is(pre,code,th) { background: var(--surface); }
+.answer-prose code { padding: .12em .25em; font-size: .93em; }
+.answer-prose pre { border-radius: .8rem; padding: 1rem; }
+.answer-prose pre, .table-scroll { overflow: auto; }
+.answer-prose table { border-collapse: collapse; width: 100%; }
+.answer-prose :is(td,th) { text-align: left; border: 1px solid var(--border); padding: .5rem .7rem; min-width: 7rem; }
+.composer, .clip-menu, .clip-status { box-shadow: 0 5px 25px color-mix(in srgb, var(--text) 8%, transparent); }
+.composer { padding: .8rem; position: relative; z-index: 4; }
+.composer:focus-within { border-color: var(--accent); }
+.composer-row { align-items: flex-end; }
+.composer textarea {
+  flex: 1; min-width: 0; resize: vertical; max-height: 12rem; min-height: 44px;
+  background: transparent; border: none; font: inherit; color: inherit;
+}
+.context-chip { padding-left: .6rem; background: var(--tint); border-radius: .6rem; margin-bottom: .6rem; }
+.context-chip span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.clip-menu, .clip-status { position: fixed; z-index: 50; padding: .75rem; }
+.clip-menu { width: min(368px, 100vw - 20px); max-height: 85dvh; overflow-y: auto; }
+.clip-menu label { font-weight: 600; }
+.clip-buttons { margin-top: .55rem; }
+.clip-buttons button { flex: auto; padding-inline: .45rem; }
+.clip-status { bottom: 5rem; left: 50%; transform: translateX(-50%); width: max-content; max-width: 95vw; }
+.study-tools { border-top: 1px solid var(--border); padding-top: .8rem; }
+.study-tools summary { cursor: pointer; padding-block: .65rem; font-weight: 600; }
+@media (min-width: 720px) {
+  .reading-chat:has(.reply) .composer { position: sticky; bottom: 1rem; }
+  .doc-controls { gap: 1rem; }
+  .doc-text { padding-block: 1rem; }
+}
+
+@media (max-width: 719px) {
+  .study-reader { gap: 1rem; }
+  .doc-header { padding: .8rem; }
+  .doc-header h1 { font-size: 1.05rem; }
+  .doc-controls { gap: .35rem; padding: .4rem .55rem; }
+  .doc-controls button { padding-inline: .48rem; }
+  .doc-controls > :last-child { margin-left: 0; }
+  .doc-controls:has(.doc-switch) { display: grid; grid-template-columns: auto auto; }
+  .doc-controls > :last-child { justify-self: end; }
+  .doc-controls:has(.doc-switch) > :last-child { grid-area: 2 / 2; }
+  .doc-controls .doc-switch + .doc-group:nth-last-child(2) { grid-area: 2 / 1; }
+  .doc-controls .doc-group { justify-content: center; }
+  .prompt-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .prompt-list .study-btn { padding-inline: .4rem; }
+  .composer textarea { resize: none; }
+}
+@media (max-width: 355px) {
+  .doc-controls:has(.doc-switch) { display: flex; }
+}

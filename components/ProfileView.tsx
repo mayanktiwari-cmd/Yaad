@@ -1,5 +1,7 @@
 "use client";
 
+import { clearTemporaryOriginal } from "@/lib/open-reading";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { ProfileStats } from "@/lib/profile-stats";
@@ -101,8 +103,9 @@ export function ProfileView() {
         const data = (await res.json()) as { error?: string };
         throw new Error(data.error ?? "Could not delete your data.");
       }
+      clearTemporaryOriginal();
       setConfirmDelete(false);
-      setDeletedMsg("All readings, notes, quizzes, links, and reviews for this browser were deleted.");
+      setDeletedMsg("All readings, original files, notes, chats, quizzes, links, and reviews for this browser were deleted.");
       await reloadStats();
       window.dispatchEvent(new Event("yaad-reviews-changed"));
     } catch (err) {
@@ -194,7 +197,7 @@ export function ProfileView() {
       <section className="card stack">
         <h2 className="result-title">Delete my data</h2>
         <p className="material-snippet">
-          Permanently removes every page, note, chat, quiz, connection, and review
+          Permanently removes every page, original file, note, chat, quiz, connection, and review
           saved for this browser cookie.
         </p>
         {!confirmDelete ? (
