@@ -13,7 +13,7 @@ The preview is deployed separately from Git. This README describes the release o
 
 1. Choose **Try demo** on Home. The sample uses original text about remembering what you read.
 2. Choose **Listen to reading** or **Teach simply**. Tap a paragraph in Text and highlight a passage to ask about it, translate it or save it to an existing notebook.
-3. Open **Teach it back** and choose **Start practice**. Close the text. Explain active recall in your own words, then check the editable transcript.
+3. Open **Teach it back** and choose **Start practice**. If the live tutor is set up, choose **Start call** and talk it through instead. Close the text. Explain active recall in your own words, then check the editable transcript.
 4. Choose **Check explanation**. Expand a missed idea to compare it with the exact sentence. Listen to the follow-up and add one missing detail. Choose **Finish session** to compare rounds.
 5. With revision enabled, clear misses appear in Notes and become due in two days. Uncertain results are marked **Needs a check**. Revisiting the same missed idea does not create another scheduled note.
 
@@ -33,11 +33,35 @@ The preview is deployed separately from Git. This README describes the release o
 | Product | Use in the app |
 |---|---|
 | Document AI · sarvam-vision-v1 | Extract page text and layout from images and PDFs in 22 scheduled Indian languages and English |
-| Sarvam 105B | Teach and answer questions, draft notes, create quizzes, choose evidence and write follow-up questions |
-| Sarvam Prism | Check each teach-back idea, grade quiz answers, detect confusion and link to past ideas |
+| Sarvam 105B | Stream answers as they are written, draft notes, create quizzes, choose evidence and write follow-up questions |
+| Sarvam Prism | Check each teach-back idea, grade quiz answers, check whether an answer stays within the reading, detect confusion and link to past ideas |
+| Dictate | Turn a spoken note into tidy text with a suggested title, using the linked page to spell names and terms |
+| Voice Agents | Interview the student aloud about the reading, then hand their words to Prism. Needs a one-time [agent setup](VOICE_AGENT.md) |
 | Bulbul v4 Flash | Speak passages, answers, notes and follow-up questions on tap in 10 Indian languages and English |
 | Saaras v4 | Transcribe spoken questions, explanations and quiz answers in all 23 languages into editable text |
 | Mayura / Sarvam Translate | Translate alongside the original using Mayura for 11 languages and Sarvam Translate for the wider set of 23 |
+
+Teach it back keeps Saaras rather than Dictate. Dictate tidies what was said, which would hide the mistakes Prism has to find.
+
+## Speed and scale
+
+Measured on 28 December with invented text. The model rows compare the previous release with this one on the same prompts. They are small samples, not a benchmark.
+
+| What a student notices | Before | Now |
+|---|---|---|
+| First words of an answer, short reading | 1.2 s median, whole answer at once | **0.4 s** median |
+| First words of an answer, 15,000-character reading | 1.4 s median, whole answer at once | **0.5 s** median |
+| Study questions that ended in an error | 6 of 18 | **0 of 18** |
+| Silence between sections when listening | about 2 s, the time to generate one | **0.02 s** |
+
+These times are from the server to Sarvam and back. Run `node eval/latency.mjs https://your-site` for the full trip on a deployed site.
+
+- **Streaming.** Sarvam's stream passes through the server to the page piece by piece. Leaving the page or pressing **Stop** cancels the model call, so nobody pays for words that no one reads. The Amplify bundle, run locally, delivered one answer in 132 pieces.
+- **Prompt cache.** Sarvam keeps the KV cache on its servers and reuses the matching start of a recent prompt. Yaad puts the rules and the reading first and the question last. Follow-up questions reused about 85 to 99% of their input tokens, including new questions about a long document. Each log line records `cachedTokens` and `firstTokenMs`.
+- **No hidden thinking.** `reasoning_effort: null` still spent 600 to 700 tokens on hidden reasoning in our tests. The string `"none"` stops it.
+- **Database.** Every query is limited to its owner, and lists use indexes that start with the owner. Notes load by cursor. Related readings are matched inside PostgreSQL and return at most three short excerpts. Chat runs its four reads together.
+- **Many users.** The server keeps no session in memory, so any copy can answer any request. Daily caps are reserved in one database transaction, so simultaneous requests cannot overspend. On one development machine with 15 ms added to each database call, 100 guests made 500 reads at once with no failures and a 598 ms p95. Twelve answers streamed at once with real models, also with no failures. This is not a production capacity figure.
+- **When something fails.** Search, translation, personalisation and the Prism check can each fail without losing the answer. The page says what is missing.
 
 ## A practice session
 
@@ -72,6 +96,7 @@ flowchart LR
 The Next.js server verifies an Amplify session or a signed guest cookie before reading private data. PostgreSQL stores text and study state with a workspace owner. Browser roles cannot directly access the new tables. The app checks ownership again for private S3 objects and temporary scan handles. See [account isolation testing](ACCOUNTS.md).
 
 - **Reading position.** The reader saves during scrolling and on navigation, page hide and tab visibility changes. Older updates cannot replace newer ones. The last network request is best effort if the browser or device shuts down abruptly.
+- **Checked answers.** After an answer is written, Prism compares it with the text the tutor was given. Answers that go further are labelled, and so are answers it could not check. This is a judgement by a model, not proof.
 - **Evidence.** Original sentences supply the teach-back rubric. Short readings use up to five substantial sentences directly. Longer readings sample up to five ideas from the first 12,000 characters. Quiz and AI note quotes are checked against the original. Translation never changes grading inputs.
 - Sarvam 105B answers questions in Learn Anything and Read using general knowledge and the supplied reading context. It can format steps, lists and comparisons. The answer is independent of web results, so it can still be wrong or out of date.
 - Tavily Basic receives only the typed or voice-confirmed question (3–300 characters). In Read, turn off **Include web facts** before sending a private question. The four reading shortcuts skip search. Learn Anything and the separate related-question form always request search.
@@ -105,7 +130,7 @@ The Next.js server verifies an Amplify session or a signed guest cookie before r
    ```bash
    aws amplifygen3 local migration apply
    ```
-   Apply all thirteen migrations in order. They install the study tables, atomic note saves, private file metadata, teach-back and usage reservations, profiles, positions, the search budget, supporting facts, multilingual replies, study plans, workspace search and memory challenges. For a disposable test database, run `psql -X -v ON_ERROR_STOP=1 -f tests/sql/notes.sql` with the test database selected. The SQL test rolls back its fixtures.
+   Apply all fourteen migrations in order. They install the study tables, atomic note saves, private file metadata, teach-back and usage reservations, profiles, positions, the search budget, supporting facts, multilingual replies, study plans, workspace search, memory challenges and related-reading search. For a disposable test database, run `psql -X -v ON_ERROR_STOP=1 -f tests/sql/notes.sql` with the test database selected. The SQL test rolls back its fixtures.
 
 5. **Start the dev server** if Amplify has not already started it. Use the backend URL provided by the running local stack.
    ```bash
@@ -184,6 +209,6 @@ Evaluation scripts live in `eval/` and report metrics to `eval/RESULTS.md` using
 
 ## Future Work
 
-- Physical-device speech testing, phone sign-in and broader language evaluation.
+- Live partial transcripts while speaking, physical-device speech testing, phone sign-in and broader language evaluation.
 - **Docs, spreadsheets, and chart extraction:** Beyond JPEG/PNG/PDF/arXiv.
 - **Push/email reminders:** Currently reminders are in-app only (`Due today` list and badge).

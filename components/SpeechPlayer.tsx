@@ -3,9 +3,12 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { noteRequest } from "@/lib/note-request";
 import { speechParts } from "@/lib/speech";
+import { createSpeechQueue } from "@/lib/speech-queue";
 import { localVoice } from "@/lib/device-voice";
 import { bulbulLanguages, hasBulbul, names, speechLanguage, type BulbulLanguage, type Language } from "@/lib/languages";
 import { LanguageSelect } from "./LanguageSelect";
+
+const PREPARE_SECONDS = 10;
 
 type Track = {
   language: Language; label: string; parts: string[]; index: number;
@@ -44,13 +47,14 @@ export function Listen({ text, label, language, onStart }: {
 export function SpeechPlayer({ children }: { children: React.ReactNode }) {
   const audio = useRef<HTMLAudioElement>(null);
   const request = useRef<AbortController | null>(null);
+  const [queue] = useState(createSpeechQueue);
   const [track, setTrack] = useState<Track | null>(null);
   const [state, setState] = useState<"loading" | "playing" | "paused" | "error" | "translate">("loading");
   const [error, setError] = useState("");
   const [rate, setRate] = useState(1);
   const [target, setTarget] = useState<BulbulLanguage>("en-IN");
 
-  function stop() {
+  function halt() {
     request.current?.abort();
     audio.current?.pause();
     audio.current?.removeAttribute("src");
@@ -58,14 +62,28 @@ export function SpeechPlayer({ children }: { children: React.ReactNode }) {
     setError("");
   }
 
+  function stop() {
+    queue.clear();
+    halt();
+  }
+
+  // Long sections take about two seconds to generate. Ask just before this one ends.
+  function prepareNext(element: HTMLAudioElement) {
+    if (!track || !(element.duration - element.currentTime < PREPARE_SECONDS * rate)) return;
+    const language = track.translateTo ?? track.language;
+    const text = track.translateTo ? track.remaining?.[1] : track.parts[track.index + 1];
+    if (text && hasBulbul(language)) queue.prepare(text, language);
+  }
+
   useEffect(() => {
     const element = audio.current;
     return () => {
+      queue.clear();
       request.current?.abort();
       element?.pause();
       element?.removeAttribute("src");
     };
-  }, []);
+  }, [queue]);
 
   async function play(element: HTMLAudioElement) {
     const active = request.current;
@@ -104,7 +122,7 @@ export function SpeechPlayer({ children }: { children: React.ReactNode }) {
   async function load(next: Track) {
     const element = audio.current;
     if (!element || !next.parts[next.index]) return;
-    stop();
+    halt();
     const controller = new AbortController();
     request.current = controller;
     const { signal } = controller;
@@ -127,11 +145,9 @@ export function SpeechPlayer({ children }: { children: React.ReactNode }) {
         text = parts[0];
         setTrack({ ...next, remaining: parts });
       }
-      const result = await noteRequest<{ audio: string }>("/api/speech", "Couldn’t load speech. Try again.",
-        send({ text, language }));
+      const speech = await queue.take(text, language, signal);
       if (signal.aborted) return;
-      if (!result.audio) throw new Error("No audio returned. Try again.");
-      element.src = "data:audio/wav;base64," + result.audio;
+      element.src = "data:audio/wav;base64," + speech;
       await play(element);
     } catch (err) {
       if (signal.aborted) return;
@@ -143,10 +159,11 @@ export function SpeechPlayer({ children }: { children: React.ReactNode }) {
   const local = track && !track.translateTo && !hasBulbul(track.language);
   return (
     <Playback.Provider value={{ stop, listen: (text, label, language) => {
+      queue.clear();
       void load({ label, language, parts: speechParts(text), index: 0 });
     } }}>
       {children}
-      <audio ref={audio} onEnded={() => {
+      <audio ref={audio} onTimeUpdate={(e) => prepareNext(e.currentTarget)} onEnded={() => {
         if (track && !local) advance({ ...track, remaining: track.remaining?.slice(1) });
       }} />
       {track && <div className="speech-bar" role="region" aria-label="Speech playback">

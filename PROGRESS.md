@@ -251,3 +251,12 @@ Teach it back has **Talk it through live**. The agent receives the reading and i
 - The SDK's docs import `Role` from its browser build, which does not export it. The code compares the value instead.
 
 96 tests, lint, typecheck and build passed. Chrome ran the real SDK against a simulated Sarvam voice server: connect, microphone audio, four turns, hang-up, then real Prism grading. No real agent has been called yet. That needs the owner's agent ids. No migrations.
+
+## Speed, reliability and evidence — 28 Dec
+
+- Comparing old and new code on the same prompts showed the previous release, still on the preview, failing 6 of 18 study questions with "The reply was cut short". The streaming version failed none.
+- Listening now prepares the next section shortly before the current one ends. The silence between sections fell from about 2 seconds to 20 ms.
+- `node eval/latency.mjs <site>` times real answers on a deployed site with a disposable guest and deletes its data. Add `--save` to feed `npm run eval`.
+- README has a Speed and scale section with measured results and their limits. eval/SMOKE.md has the details.
+
+97 tests, lint, typecheck and build passed. Next: deploy with all 14 migrations, run the latency script on the preview, set up the voice agent from VOICE_AGENT.md, and add the author's labelled evaluation data. No AWS commands run.

@@ -41,6 +41,20 @@ Chrome tests used a simulated microphone, local voice and provider responses. Th
 
 Local Chrome, simulated Prism and a disposable database with an adjusted deadline. Early and repeat attempts returned 409. A comparison of 1/2 to 2/2 persisted after reload. The due badge cleared and the original review remained. SQL checks cover opt-out, exact 24-hour scheduling, owner isolation, deletion, one-time completion and preserving an existing review date. No real-day learning outcome was measured.
 
+## Streaming, Dictate and live tutor
+
+All of these used invented text and generated speech. Model calls were real unless noted.
+
+- **Failure found in the previous release.** Six study prompts asked three times each. The previous code ended 6 of 18 with "The reply was cut short". Its JSON answer ran past the token limit, then the plain-text retry spent its budget on hidden thinking. The new code ended 0 of 18 in an error.
+- **Time to first words.** Six prompts per reading length, old and new code in turn. Old medians count only the three prompts that succeeded in each set. Short reading: 1,184 ms for the whole old answer, 398 ms for the first new words. A 15,000-character reading: 1,422 ms and 505 ms.
+- **Deployed preview before this release.** Five short questions through the public site: median 940 ms, slowest 3,213 ms. Short answers were already quick, so streaming helps most with longer ones.
+- **Answer check.** Prism passed four answers that stayed within the page and flagged one that added an ocean percentage. An instruction hidden in the page did not change the summary. This is eight prompts, not an accuracy score.
+- **Browser.** Chrome watched text grow, pressed Stop, confirmed nothing was saved and the question stayed, then reloaded a saved answer. This caught a Stop click that also resubmitted the question. Fixed.
+- **Listening.** The next section was requested before the first ended. The silence between them was 20 ms. Generating a section takes 2.1 to 2.4 seconds.
+- **Dictate.** A fake microphone played a generated sentence with fillers and a false start. A bulleted note and title appeared 2.9 seconds after stopping, then saved and reloaded.
+- **Live tutor.** The real SDK talked to a simulated Sarvam voice server through four turns and a hang-up. Real Prism then marked two of four ideas covered. No real agent has been called.
+- **Load.** One development machine, PostgreSQL 16 and 15 ms added to each database call. 100 guests made 500 reads with no failures, median 377 ms and p95 598 ms. Twelve simultaneous answers all finished, with first words at a 1,289 ms median.
+
 ## Outstanding checks
 
-Deploy the release, then repeat the full flow with a real account and a physical microphone. Verify Google redirects, email delivery, private S3 access, mobile Safari, installed voices, answer accuracy and search relevance with fresh results, and all thirteen applied migrations. Run the human-labelled evaluation before reporting quality scores. See [the data format](data/README.md).
+Deploy the release and run `node eval/latency.mjs https://your-site --save`, then repeat the full flow with a real account and a physical microphone. Call the live tutor with a real agent. Verify Google redirects, email delivery, private S3 access, mobile Safari, installed voices, answer accuracy and search relevance with fresh results, and all fourteen applied migrations. Run the human-labelled evaluation before reporting quality scores. See [the data format](data/README.md).
