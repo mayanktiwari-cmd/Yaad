@@ -205,3 +205,7 @@ Check the Home map, keyboard navigation for folder and print actions and the las
 ## Add a 24-hour memory challenge alongside spaced revision — 28 Dec
 
 Check an explanation with scheduling enabled. After 24 hours open Revise, recall without hints, then compare coverage. One challenge per reading uses the initial enabled check. Atomic scoring preserves review dates and queues new misses. 87 tests, lint, typecheck, build, three SQL suites, local smoke and Chrome passed with simulated Prism and a shifted test deadline. Deploy all 13 migrations. No AWS commands run.
+
+## Bound related-reading retrieval and overlap chat lookups — 28 Dec
+
+Migration 14 returns up to three matching excerpts from the 20 latest other readings. Chat reads six previous messages for inference and fetches preferences, history and earlier matches in parallel. Test with two related readings. SQL suites and 87 tests, lint, typecheck and build passed. Live preview memory probe still returned the pre-challenge shape.

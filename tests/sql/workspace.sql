@@ -10,6 +10,11 @@ begin
   end if;
   insert into public.materials(visitor_id,title,extracted_text)
     values ('sample-owner','Birds','Nest_99%') returning id into page;
+  if exists(select from public.reading_matches('other-owner',gen_random_uuid(),array['nest']))
+    or exists(select from public.reading_matches('sample-owner',page,array['nest']))
+    or not exists(select from public.reading_matches('sample-owner',gen_random_uuid(),array['nest'])) then
+    raise exception 'Cross-reading search failed';
+  end if;
   insert into public.messages(visitor_id,material_id,role,content)
     values ('sample-owner',page,'user','Which Nest_99%?');
   insert into public.notes(visitor_id,kind,title,body,folder)

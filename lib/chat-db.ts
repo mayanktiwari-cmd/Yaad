@@ -32,6 +32,7 @@ export interface ChatMessageItem {
 export async function listMessagesForMaterial(
   visitorId: string,
   materialId: string,
+  limit: 6 | 50 = 50,
 ): Promise<ChatMessageItem[]> {
   const db = getDbClient();
   const { data, error } = await db
@@ -40,7 +41,7 @@ export async function listMessagesForMaterial(
     .eq("visitor_id", visitorId)
     .eq("material_id", materialId)
     .order("created_at", { ascending: false })
-    .limit(50);
+    .limit(limit);
 
   if (error) throw new DataFailure("Could not load chat messages", error.code);
   return parseMessages(data).reverse();
@@ -93,35 +94,11 @@ export async function findRelevantPastSnippets(
   currentMaterialId: string,
   query: string,
 ): Promise<Array<{ title: string; excerpt: string }>> {
-  const db = getDbClient();
-  const { data, error } = await db
-    .from("materials")
-    .select("id, title, extracted_text")
-    .eq("visitor_id", visitorId)
-    .neq("id", currentMaterialId)
-    .order("created_at", { ascending: false })
-    .limit(20);
-
-  if (error) throw new DataFailure("Could not search past reading", error.code);
-  const words = query
-    .toLowerCase()
-    .split(/\s+/)
-    .filter((w) => w.length >= 3);
-
-  const scored = (data ?? []).map((row) => {
-    const rec = row as { title: string; extracted_text: string };
-    const lower = `${rec.title} ${rec.extracted_text}`.toLowerCase();
-    const hits = words.filter((w) => lower.includes(w)).length;
-    return {
-      title: rec.title,
-      excerpt: rec.extracted_text.slice(0, 700),
-      hits,
-    };
+  const terms = [...new Set(query.toLowerCase().match(/[\p{L}\p{M}\p{N}]{3,64}/gu))].slice(0, 12);
+  if (!terms.length) return [];
+  const { data, error } = await getDbClient().rpc("reading_matches", {
+    p_owner: visitorId, p_current: currentMaterialId, p_terms: terms,
   });
-
-  return scored
-    .filter((s) => s.hits > 0)
-    .sort((a, b) => b.hits - a.hits)
-    .slice(0, 3)
-    .map(({ title, excerpt }) => ({ title, excerpt }));
+  if (error) throw new DataFailure("Could not search past reading", error.code);
+  return z.array(z.object({ title: z.string(), excerpt: z.string() })).max(3).parse(data);
 }

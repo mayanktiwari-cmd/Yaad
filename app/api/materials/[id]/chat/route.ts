@@ -80,15 +80,18 @@ export async function POST(
     }
 
     await checkAndRecordUsage(auth.session.visitorId, "side_chat");
-    const history = await listMessagesForMaterial(auth.session.visitorId, id);
-    const pastSnippets = await findRelevantPastSnippets(
-      auth.session.visitorId,
-      id,
-      `${parsed.data.passage} ${parsed.data.question}`,
-    ).catch((err: unknown) => {
-      reportFailure("chat related reading", err, "Earlier readings unavailable.");
-      return [];
-    });
+    const owner = auth.session.visitorId;
+    const [history, pastSnippets, learner] = await Promise.all([
+      listMessagesForMaterial(owner, id, 6),
+      findRelevantPastSnippets(owner, id, `${parsed.data.question} ${parsed.data.passage}`).catch(err => {
+        reportFailure("chat related reading", err, "Earlier readings unavailable.");
+        return [];
+      }),
+      tutorContext(owner, id).catch(err => {
+        reportFailure("preferences", err, "Personalisation unavailable.");
+        return undefined;
+      }),
+    ]);
 
     const check =
       history.length >= 1
@@ -105,10 +108,7 @@ export async function POST(
         : { isStuck: false, probability: 0 };
 
     const [reply, stuckCheck] = await Promise.all([askTutor({
-      learner: await tutorContext(auth.session.visitorId,id).catch(err => {
-        reportFailure("preferences",err,"Personalisation unavailable.");
-        return undefined;
-      }),
+      learner,
       web: parsed.data.web ? lookupWeb(parsed.data.question) : undefined,
       language: parsed.data.language,
       spoken: parsed.data.spoken,
