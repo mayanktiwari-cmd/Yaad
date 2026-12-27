@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { noteRequest } from "@/lib/note-request";
 import type { Assessment } from "@/lib/teach";
 import { Listen } from "./SpeechPlayer";
@@ -9,6 +9,9 @@ import { VoiceInput } from "./VoiceInput";
 const labels = { covered: "Covered", missed: "Missed", uncertain: "Needs a check" };
 
 export function TeachBack({ id }: { id: string }) {
+  useEffect(() => {
+    if (location.hash === "#teach") document.getElementById("teach")?.scrollIntoView();
+  }, []);
   const [ready, setReady] = useState(false);
   const [partial, setPartial] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -45,7 +48,7 @@ export function TeachBack({ id }: { id: string }) {
   }
 
   return (
-    <section className="card stack teach" aria-label="Teach it back">
+    <section id="teach" className="card stack teach" aria-label="Teach it back">
       <div className="row-between">
         <div>
           <h2 className="result-title">Teach it back</h2>

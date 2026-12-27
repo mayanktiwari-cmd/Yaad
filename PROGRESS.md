@@ -185,3 +185,7 @@ Bulbul handles 11 direct playback codes. For the other 12, the player uses a mat
 ## Check preview guest isolation and guard stale library responses — 28 Dec
 
 Added a read-only smoke test. Run node scripts/smoke.mjs with the preview URL. Home, Login, Read and Learn responded. Six concurrent independent guest reads were empty and uncached. The slowest took 5.78 seconds. This is a small sample, not a capacity benchmark. All 82 tests, lint, typecheck and build passed. Real Google consent and migration status require separate verification.
+
+## Personalise the daily study plan and tutoring — 28 Dec
+
+Home prioritises due reviews and recent gaps and shows saved connections. Try Teach it back then return home. Latest coverage is stored per reading without audio. Tests, lint, typecheck, build and local PostgreSQL migration passed. Preview on previous build passed sample OCR, chat, speech round trip, teach, guest isolation and cleanup.

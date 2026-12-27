@@ -11,6 +11,7 @@ import { getMaterialForVisitor } from "@/lib/materials-db";
 import { askTutor } from "@/lib/sarvam/lesson";
 import { lookupWeb } from "@/lib/tavily";
 import { replyLanguage } from "@/lib/reply-language";
+import { tutorContext } from "@/lib/teach-db";
 import { SarvamError } from "@/lib/sarvam/client";
 import { checkIfUserIsStuck } from "@/lib/sarvam/prism";
 import { checkAndRecordUsage, UsageCapError } from "@/lib/usage-db";
@@ -104,6 +105,10 @@ export async function POST(
         : { isStuck: false, probability: 0 };
 
     const [reply, stuckCheck] = await Promise.all([askTutor({
+      learner: await tutorContext(auth.session.visitorId,id).catch(err => {
+        reportFailure("preferences",err,"Personalisation unavailable.");
+        return undefined;
+      }),
       web: parsed.data.web ? lookupWeb(parsed.data.question) : undefined,
       language: parsed.data.language,
       spoken: parsed.data.spoken,

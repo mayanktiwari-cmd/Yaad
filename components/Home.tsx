@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { noteRequest } from "@/lib/note-request";
 import type { Recent } from "@/lib/positions";
 import { BookArt } from "./BookArt";
+import { StudyPlan } from "./StudyPlan";
 
 const modes = [
   ["book", "Book", "Scan a page and ask about a passage.", "M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1zM12 6v14"],
@@ -78,6 +79,7 @@ export function Home() {
       </div>
       <BookArt />
     </section>
+    {data && <StudyPlan />}
     <section className="shelf">
       <div className="row-between"><h2>Pick up where you left off</h2>
         <Link href="/library" className="inline-link">Library →</Link></div>

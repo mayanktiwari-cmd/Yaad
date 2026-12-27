@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { getVisitorOrError, jsonWithVisitor } from "@/lib/visitor-http";
 import { getMaterialForVisitor } from "@/lib/materials-db";
-import { getRubric, queueMissed, saveRubric } from "@/lib/teach-db";
+import { getRubric, queueMissed, saveRubric, saveCheck } from "@/lib/teach-db";
 import { checkExplanation, followUp, generateConcepts } from "@/lib/sarvam/teach";
 import { SarvamError } from "@/lib/sarvam/client";
 import { studyFailure } from "@/lib/sarvam/failure";
@@ -38,6 +38,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     await checkAndRecordUsage(owner, "teach_check");
     const { answer, schedule } = parsed.data;
     const items = await checkExplanation(rubric, answer);
+    await saveCheck(owner,id,items);
     const missed = rubric.filter((_, i) => items[i].result === "missed").map((item) => item.id);
     const focus = items.find((i) => i.result === "missed") ?? items.find((i) => i.result === "uncertain") ?? items[0];
     const question = await followUp(focus.idea, focus.result === "covered", answer).catch((err: unknown) => {

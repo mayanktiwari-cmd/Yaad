@@ -4,6 +4,7 @@ import { SarvamError } from "@/lib/sarvam/client";
 import { studyFailure } from "@/lib/sarvam/failure";
 import { topicInput } from "@/lib/search";
 import { lookupWeb } from "@/lib/tavily";
+import { tutorContext } from "@/lib/teach-db";
 import { checkAndRecordUsage, UsageCapError } from "@/lib/usage-db";
 import { getVisitorOrError, jsonWithVisitor } from "@/lib/visitor-http";
 import { reportFailure } from "@/lib/server-failure";
@@ -22,6 +23,10 @@ export async function POST(request: Request) {
     if (materialId && !reading) return fail("Reading unavailable.", 404);
     await checkAndRecordUsage(session.visitorId, "learn");
     const { answer, web, locale } = await askTutor({
+      learner: await tutorContext(session.visitorId,materialId).catch(err => {
+        reportFailure("preferences",err,"Personalisation unavailable.");
+        return undefined;
+      }),
       language: input.data.language,
       spoken: input.data.spoken,
       question: topic, web: lookupWeb(topic), materialExcerpt: reading?.extractedText.slice(0, 2000),

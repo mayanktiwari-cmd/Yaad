@@ -54,3 +54,6 @@
   .welcome h1 { margin-top: 1.35rem; }
   .shelf .row-between { gap: .25rem; }
 }
+.map-pair { display:grid; grid-template-columns:1fr auto 1fr; gap:.8rem; align-items:center; }
+.map-pair a { border:1px solid var(--accent); border-radius:12px; padding:1rem; overflow-wrap:anywhere; color:var(--text); }
+#teach { scroll-margin-top:6rem; }
