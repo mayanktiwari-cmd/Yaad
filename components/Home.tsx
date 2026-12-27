@@ -11,7 +11,7 @@ const modes = [
   ["book", "Book", "Scan a page and ask about a passage.", "M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1zM12 6v14"],
   ["research", "Research paper, document or form", "Unpack an arXiv paper or your own document.", "M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h5"],
   ["pdf", "PDF summariser and learner", "Turn up to ten pages into a lesson and quiz.", "M5 3h14v18H5zM9 7h6M9 11h6M9 15l2 2 4-4"],
-  ["topic", "Learn anything", "Explore a question in your own words.", "M4 11a8 8 0 1 1 16 0 8 8 0 0 1-16 0zM18 17l4 5M9 14l2-4 4-2-2 4z"],
+  ["topic", "Learn anything", "Study a topic with linked web sources.", "M4 11a8 8 0 1 1 16 0 8 8 0 0 1-16 0zM18 17l4 5M9 14l2-4 4-2-2 4z"],
 ] as const;
 
 type HistoryResponse = { readings: Recent[]; signedIn: boolean };
@@ -99,7 +99,7 @@ export function Home() {
     <section className="shelf">
       <h2>What would you like to study?</h2>
       <div className="modes">
-        {modes.map(([mode, title, description, path]) => <Link key={mode} href={"/read?mode=" + mode}>
+        {modes.map(([mode, title, description, path]) => <Link key={mode} href={mode === "topic" ? "/learn" : "/read?mode=" + mode}>
           <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor"
             strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={path}/></svg>
           <strong>{title}</strong><span>{description}</span>

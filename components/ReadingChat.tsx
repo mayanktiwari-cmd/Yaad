@@ -1,6 +1,7 @@
 "use client";
 
 import { Translate } from "./Translate";
+import { WebLesson } from "./WebLesson";
 import { Listen } from "./SpeechPlayer";
 import { VoiceInput } from "./VoiceInput";
 
@@ -131,6 +132,10 @@ export function ReadingChat({ material, passage, clear }: {
           </button>
         </div>
       </form>
+      <details className="search-more">
+        <summary>Search the web for a related question</summary>
+        <WebLesson materialId={material.id} />
+      </details>
       <DraftNoteForm materialId={material.id} passage={passage || material.extractedText.slice(0, 3000)}
         stuck={stuck} />
     </section>

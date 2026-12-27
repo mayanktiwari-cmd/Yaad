@@ -121,3 +121,9 @@ Signed-in visitors see a skippable setup once. Name and profession are editable 
 The brand opens Home and Read opens /read. Old reading links redirect. The new shelf shows three recent reads with local times. Book, research and PDF start the same reader with distinct defaults. The fourth entry is reserved for the following search stage. Motion uses CSS and IntersectionObserver with reduced-motion support. A proxy establishes the signed guest cookie before the first page starts parallel requests.
 
 Apply the positions migration. Open a long reading, scroll, leave via the brand, then reopen the shelf entry. Real Chrome restored paragraph 15 at 670px and page 2 of a generated PDF at 225px after reload. Pagehide and hidden tabs use keepalive. Different owners and older timestamps could not overwrite a position. 55 tests, lint, typecheck and build passed. Phone sign-in was explicitly skipped.
+
+## Learn anything — 27 Dec
+
+Open /learn or expand the related web question under the reader. Only the question goes to Tavily. Sarvam can use the opening 2,000 characters of the current reading for context. Excerpts are untrusted, citations link only to retrieved HTTPS sources, and invalid output leaves the actual results available. Verify claims against the excerpts. The new aggregate budget records no user data. It stops at 1,000 Basic reservations per deployment and UTC calendar month.
+
+57 tests, lint, typecheck and build passed. The approved real Tavily request returned five results but 105B gave three placeholders. Added a rejection test and revised the schema. Real 105B then produced two substantive explanations with valid source numbers against fixed example excerpts. No second live search was run. Tested the last allowed reservation and first denial in a rolled-back SQL transaction.

@@ -219,3 +219,11 @@ body:has(.speech-bar) .main { padding-bottom: 15rem; }
   color: var(--text); background: var(--background);
 }
 .card .send-btn { background: color-mix(in srgb, var(--accent) 72%, var(--text)); color: var(--on-accent); }
+.web-lesson summary, .search-more > summary {
+  padding-block: .75rem; cursor: pointer; font-weight: 600; min-height: 44px;
+}
+.web-lesson p { margin: .25rem 0; }
+.web-lesson small { color: var(--muted); }
+.web-lesson h3 { margin-bottom: 0; }
+.web-lesson .inline-link { font-size: .93rem; overflow-wrap: anywhere; }
+.web-lesson .card { scroll-margin-top: 5rem; }
