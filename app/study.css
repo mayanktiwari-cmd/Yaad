@@ -86,6 +86,18 @@
   border: 1px solid var(--border);
 }
 .reply { max-width: 74ch; }
+.turn { scroll-margin-top: 5.5rem; }
+.turn .draft { min-height: 55vh; }
+.draft .answer-prose > :is(ul,ol):last-child > li:last-child::after,
+.draft .answer-prose > :not(ul,ol):last-child::after {
+  content: ""; display: inline-block; width: .5ch; height: 1em; margin-inline-start: .15ch;
+  vertical-align: -.12em; border-radius: 1px; background: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .draft .answer-prose > :last-child::after,
+  .draft .answer-prose li:last-child::after { animation: caret 1s steps(2) infinite; }
+  @keyframes caret { 50% { opacity: 0; } }
+}
 .question blockquote, .answer-prose blockquote {
   border-left: 3px solid var(--accent);
   margin: .2rem 0 .65rem;

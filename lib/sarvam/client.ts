@@ -25,6 +25,8 @@ export interface SarvamLogEntry {
   status: number | "network_error" | "timeout" | "invalid_schema" | "mock";
   inputTokens?: number;
   outputTokens?: number;
+  cachedTokens?: number;
+  firstTokenMs?: number;
 }
 
 export function isMockAiEnabled(): boolean {
@@ -51,7 +53,7 @@ function defaultSleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function readTokenUsage(payload: unknown): { inputTokens?: number; outputTokens?: number } {
+export function readTokenUsage(payload: unknown): Pick<SarvamLogEntry, "inputTokens" | "outputTokens" | "cachedTokens"> {
   if (typeof payload !== "object" || payload === null) return {};
   const usage = (payload as Record<string, unknown>).usage;
   if (typeof usage !== "object" || usage === null) return {};
@@ -68,7 +70,22 @@ function readTokenUsage(payload: unknown): { inputTokens?: number; outputTokens?
       : typeof u.completion_tokens === "number"
         ? u.completion_tokens
         : undefined;
-  return { inputTokens, outputTokens };
+  const details = u.prompt_tokens_details;
+  const cached = typeof details === "object" && details !== null
+    ? (details as Record<string, unknown>).cached_tokens : undefined;
+  return { inputTokens, outputTokens, cachedTokens: typeof cached === "number" ? cached : undefined };
+}
+
+export function statusError(status: number): SarvamError {
+  return new SarvamError(
+    status === 401 || status === 403
+      ? "Sarvam API key was rejected by the server."
+      : status === 429
+        ? "Sarvam rate limit reached. Please wait a moment and try again."
+        : `Sarvam returned HTTP ${status}.`,
+    status,
+    status === 429 || status >= 500,
+  );
 }
 
 export interface CallSarvamOptions<T> {
@@ -134,22 +151,14 @@ export async function callSarvamJson<T>(options: CallSarvamOptions<T>): Promise<
 
     if (!response.ok) {
       clearTimeout(timer);
-      const retryable = response.status === 429 || response.status >= 500;
+      const failure = statusError(response.status);
       logger({ service: "sarvam", model, latencyMs, status: response.status });
-      if (retryable && networkAttempts < maxRetries) {
+      if (failure.retryable && networkAttempts < maxRetries) {
         networkAttempts += 1;
         await sleepImpl(BACKOFF_BASE_MS * 3 ** (networkAttempts - 1));
         continue;
       }
-      throw new SarvamError(
-        response.status === 401 || response.status === 403
-          ? "Sarvam API key was rejected by the server."
-          : response.status === 429
-            ? "Sarvam rate limit reached. Please wait a moment and try again."
-            : `Sarvam returned HTTP ${response.status}.`,
-        response.status,
-        retryable,
-      );
+      throw failure;
     }
 
     let rawPayload: unknown;

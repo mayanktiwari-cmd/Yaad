@@ -7,7 +7,8 @@ import { useEffect, useRef, useState } from "react";
 import type { ChatMessageItem } from "@/lib/chat-db";
 import type { MaterialSummary } from "@/lib/materials";
 import { noteRequest } from "@/lib/note-request";
-import { ChatAnswer } from "./ChatAnswer";
+import { ChatAnswer, DraftAnswer } from "./ChatAnswer";
+import { useAnswerStream } from "./useAnswerStream";
 import { names, type Language } from "@/lib/languages";
 import { LanguageSelect } from "./LanguageSelect";
 import { DraftNoteForm } from "./DraftNoteForm";
@@ -28,6 +29,7 @@ export function ReadingChat({ material, passage, clear }: {
   const [language, setLanguage] = useState<Language | "">("");
   const [spoken, setSpoken] = useState<Language>();
   const [pending, setPending] = useState("");
+  const { draft, stream, stop } = useAnswerStream();
   const asking = useRef(false);
   const [stuck, setStuck] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -56,22 +58,18 @@ export function ReadingChat({ material, passage, clear }: {
     setPending(prompt);
     setError("");
     setStuck(false);
-    requestAnimationFrame(() => latest.current?.scrollIntoView({ block: "nearest" }));
+    requestAnimationFrame(() => latest.current?.scrollIntoView({ block: "start" }));
     const fallback = "Couldn’t answer your question. Please try again.";
     try {
-      const data = await noteRequest<{ messages: ChatMessageItem[]; isStuck: boolean }>(
-        url, fallback, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ passage, question: prompt, web: useWeb, language: language || undefined,
-            spoken: text === question ? spoken : undefined }),
-        },
-      );
+      const data = await stream<{ messages: ChatMessageItem[]; isStuck: boolean }>(url, fallback, {
+        passage, question: prompt, web: useWeb, language: language || undefined,
+        spoken: text === question ? spoken : undefined,
+      });
+      if (!data) return;
       if (data.messages?.length !== 2) throw new Error(fallback);
       setMessages((prev) => [...prev, ...data.messages].slice(-50));
       setStuck(data.isStuck);
       if (text === question) { setQuestion(""); setSpoken(undefined); }
-      requestAnimationFrame(() => latest.current?.scrollIntoView({ block: "start" }));
     } catch (err) {
       setError(err instanceof Error ? err.message : fallback);
     } finally {
@@ -98,9 +96,9 @@ export function ReadingChat({ material, passage, clear }: {
             </>}
           </div>
         ))}
-        {pending && <div ref={latest}>
+        {pending && <div ref={latest} className="turn">
           <div className="question">{pending}</div>
-          <p className="hint" role="status">Yaad is thinking…</p>
+          <DraftAnswer draft={draft} />
         </div>}
       </div>
       <label className="reply-language">Answer in
@@ -151,9 +149,12 @@ export function ReadingChat({ material, passage, clear }: {
               setQuestion((prev) => [prev, text].filter(Boolean).join(" "));
               requestAnimationFrame(() => document.getElementById("doubt-input")?.focus());
             }} />
-          <button className="send-btn" disabled={loading || !!pending || speaking || !question.trim() || question.length > 600}>
-            Send ↑
-          </button>
+          {/* Separate keys: a reused element would turn a Stop click into a submit. */}
+          {pending && !draft.checking
+            ? <button key="stop" type="button" className="send-btn" onClick={stop}>Stop</button>
+            : <button key="send" className="send-btn" disabled={loading || !!pending || speaking || !question.trim() || question.length > 600}>
+              Send ↑
+            </button>}
         </div>
       </form>
       <details className="search-more">

@@ -11,8 +11,8 @@ import {
   mockMatchIdea,
   mockStuckCheck,
 } from "./mocks/prism";
+import { askYesNo, PRISM_MODEL } from "./yes-no";
 
-export const PRISM_MODEL = "sarvam-prism";
 // Initial conservative threshold; refined using human-labelled eval data in eval/.
 export const DEFAULT_NOT_SURE_THRESHOLD = 0.55;
 export const DEFAULT_LINK_THRESHOLD = 0.45;
@@ -24,12 +24,6 @@ const SCORE_CRITERIA = [
   "2 mostly right but missing a key point",
   "3 right and covers the reference answer",
 ] as const;
-
-const noulResponseSchema = z.object({
-  answers: z.object({
-    stuck: z.object({ type: z.literal("noul"), noul: z.number().min(0).max(1) }),
-  }),
-});
 
 const scoreResponseSchema = z.object({
   answers: z.object({
@@ -88,42 +82,13 @@ export async function checkIfUserIsStuck(params: {
     return mockStuckCheck(lastUserMsg);
   }
 
-  const apiKey = getSarvamApiKey();
-  const state = JSON.stringify({
+  const { stuck: probability } = await askYesNo({
     passage: params.passage.slice(0, 1500),
     recent_turns: params.messages.slice(-4).map((m) => ({
       role: m.role,
       content: m.content.slice(0, 500),
     })),
-  });
-
-  const data = await callSarvamJson({
-    model: PRISM_MODEL,
-    url: `${SARVAM_BASE_URL}/v2/systemone`,
-    timeoutMs: 6000,
-    maxRetries: 0,
-    schema: noulResponseSchema,
-    makeInit: () => ({
-      method: "POST",
-      headers: {
-        "api-subscription-key": apiKey,
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({
-        model: PRISM_MODEL,
-        state,
-        questions: {
-          stuck: {
-            type: "noul",
-            instructions:
-              "Is the student still confused or stuck on this concept in their follow-up message?",
-          },
-        },
-      }),
-    }),
-  });
-
-  const probability = data.answers.stuck.noul;
+  }, { stuck: "Is the student still confused or stuck on this concept in their follow-up message?" }, { timeoutMs: 6000 });
   return { isStuck: probability >= STUCK_THRESHOLD, probability };
 }
 

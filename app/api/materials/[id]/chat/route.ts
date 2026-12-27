@@ -1,3 +1,4 @@
+import { answerResponse } from "@/lib/answer-stream";
 import { studyFailure } from "@/lib/sarvam/failure";
 import { reportFailure } from "@/lib/server-failure";
 import { z } from "zod";
@@ -73,17 +74,13 @@ export async function POST(
     );
   }
 
+  const owner = auth.session.visitorId;
+  const { question, passage, web, language, spoken } = parsed.data;
   try {
-    const material = await getMaterialForVisitor(auth.session.visitorId, id);
-    if (!material) {
-      return jsonWithVisitor({ error: "Material not found." }, 404, auth.session);
-    }
-
-    await checkAndRecordUsage(auth.session.visitorId, "side_chat");
-    const owner = auth.session.visitorId;
-    const [history, pastSnippets, learner] = await Promise.all([
+    const [material, history, pastSnippets, learner] = await Promise.all([
+      getMaterialForVisitor(owner, id),
       listMessagesForMaterial(owner, id, 6),
-      findRelevantPastSnippets(owner, id, `${parsed.data.question} ${parsed.data.passage}`).catch(err => {
+      findRelevantPastSnippets(owner, id, `${question} ${passage}`).catch(err => {
         reportFailure("chat related reading", err, "Earlier readings unavailable.");
         return [];
       }),
@@ -92,63 +89,50 @@ export async function POST(
         return undefined;
       }),
     ]);
+    if (!material) return jsonWithVisitor({ error: "Material not found." }, 404, auth.session);
+    await checkAndRecordUsage(owner, "side_chat");
 
-    const check =
-      history.length >= 1
+    const turns = history.map(({ role, content }) => ({ role, content }));
+    return answerResponse(auth.session, async (live) => {
+      const check = turns.length
         ? checkIfUserIsStuck({
-            passage: parsed.data.passage || material.extractedText.slice(0, 1500),
-            messages: [
-              ...history.slice(-3).map((m) => ({ role: m.role, content: m.content })),
-              { role: "user", content: parsed.data.question },
-            ],
+            passage: passage || material.extractedText.slice(0, 1500),
+            messages: [...turns.slice(-3), { role: "user", content: question }],
           }).catch((err: unknown) => {
             reportFailure("chat stuck check", err, "Optional suggestion unavailable.");
-            return { isStuck: false, probability: 0 };
+            return { isStuck: false };
           })
-        : { isStuck: false, probability: 0 };
-
-    const [reply, stuckCheck] = await Promise.all([askTutor({
-      learner,
-      web: parsed.data.web ? lookupWeb(parsed.data.question) : undefined,
-      language: parsed.data.language,
-      spoken: parsed.data.spoken,
-      passage: parsed.data.passage,
-      materialExcerpt: material.extractedText,
-      question: parsed.data.question,
-      history: history.map((m) => ({ role: m.role, content: m.content })),
-      pastSnippets,
-    }), check]);
-
-    const messages = await insertChatTurn({
-      visitorId: auth.session.visitorId,
-      materialId: id,
-      question: parsed.data.question,
-      answer: reply.answer,
-      passage: parsed.data.passage,
-      citedSource: reply.cited_source,
-      web: reply.web,
-      locale: reply.locale,
-      promptVersion: reply.promptVersion,
-    });
-
-    return jsonWithVisitor(
-      {
-        messages,
-        isStuck: stuckCheck.isStuck,
-        stuckProbability: stuckCheck.probability,
-      },
-      201,
-      auth.session,
-    );
+        : { isStuck: false };
+      const [reply, { isStuck }] = await Promise.all([
+        askTutor({
+          learner, language, spoken, passage, question, pastSnippets,
+          web: web ? lookupWeb(question) : undefined,
+          materialExcerpt: material.extractedText,
+          history: turns,
+        }, live),
+        check,
+      ]);
+      const messages = await insertChatTurn({
+        visitorId: owner,
+        materialId: id,
+        question,
+        answer: reply.answer,
+        passage,
+        citedSource: reply.cited_source,
+        web: reply.web,
+        locale: reply.locale,
+        promptVersion: reply.promptVersion,
+      });
+      return { messages, isStuck };
+    }, (err) => err instanceof SarvamError
+      ? studyFailure("chat", err)
+      : { error: reportFailure("POST materials/[id]/chat", err, "Couldn’t save this conversation."), code: "history" });
   } catch (err) {
     if (err instanceof UsageCapError) {
       return jsonWithVisitor({ error: err.message }, 429, auth.session);
     }
-    if (err instanceof SarvamError) {
-      return jsonWithVisitor(studyFailure("chat", err), err.status === 429 ? 429 : 502, auth.session);
-    }
     return jsonWithVisitor(
-      { error: reportFailure("POST materials/[id]/chat", err, "Couldn’t complete this conversation."), code: "history" },
+      { error: reportFailure("POST materials/[id]/chat", err, "Couldn’t open this conversation.") },
       500,
       auth.session,
     );

@@ -1,9 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { noteRequest } from "@/lib/note-request";
 import type { WebContext } from "@/lib/search";
-import { ChatAnswer } from "./ChatAnswer";
+import { ChatAnswer, DraftAnswer } from "./ChatAnswer";
+import { useAnswerStream } from "./useAnswerStream";
 import { VoiceInput } from "./VoiceInput";
 import type { Language } from "@/lib/languages";
 import type { ReplyLocale } from "@/lib/reply-language";
@@ -16,6 +16,7 @@ export function WebLesson({ materialId }: { materialId?: string }) {
   const [language, setLanguage] = useState<Language | "">("");
   const [spoken, setSpoken] = useState<Language>();
   const [result, setResult] = useState<Lesson | null>(null);
+  const { draft, stream, stop } = useAnswerStream();
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(false);
   const [error, setError] = useState("");
@@ -27,10 +28,9 @@ export function WebLesson({ materialId }: { materialId?: string }) {
     setResult(null);
     setError("");
     try {
-      const data = await noteRequest<Lesson>("/api/learn", "Couldn’t answer just now. Please try again.", {
-        method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ topic, materialId, language: language || undefined, spoken }),
-      });
+      const data = await stream<Lesson>("/api/learn", "Couldn’t answer just now. Please try again.",
+        { topic, materialId, language: language || undefined, spoken });
+      if (!data) return;
       setResult(data);
       requestAnimationFrame(() => output.current?.focus());
     } catch (err) {
@@ -60,14 +60,17 @@ export function WebLesson({ materialId }: { materialId?: string }) {
           if (code && (!language || language === spoken)) setLanguage(code);
           setTopic((old) => [old, text].filter(Boolean).join(" "));
         }} />
-        <button className="send-btn" disabled={busy || recording || topic.trim().length < 3 || topic.length > 300}>
-          {busy ? "Preparing your answer…" : "Search and teach"}
-        </button>
+        {busy && !draft.checking
+          ? <button key="stop" type="button" className="send-btn" onClick={stop}>Stop</button>
+          : <button key="send" className="send-btn" disabled={busy || recording || topic.trim().length < 3 || topic.length > 300}>
+            Search and teach
+          </button>}
       </div>
     </form>
     <small>Only this question goes to Tavily. Avoid private details. {materialId && "Sarvam also sees the beginning of your reading to relate the answer to it."}</small>
     {topic.length > 300 && <span role="alert">Shorten your question to 300 characters.</span>}
     {error && <span className="error" role="alert">{error}</span>}
+    {busy && <div className="card"><DraftAnswer draft={draft} /></div>}
     {result && <div className="card stack" ref={output} tabIndex={-1}>
       <h2 className="result-title">Answer from Sarvam 105B</h2>
       <ChatAnswer text={result.answer} web={result.web} locale={result.locale} lesson />

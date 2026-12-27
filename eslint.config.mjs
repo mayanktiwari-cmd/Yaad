@@ -5,7 +5,7 @@ const eslintConfig = [
   ...nextCoreWebVitals,
   ...nextTypescript,
   {
-    ignores: [".next/**", "dist-test/**", "node_modules/**", "next-env.d.ts"],
+    ignores: [".next/**", ".amplify/**", "dist-test/**", "node_modules/**", "next-env.d.ts"],
   },
 ];
 

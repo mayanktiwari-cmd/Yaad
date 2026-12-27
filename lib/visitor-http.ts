@@ -25,6 +25,11 @@ export async function getVisitorOrError(
   }
 }
 
+export function withVisitor<T extends Response>(response: T, session: VisitorSession): T {
+  if (session.setCookieHeader) response.headers.append("Set-Cookie", session.setCookieHeader);
+  return response;
+}
+
 export function jsonWithVisitor(
   data: unknown,
   status: number,
@@ -32,10 +37,7 @@ export function jsonWithVisitor(
 ): NextResponse {
   const res = NextResponse.json(data, { status });
   res.headers.set("Cache-Control", "private, no-store");
-  if (session.setCookieHeader) {
-    res.headers.append("Set-Cookie", session.setCookieHeader);
-  }
-  return res;
+  return withVisitor(res, session);
 }
 
 export function errorMessage(err: unknown, fallback: string): string {

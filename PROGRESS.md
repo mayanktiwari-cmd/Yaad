@@ -209,3 +209,15 @@ Check an explanation with scheduling enabled. After 24 hours open Revise, recall
 ## Bound related-reading retrieval and overlap chat lookups — 28 Dec
 
 Migration 14 returns up to three matching excerpts from the 20 latest other readings. Chat reads six previous messages for inference and fetches preferences, history and earlier matches in parallel. Test with two related readings. SQL suites and 87 tests, lint, typecheck and build passed. Live preview memory probe still returned the pre-challenge shape.
+
+## Streaming answers — 28 Dec
+
+Read chat, Learn anything and Compare readings now show the answer as Sarvam 105B writes it, with a Stop button. A stopped answer is not saved and the question stays in the box.
+
+- 105B streams plain Markdown. The old JSON wrapper sometimes spent its token budget inside `cited_source` and invented links. Notes, quizzes and other structured tasks still use validated JSON.
+- On v2 raw HTTP, `reasoning_effort: null` still spends tokens on hidden thinking. The string `"none"` stops it. In one probe with a 600-token limit, null returned no visible text and none started in 0.5 s.
+- Prism, not the tutor, now decides whether a finished answer stays within the reading. If that check fails the answer says so.
+- The rules and reading come first in each prompt and the question last, so Sarvam can reuse its prompt cache. Logs now include first-token time and cached tokens. In live probes 544 of 592 and 3,040 of 3,085 input tokens were cached on follow-ups. The docs list session affinity for gemma4 only, so it is not used.
+- Chat reads the page, history, profile and related readings in parallel before reserving usage.
+
+93 tests, lint, typecheck and build passed. 14 migrations and three SQL suites ran on a disposable PostgreSQL 16. Chrome checked growth, Stop, saving and reload with real 105B and Prism on sample text. The Amplify server bundle, run locally, delivered one answer in 132 pieces. To test after deployment: open the demo, choose Teach simply, watch it write, ask another question and press Stop, then reload. Whether the live CDN also passes pieces through still needs checking on the preview. No AWS commands run. No new dependencies or migrations.

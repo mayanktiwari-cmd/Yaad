@@ -1,5 +1,5 @@
 export const PROMPT_VERSIONS = {
-  sideChat: "reading-chat-v7",
+  sideChat: "reading-chat-v8",
   aiNoteDraft: "ai-note-draft-v1",
   quizGen: "quiz-gen-v2",
   paperSummary: "paper-summary-v1",
@@ -7,11 +7,11 @@ export const PROMPT_VERSIONS = {
 } as const;
 
 export const SIDE_CHAT_SYSTEM = [
-  "When asked about the reading, use the current document first and focus on the selection when present. Do not invent quotes or claim coverage of missing sections.",
-  "If you use an earlier reading, put its exact title in cited_source, otherwise use null.",
-  "For related questions beyond the sources, explain from general knowledge and connect back to the reading. Label any extra background clearly in the answer.",
-  "Set supported to false if the answer goes beyond the readings. For exact missing document details, say what is unknown. Answer independent questions directly even if the document is unrelated.",
-  "Write a direct and useful answer in the answer field. For a teaching request, explain the key concepts with a concrete example. Never use placeholders or ellipses in place of an explanation.",
+  "When asked about the reading, use the reading first and focus on the selection when present. Do not invent quotes or claim coverage of missing sections.",
+  'If you use one of the earlier readings, name it once by its exact title in double quotes.',
+  "For related questions beyond the reading, explain from general knowledge and connect back to the reading. Label any extra background clearly.",
+  "For exact missing document details, say what is unknown. Answer independent questions directly even if the document is unrelated.",
+  "For a teaching request, explain the key concepts with a concrete example. Never use placeholders or ellipses in place of an explanation.",
 ].join("\n");
 
 export const AI_NOTE_DRAFT_SYSTEM = [

@@ -4,6 +4,9 @@ import { getDbClient } from "@/lib/db";
 import { DataFailure, reportFailure } from "@/lib/server-failure";
 import { getMaterialForVisitor } from "@/lib/materials-db";
 import { askTutor } from "@/lib/sarvam/lesson";
+import { answerResponse } from "@/lib/answer-stream";
+import { SarvamError } from "@/lib/sarvam/client";
+import { studyFailure } from "@/lib/sarvam/failure";
 import { comparison, hits } from "@/lib/workspace";
 import { checkAndRecordUsage, UsageCapError } from "@/lib/usage-db";
 
@@ -52,13 +55,17 @@ export async function POST(request: Request) {
     const readings = await Promise.all(parsed.data.map(id => getMaterialForVisitor(owner, id)));
     if (readings.some(r => !r)) return reply({ error: "Reading unavailable." }, 404);
     await checkAndRecordUsage(owner, "combined_summary");
-    const result = await askTutor({
-      question: "Compare these numbered readings using only the supplied excerpts. Summarise each by number and title. Explain important differences and any shared takeaway. Flag missing evidence.",
-      materialExcerpt: JSON.stringify(readings.map((r,i) => ({
-        number: i + 1, title: r?.title, excerpt: r?.extractedText.slice(0,4500),
-      }))),
-    });
-    return reply({ answer: result.answer });
+    return answerResponse(auth.session, async (live) => {
+      const { answer } = await askTutor({
+        question: "Compare these numbered readings using only the supplied excerpts. Summarise each by number and title. Explain important differences and any shared takeaway. Flag missing evidence.",
+        materialExcerpt: JSON.stringify(readings.map((r,i) => ({
+          number: i + 1, title: r?.title, excerpt: r?.extractedText.slice(0,4500),
+        }))),
+      }, live);
+      return { answer };
+    }, (err) => err instanceof SarvamError
+      ? studyFailure("tutor", err)
+      : { error: reportFailure("compare", err, "Couldn’t compare readings.") });
   } catch (err) {
     if (err instanceof UsageCapError) return reply({ error: err.message }, 429);
     return reply({ error: reportFailure("compare", err, "Couldn’t compare readings.") }, 500);

@@ -5,6 +5,7 @@ import { answerText } from "@/lib/speech";
 import { Listen } from "./SpeechPlayer";
 import { Translate } from "./Translate";
 import { names } from "@/lib/languages";
+import type { Draft } from "./useAnswerStream";
 import type { ReplyLocale } from "@/lib/reply-language";
 
 const webNotice = {
@@ -41,6 +42,16 @@ export function ChatAnswer({ text, web, lesson, locale }: {
     <Listen label={lesson ? "Listen to lesson" : "Listen to answer"} text={plain} language={language} />
     <Translate text={plain} source={language} />
   </>;
+}
+
+// Shown only while the answer is being written. The saved version replaces it.
+export function DraftAnswer({ draft }: { draft: Draft }) {
+  return <div className="reply draft" aria-busy="true">
+    {draft.text && <FormattedAnswer text={draft.text} />}
+    <p className="hint" role="status">
+      {draft.checking ? "Checking the answer…" : draft.text ? "Writing…" : "Reading your question…"}
+    </p>
+  </div>;
 }
 
 function FormattedAnswer({ text }: { text: string }) {

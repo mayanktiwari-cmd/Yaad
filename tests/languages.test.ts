@@ -8,6 +8,7 @@ import { readAloud, transcribe } from "../lib/sarvam/speech";
 import { translate, localizeAnswer } from "../lib/sarvam/translate";
 import { askTutor } from "../lib/sarvam/lesson";
 import { topicInput } from "../lib/search";
+import { streamed } from "./sarvam-mock";
 
 test("document, storage and reply validation share all 23 REST codes", () => {
   assert.equal(new Set(languages).size, 23);
@@ -56,7 +57,7 @@ test("confirmed Nepali speech keeps its original and supplies a translation for 
     }
     assert.ok(body.messages[1].content.includes(question));
     assert.ok(body.messages[1].content.includes(hint));
-    return Response.json({ choices: [{ message: { content: '{"answer":"Light and heat."}' }, finish_reason: "stop" }] });
+    return streamed("Light and heat.");
   });
   const result = await askTutor({ question, spoken: "ne-IN", language: "en-IN" });
   assert.equal(result.answer, "Light and heat.");
@@ -117,7 +118,7 @@ test("an unsupported direct reply uses translation and preserves the original if
       assert.equal(body.target_language_code, "ur-IN");
       return fail ? new Response(null, { status: 503 }) : Response.json({ translated_text: "روشنی" });
     }
-    return Response.json({ choices: [{ message: { content: '{"answer":"Light"}' }, finish_reason: "stop" }] });
+    return streamed("Light");
   });
   const input = { question: "What does the sun give?", language: "ur-IN" } as const;
   const result = await askTutor(input);
