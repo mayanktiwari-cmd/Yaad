@@ -67,7 +67,7 @@ export function SavedMaterialView({ id }: { id: string }) {
     <div className="study-reader">
       <DocumentViewer initial={position} material={material} expanded={expanded} setExpanded={setExpanded} />
       <ReadingChat material={material} passage={selectedPassage} clear={() => setSelectedPassage("")} />
-      <TeachBack id={material.id} />
+      <TeachBack key={material.id} id={material.id} />
       <SelectionMenu materialId={material.id} language={material.language} onAsk={(text) => {
         setExpanded(false);
         setSelectedPassage(text);

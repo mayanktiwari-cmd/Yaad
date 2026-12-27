@@ -33,7 +33,7 @@ export function TeachBack({ id }: { id: string }) {
     try {
       const init = {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify(ready ? { step: "check", answer: learnerText(rounds, answer), schedule } : { step: "start" }),
+        body: JSON.stringify(ready ? { step: "check", answer: learnerText(rounds, answer), schedule, final: rounds.length === 2 || remaining - answer.trim().length < 4 } : { step: "start" }),
       };
       const url = `/api/materials/${id}/teach`;
       if (!ready) {
@@ -65,7 +65,7 @@ export function TeachBack({ id }: { id: string }) {
         </button>}
       </div>
       {partial && <small>This practice covers the first 12,000 characters.</small>}
-      {ready && <strong>{done ? "Session recap" : `Round ${rounds.length + 1} of 3`}</strong>}
+      {ready && <strong aria-live="polite">{done ? "Session recap" : `Round ${rounds.length + 1} of 3`}</strong>}
       {rounds.length > 0 && <details open={done}>
         <summary>Ideas covered by round · {rounds.map(({ feedback }) =>
           feedback.items.filter((item) => item.result === "covered").length).join(" → ")}</summary>
@@ -103,9 +103,9 @@ export function TeachBack({ id }: { id: string }) {
           <button className="send-btn" disabled={busy || speaking || answer.trim().length < 3 || answer.length > remaining}
             onClick={submit}>{busy ? "Checking…" : result ? "Check again" : "Check explanation"}</button>
         </div>
-        {result && <button disabled={busy || speaking} onClick={() => setFinished(true)}>Finish session</button>}
+        {result && <button className="secondary-btn" disabled={busy || speaking} onClick={() => setFinished(true)}>Finish session</button>}
       </>}
-      {done && <button onClick={() => {
+      {done && <button className="secondary-btn" onClick={() => {
         setFinished(false);
         setAnswer("");
         setRounds([]);

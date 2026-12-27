@@ -14,17 +14,17 @@ The preview is deployed separately from Git. This README describes the release o
 1. Choose **Try demo** on Home. The sample uses original text about remembering what you read.
 2. Choose **Listen to reading** or **Teach simply**. Tap a paragraph in Text and highlight a passage to ask about it, translate it or save it to an existing notebook.
 3. Open **Teach it back** and choose **Start practice**. Close the text. Explain active recall in your own words, then check the editable transcript.
-4. Choose **Check explanation**. Expand a missed idea to compare it with the exact sentence. Listen to the follow-up and try again.
+4. Choose **Check explanation**. Expand a missed idea to compare it with the exact sentence. Listen to the follow-up and add one missing detail. Choose **Finish session** to compare rounds.
 5. With revision enabled, clear misses appear in Notes and become due in two days. Uncertain results are marked **Needs a check**. Revisiting the same missed idea does not create another scheduled note.
 
 ## Study tools
 
 | Page | What students can do |
 |---|---|
-| Home | Resume one of three recent readings at a saved paragraph or PDF page. Start with a book, paper, PDF or open topic. |
+| Home | Resume one of three recent readings at a saved paragraph or PDF page. Use the daily plan and follow links between related ideas. |
 | Read | Scan JPEG or PNG, open a PDF up to 10 pages and 5 MB or import an arXiv paper. View the original when available, chat, summarise, take a quiz and practise recall. |
 | Learn anything | Ask by text or voice, read or listen to a direct explanation and check short supporting facts against their sources. |
-| Library and Notes | Find a reading, accept a quote-backed AI note, edit sticky notes or append titled notebook sections. |
+| Library and Notes | Search readings, saved chats and notes. Compare up to three readings. Organise notes into subject folders and print or save a PDF. |
 | Revise | Review on a 2, 3, 7, 14 and 30 day schedule. Partial recall repeats an interval. A miss resets it to two days. |
 | Profile | Edit name and profession, choose a theme, inspect activity and weak ideas, sign in or delete workspace data. |
 
@@ -39,7 +39,27 @@ The preview is deployed separately from Git. This README describes the release o
 | Saaras v4 | Transcribe spoken questions, explanations and quiz answers in all 23 languages into editable text |
 | Mayura / Sarvam Translate | Translate alongside the original using Mayura for 11 languages and Sarvam Translate for the wider set of 23 |
 
+## A practice session
+
+1. Select a phrase or short sentence in Text and choose **+ Flashcard**. Yaad hides a long word locally. Open **Notes → Sticky notes** to reveal the answer or edit the prompt.
+2. Practise for up to three rounds and 2,500 characters total. Starting the microphone stops playback. Review each transcript before sending. Only your explanations count towards coverage. The recap lasts until you leave or restart. Home keeps the latest coverage per reading.
+3. Return to Home for up to three suggestions. Due reviews come first, then missed and uncertain ideas from your twelve latest checks. The map shows up to six saved connections. A profession in Profile helps tailor examples.
+4. Compare two or three readings in Library. The model receives the opening 4,500 characters of each. Search is literal and returns up to 40 recent matches. In Notes, expand **Subject folder** to file a note or use the browser’s **Save as PDF** print destination.
+
 ## How it works
+
+```mermaid
+flowchart LR
+    Browser --> Routes[Next.js routes]
+    Routes --> Session[Check account or signed guest]
+    Session --> DB[(Owner-scoped PostgreSQL)]
+    Session --> Files[Optional private S3]
+    Session --> Budget[Reserve usage]
+    Budget --> Speech[Saaras and Bulbul]
+    Budget --> Tutor[105B and Prism]
+    Budget --> Text[Document AI and translation]
+    Budget --> Search[Tavily for web questions]
+```
 
 The Next.js server verifies an Amplify session or a signed guest cookie before reading private data. PostgreSQL stores text and study state with a workspace owner. Browser roles cannot directly access the new tables. The app checks ownership again for private S3 objects and temporary scan handles. See [account isolation testing](ACCOUNTS.md).
 
@@ -77,7 +97,7 @@ The Next.js server verifies an Amplify session or a signed guest cookie before r
    ```bash
    aws amplifygen3 local migration apply
    ```
-   Apply all ten migrations in order. They install the study tables, atomic note saves, private file metadata, teach-back and usage reservations, profiles, positions, the search budget, supporting facts and multilingual replies. For a disposable test database, run `psql -X -v ON_ERROR_STOP=1 -f tests/sql/notes.sql` with the test database selected. The SQL test rolls back its fixtures.
+   Apply all twelve migrations in order. They install the study tables, atomic note saves, private file metadata, teach-back and usage reservations, profiles, positions, the search budget, supporting facts, multilingual replies, study plans and workspace search. For a disposable test database, run `psql -X -v ON_ERROR_STOP=1 -f tests/sql/notes.sql` with the test database selected. The SQL test rolls back its fixtures.
 
 5. **Start the dev server** if Amplify has not already started it. Use the backend URL provided by the running local stack.
    ```bash

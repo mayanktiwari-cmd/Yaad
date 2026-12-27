@@ -4,7 +4,7 @@
   --surface: #ffffff;
   --text: #1b1c32;
   --muted: #5c5e75;
-  --accent: #c25a1e;
+  --accent: #ac4914;
   --on-accent: #ffffff;
   --border: color-mix(in srgb, var(--text) 12%, transparent);
   --error: #b3261e;
@@ -581,4 +581,22 @@ body {
     grid-template-columns: repeat(4, 1fr);
   }
 
+}
+
+#teach { scroll-margin-top: 6rem; }
+.note-tools summary, .library-item .schedule {
+  cursor: pointer;
+  min-height: 44px;
+  padding-block: .65rem;
+  color: var(--muted);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.note-tools .text-input { flex: 1 1 14rem; min-width: 0; }
+.library-item:has(input:checked) { border-color: var(--accent); }
+.library-item .material-title, .teach .subcard, .material-link { overflow-wrap: anywhere; }
+@media (max-width: 36rem) {
+  .note-tools button { flex: 1 1 auto; }
+  .note-tools .text-input { flex-basis: 100%; }
+  .teach .send-btn { width: 100%; }
 }

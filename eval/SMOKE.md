@@ -31,6 +31,12 @@ Eight live Sarvam calls used invented material. 105B returned Hindi text. Mayura
 
 Chrome tests used a simulated microphone, local voice and provider responses. They covered an editable transcript, original and translated answers, a saved Marathi document, a saved Urdu reply after reload and an explicit translation for playback when no device voice matched. Checked 320, 390 and 1280 px viewport widths.
 
+## Submission candidate
+
+- Existing Amplify preview before these migrations. Six concurrent fresh guest reads returned empty uncached results. The slowest took 5.78 seconds. A disposable page passed OCR, chat, speech synthesis and transcription, and a teach-back check with one covered and one missed idea. A second guest received 404 for reading and changing the page. Cleanup left zero readings.
+- Local production build with PostgreSQL and simulated model responses. Chrome checked comparison, subject filtering, opening an unlinked notebook from search, two teach-back rounds and the Home recap. Notes, tutor and Home fit 320, 390 and 1280 pixel widths. A second run with dark colour preference completed all three rounds. Another guest could neither move the note nor compare the private reading (both 404), and search returned zero matches. The walkthrough also exercised keyboard access to note tools, print view and flashcard save and reveal. Fixture scores test presentation only.
+- Both disposable SQL tests passed. Run `psql -X -v ON_ERROR_STOP=1 -f tests/sql/workspace.sql` on a migrated test database to verify isolation and literal search alongside the notes test.
+
 ## Outstanding checks
 
-Deploy the release, then repeat the full flow with a real account and a physical microphone. Verify Google redirects, email delivery, private S3 access, mobile Safari, installed voices, answer accuracy and search relevance with fresh results, and the ten applied migrations. Run the human-labelled evaluation before reporting quality scores. See [the data format](data/README.md).
+Deploy the release, then repeat the full flow with a real account and a physical microphone. Verify Google redirects, email delivery, private S3 access, mobile Safari, installed voices, answer accuracy and search relevance with fresh results, and all twelve applied migrations. Run the human-labelled evaluation before reporting quality scores. See [the data format](data/README.md).

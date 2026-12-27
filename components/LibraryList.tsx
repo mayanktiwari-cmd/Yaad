@@ -41,7 +41,7 @@ export function LibraryList() {
           setError(null);
         })
         .catch((err: unknown) => {
-          if (err instanceof Error && err.name === "AbortError") return;
+          if (controller.signal.aborted) return;
           setError(err instanceof Error ? err.message : "Could not load library.");
         })
         .finally(() => { if (!controller.signal.aborted) setLoading(false); });
@@ -69,6 +69,7 @@ export function LibraryList() {
         />
       </div>
 
+      {!loading && !error && matches.length > 0 && <small role="status">Showing {matches.length} recent matches · up to 40</small>}
       {loading && (
         <div className="card">
           <p className="status">Loading your library...</p>
@@ -110,8 +111,8 @@ export function LibraryList() {
       {!loading &&
         !error &&
         materials.map((item) => (
-          <article className="card stack" key={item.id}>
-          <label className="schedule"><input type="checkbox" checked={selected.includes(item.id)}
+          <article className="card stack library-item" key={item.id}>
+          <label className="schedule"><input type="checkbox" aria-label={"Compare " + item.title} checked={selected.includes(item.id)}
             disabled={selected.length >= 3 && !selected.includes(item.id)}
             onChange={event => setSelected(event.target.checked
               ? [...selected, item.id] : selected.filter(id => id !== item.id))} />

@@ -117,6 +117,7 @@ export function SelectionMenu({ materialId, language, onAsk }: {
           onAsk(clip.text);
         }}>Ask</button>}
       </div>
+      {!target && !flashcard(clip.text) && <small>Select a phrase of 4–160 characters with at least two words for a flashcard.</small>}
       {clip.source && !long && clip.text.length > 3000 && <p>Choose up to 3,000 characters to ask a question.</p>}
       {long && <p role="alert">Select up to 20,000 characters.</p>}
       {status && <p role="alert">{status}</p>}

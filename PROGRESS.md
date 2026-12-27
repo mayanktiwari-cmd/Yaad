@@ -197,3 +197,7 @@ Start practice, speak or type, check, then answer a follow-up. Only learner resp
 ## Organise notes and compare saved readings — 28 Dec
 
 Highlight a short sentence for a flashcard in Sticky notes. Save a subject, filter by folder or use Print / Save PDF. Search Library for chats, notes or readings. Select two or three readings for a comparison of their opening excerpts. 86 tests, lint, typecheck, build and two disposable database scripts passed. Chrome checked comparison, folder lookup, search and tutoring with simulated providers.
+
+## Polish mobile study controls and document release verification — 28 Dec
+
+Check the Home map, keyboard navigation for folder and print actions and the last tutoring round, which skips an unused model call. 86 tests, lint, typecheck and production build passed. Local Chrome exercised both colour preferences, flashcards, print view, three-round recap and guest isolation. Evaluation ran with no labelled datasets. Deploy the Google preview config and verify all 12 migrations before the live walkthrough.

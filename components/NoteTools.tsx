@@ -22,7 +22,8 @@ export function NoteTools({ note, onMove }: { note: NoteItem; onMove: () => void
     page.print();
   }
 
-  return <div className="stack">
+  return <details className="note-tools">
+    <summary>{note.folder || "Subject folder"} · Print / Save PDF</summary>
     <form className="row-between" onSubmit={async event => {
       event.preventDefault();
       const folder = new FormData(event.currentTarget).get("folder");
@@ -46,5 +47,5 @@ export function NoteTools({ note, onMove }: { note: NoteItem; onMove: () => void
       <button className="secondary-btn" type="button" onClick={print}>Print / Save PDF</button>
     </form>
     {status && <span role="status">{status}</span>}
-  </div>;
+  </details>;
 }

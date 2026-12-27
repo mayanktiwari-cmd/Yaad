@@ -10,7 +10,7 @@ import { checkAndRecordUsage, UsageCapError } from "@/lib/usage-db";
 
 const input = z.discriminatedUnion("step", [
   z.object({ step: z.literal("start") }),
-  z.object({ step: z.literal("check"), answer: z.string().trim().min(3).max(2500), schedule: z.boolean() }),
+  z.object({ step: z.literal("check"), answer: z.string().trim().min(3).max(2500), schedule: z.boolean(), final: z.boolean().optional() }),
 ]);
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -41,7 +41,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     await saveCheck(owner,id,items);
     const missed = rubric.filter((_, i) => items[i].result === "missed").map((item) => item.id);
     const focus = items.find((i) => i.result === "missed") ?? items.find((i) => i.result === "uncertain") ?? items[0];
-    const question = await followUp(focus.idea, focus.result === "covered", answer).catch((err: unknown) => {
+    const question = parsed.data.final ? null : await followUp(focus.idea, focus.result === "covered", answer).catch((err: unknown) => {
       reportFailure("teach follow-up", err, "Follow-up unavailable.");
       return null;
     });
