@@ -1,6 +1,7 @@
 "use client";
 
 import { CopyToNotebook } from "./NotebookPicker";
+import { Translate } from "./Translate";
 import { Listen } from "./SpeechPlayer";
 
 import { ManualNoteForm } from "./ManualNoteForm";
@@ -177,6 +178,7 @@ export function NotesManager() {
           )}
           {n.sourceQuote && <blockquote className="quote">“{n.sourceQuote}”</blockquote>}
           <Listen label="Listen to note" text={[n.title, n.header, n.body, n.footer].filter(Boolean).join("\n")} />
+          <Translate text={[n.title, n.header, n.body, n.footer].filter(Boolean).join("\n")} />
           <CopyToNotebook note={n} onSaved={(saved) => {
             if (tab === "notebook") setNotes((prev) => [saved, ...prev.filter((item) => item.id !== saved.id)]);
           }} />

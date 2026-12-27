@@ -1,3 +1,4 @@
+import { speechLanguage, type Language } from "../languages";
 import { z } from "zod";
 import { callSarvamJson, getSarvamApiKey, SARVAM_BASE_URL, SarvamError } from "./client";
 import { MAX_SPEECH_CHARS } from "../speech";
@@ -5,7 +6,7 @@ import { MAX_SPEECH_CHARS } from "../speech";
 const voice = "bulbul:v4-flash";
 const recognizer = "saaras:v4";
 
-export async function readAloud(text: string) {
+export async function readAloud(text: string, language?: Language) {
   const key = getSarvamApiKey();
   const result = await callSarvamJson({
     model: voice,
@@ -17,7 +18,7 @@ export async function readAloud(text: string) {
       headers: { "api-subscription-key": key, "content-type": "application/json" },
       body: JSON.stringify({
         model: voice, text: z.string().min(1).max(MAX_SPEECH_CHARS).parse(text),
-        language_code: /[\u0900-\u097f]/u.test(text) ? "hi-IN" : "en-IN",
+        language_code: language ?? speechLanguage(text),
         output_audio_codec: "wav", speech_sample_rate: 16000,
       }),
     }),

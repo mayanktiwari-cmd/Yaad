@@ -1,5 +1,6 @@
 "use client";
 
+import { Translate } from "./Translate";
 import { Listen } from "./SpeechPlayer";
 import { VoiceInput } from "./VoiceInput";
 
@@ -87,6 +88,7 @@ export function ReadingChat({ material, passage, clear }: {
             </> : <>
               <ChatAnswer text={m.content} />
               <Listen label="Listen to answer" text={m.content.replace(/^(?:#+|>) +|\*\*|```/gm, "")} />
+              <Translate text={m.content} />
               {m.citedSource && <p className="hint">Earlier reading · {m.citedSource}</p>}
             </>}
           </div>

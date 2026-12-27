@@ -4,8 +4,10 @@ import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { noteRequest } from "@/lib/note-request";
 import { speechParts } from "@/lib/speech";
 
-type Track = { label: string; parts: string[]; index: number };
-type Controls = { listen: (text: string, label: string) => void; stop: () => void };
+import type { Language } from "@/lib/languages";
+
+type Track = { language?: Language; label: string; parts: string[]; index: number };
+type Controls = { listen: (text: string, label: string, language?: Language) => void; stop: () => void };
 const Playback = createContext<Controls | null>(null);
 
 export function usePlayback() {
@@ -14,11 +16,11 @@ export function usePlayback() {
   return controls;
 }
 
-export function Listen({ text, label, onStart }: { text: string; label: string; onStart?: () => void }) {
+export function Listen({ text, label, language, onStart }: { language?: Language; text: string; label: string; onStart?: () => void }) {
   const { listen } = usePlayback();
   return (
     <button type="button" className="voice-button" disabled={!text.trim()} onClick={() => {
-      listen(text, label);
+      listen(text, label, language);
       onStart?.();
     }}>
       <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" stroke="currentColor"
@@ -84,7 +86,7 @@ export function SpeechPlayer({ children }: { children: React.ReactNode }) {
       const result = await noteRequest<{ audio: string }>("/api/speech", "Couldn’t load speech. Try again.", {
         method: "POST", signal: controller.signal,
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ text: next.parts[next.index] }),
+        body: JSON.stringify({ text: next.parts[next.index], language: next.language }),
       });
       if (controller.signal.aborted) return;
       if (!result.audio) throw new Error("No audio returned. Try again.");
@@ -98,8 +100,8 @@ export function SpeechPlayer({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <Playback.Provider value={{ stop, listen: (text, label) => {
-      void load({ label, parts: speechParts(text), index: 0 });
+    <Playback.Provider value={{ stop, listen: (text, label, language) => {
+      void load({ label, language, parts: speechParts(text), index: 0 });
     } }}>
       {children}
       <audio ref={audio} onEnded={() => {

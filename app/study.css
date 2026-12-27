@@ -204,3 +204,8 @@ body:has(.speech-bar) .main { padding-bottom: 15rem; }
 .teach summary strong { color: var(--ink); margin-right: .45rem; }
 .teach summary .covered { color: var(--text); }
 .schedule input { width: 1.1rem; height: 1.1rem; accent-color: var(--ink); vertical-align: middle; }
+
+.translation { min-width: 0; width: 100%; }
+.translation summary { width: fit-content; cursor: pointer; color: var(--muted); padding: .65rem 0; font-weight: 600; }
+.translation p { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
+.translation[open] { border-block: 1px solid var(--border); margin-block: .6rem; padding-bottom: .5rem; }

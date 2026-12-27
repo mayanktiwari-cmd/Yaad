@@ -1,5 +1,6 @@
 "use client";
 
+import { Translate } from "./Translate";
 import { Listen } from "./SpeechPlayer";
 
 import Link from "next/link";
@@ -153,6 +154,7 @@ export function ReviseBoard() {
                 </div>
                 <p className="material-snippet">{item.body}</p>
                 <Listen label="Listen to note" text={item.body} />
+                <Translate text={item.body} />
                 {item.sourceQuote && (
                   <blockquote className="quote">“{item.sourceQuote}”</blockquote>
                 )}

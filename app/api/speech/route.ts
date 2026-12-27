@@ -1,3 +1,4 @@
+import { languages } from "@/lib/languages";
 import { z } from "zod";
 import { MAX_SPEECH_CHARS, MAX_VOICE_BYTES, recordingType } from "@/lib/speech";
 import { readAloud, transcribe } from "@/lib/sarvam/speech";
@@ -8,7 +9,7 @@ import { getVisitorOrError, jsonWithVisitor } from "@/lib/visitor-http";
 import { reportFailure } from "@/lib/server-failure";
 
 export const runtime = "nodejs";
-const passage = z.object({ text: z.string().trim().min(1).max(MAX_SPEECH_CHARS) });
+const passage = z.object({ language: z.enum(languages).optional(), text: z.string().trim().min(1).max(MAX_SPEECH_CHARS) });
 
 export async function POST(request: Request) {
   const auth = getVisitorOrError(request);
@@ -24,7 +25,7 @@ export async function POST(request: Request) {
       const input = passage.safeParse(await request.json().catch(() => null));
       if (!input.success) return fail("Choose a passage to read.");
       await checkAndRecordUsage(session.visitorId, "listen");
-      const audio = await readAloud(input.data.text);
+      const audio = await readAloud(input.data.text, input.data.language);
       return jsonWithVisitor({ audio }, 200, session);
     }
 

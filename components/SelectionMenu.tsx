@@ -2,6 +2,7 @@
 
 import { NotebookPicker } from "./NotebookPicker";
 import { addToNotebook, type NotebookTarget } from "@/lib/notebooks";
+import { Translate } from "./Translate";
 import { Listen } from "./SpeechPlayer";
 
 import { useEffect, useRef, useState } from "react";
@@ -85,7 +86,7 @@ export function SelectionMenu({ materialId, onAsk }: {
   const long = clip.text.length > 20_000;
   return (
     <div className="clip-menu" ref={menu} role="group" aria-label="Save selected text"
-      style={{ left: clip.x, top: Math.max(6, Math.min(clip.y, innerHeight - 410)) }}>
+      style={{ left: clip.x, top: Math.max(6, Math.min(clip.y, innerHeight * .15 - 8)) }}>
       <div className="row-between">
         <label htmlFor="clip-title">Headline</label>
         <button className="study-btn" onClick={() => setClip(null)} aria-label="Close selection">×</button>
@@ -93,6 +94,7 @@ export function SelectionMenu({ materialId, onAsk }: {
       <input id="clip-title" className="text-input" value={title} maxLength={160}
         onChange={(e) => setTitle(e.target.value)} />
       <NotebookPicker value={target} onChange={setTarget} disabled={busy} defaultLabel="New note or notebook page" />
+      <Translate text={clip.text} />
       <div className="clip-buttons" onMouseDown={(e) => e.preventDefault()}>
         <Listen label="Listen" text={clip.text} onStart={() => {
           setClip(null);

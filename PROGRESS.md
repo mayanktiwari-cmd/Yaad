@@ -97,3 +97,9 @@ All 43 tests, lint, typecheck and production build passed. To check on preview, 
 Open a reading, start practice, explain it by voice or text and check the editable answer. Expand feedback for exact quotes and tap Listen on the follow-up. Opt out of scheduling before checking if desired. Exercises sample up to five ideas from the first 12,000 characters. Only clear misses enter revision. The new migration caches source ideas and serializes daily quota reservations. Delete my data includes these ideas.
 
 50 tests, lint, typecheck and build passed. In isolated mobile Chrome against local PostgreSQL and real Sarvam APIs a partial water-cycle explanation covered one of three ideas, queued two and generated a follow-up. Another visitor received 404. The initial prompt missed two ideas, so selection now uses numbered evidence. This smoke test is not an accuracy benchmark. The preview needs redeployment.
+
+## Translation — 27 Dec
+
+Select text or open a note, revision or response, choose Translate and a target language. The original stays visible and remains the only source for verification. Playback honors the translation language. Long translations run one segment at a time with cancellation, daily caps and a remembered target. Mayura intermittently returned 500, so after one retry ASCII English input can use Sarvam Translate with explicit English source. No new package.
+
+52 tests, lint, typecheck and build passed. Real Mayura eventually returned text in all six target languages. Verified Hindi selection in mobile-sized Chrome. Quality across languages and the fallback model still need wider evaluation.
