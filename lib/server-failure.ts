@@ -16,7 +16,7 @@ export function reportFailure(operation: string, error: unknown, fallback: strin
   } else if (error instanceof SarvamError) {
     cause = error.message.startsWith("SARVAM_API_KEY")
       ? "missing SARVAM_API_KEY"
-      : `Sarvam HTTP ${error.status}`;
+      : error.reason ?? `Sarvam HTTP ${error.status}`;
   } else if (error instanceof ZodError) {
     cause = "invalid_database_response";
   } else if (error instanceof Error) {

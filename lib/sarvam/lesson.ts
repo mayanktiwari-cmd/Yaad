@@ -6,7 +6,7 @@ import { candidateFacts, matchingFact, selectedFacts, type Lookup, type WebConte
 import { reportFailure } from "../server-failure";
 import { isMockAiEnabled, logSarvamCall, SarvamError } from "./client";
 import { mockSideChat } from "./mocks/chat";
-import { CHAT_MODEL, runSarvam105bJson } from "./structured";
+import { CHAT_MODEL, complete105b, runSarvam105bJson } from "./structured";
 
 type Question = {
   question: string;
@@ -23,6 +23,22 @@ const resultSchema = z.object({
   cited_source: z.string().nullable().catch(null),
   supported: z.boolean().catch(false),
 });
+
+// Only a conversational answer may be plain Markdown. Grading, evidence
+// selection and other structured tasks keep strict JSON validation.
+function parseAnswer(text: string, question: string) {
+  const content = text.replace(/^```json\s*([\s\S]*?)\s*```$/i, "$1").trim();
+  let value: unknown = { answer: content };
+  if (/^(?:\{|\[\s*\{|```json)/i.test(content)) {
+    try { value = JSON.parse(content); }
+    catch { throw new SarvamError("Incomplete answer object.", 502, false, "invalid_json"); }
+  }
+  const parsed = resultSchema.safeParse(value);
+  if (!parsed.success || parsed.data.answer.toLowerCase() === question.toLowerCase()) {
+    throw new SarvamError("Sarvam 105B output missed required fields.", 502, false, "invalid_answer");
+  }
+  return parsed.data;
+}
 
 function responseFormat(name: string, properties: Record<string, object>) {
   return {
@@ -85,11 +101,19 @@ export async function askTutor(params: Question) {
     ...(reading ? { supported: { type: "boolean" }, cited_source: { type: ["string", "null"] } } : {}),
     answer: { type: "string" },
   });
-  const schema = resultSchema.refine(({ answer }) => answer.toLowerCase() !== question.toLowerCase());
-  const complete = (system: string) => runSarvam105bJson(system, data, schema, 1800, format, 18_000, null);
-  const result = await complete(prompt).catch((err: unknown) => {
-    if (!(err instanceof SarvamError) || (!err.retryable && err.status !== 502)) throw err;
-    return complete(prompt + "\nGive a concise, direct answer in the answer field.");
+  const complete = async (system: string, responseFormat?: object) => parseAnswer(
+    await complete105b(system, data, { maxTokens: 1800, responseFormat, timeoutMs: 18_000, reasoningEffort: null }),
+    question,
+  );
+  const result = await complete(prompt, format).catch((err: unknown) => {
+    if (!(err instanceof SarvamError) || err.status === 429 || (!err.retryable && err.status !== 502)) throw err;
+    reportFailure("tutor retry", err, "Retrying the answer.");
+    return complete([
+      "Answer the student question after </context>. Return only the complete answer as Markdown, no JSON.",
+      ANSWER_STYLE,
+      "Use the reading and selection first when relevant. Distinguish outside knowledge from the document. Never invent missing details or quotations.",
+      "Keep the explanation under 150 words and finish every sentence. Include one short example if teaching.",
+    ].join("\n"));
   });
   const web = params.web && await supportingFacts(question, result.answer, await params.web);
   const labels = [

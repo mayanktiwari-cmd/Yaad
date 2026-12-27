@@ -1,5 +1,5 @@
 export const PROMPT_VERSIONS = {
-  sideChat: "reading-chat-v5",
+  sideChat: "reading-chat-v6",
   aiNoteDraft: "ai-note-draft-v1",
   quizGen: "quiz-gen-v1",
   paperSummary: "paper-summary-v1",

@@ -9,7 +9,8 @@ export class SarvamError extends Error {
   readonly status: number;
   readonly retryable: boolean;
 
-  constructor(message: string, status: number, retryable: boolean) {
+  constructor(message: string, status: number, retryable: boolean,
+    readonly reason?: "truncated" | "empty" | "invalid_json" | "invalid_answer" | "filtered") {
     super(message);
     this.name = "SarvamError";
     this.status = status;

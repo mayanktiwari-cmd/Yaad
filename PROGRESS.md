@@ -167,3 +167,9 @@ The last live 105B response named the triple-alpha process but misstated a stell
 All 71 tests, lint, typecheck and production build passed in an isolated copy. Nine migrations applied to disposable PostgreSQL and the SQL notes test passed. Chrome with simulated providers checked mobile and desktop layout, links, reload, guest separation, opt-out, reading shortcuts, missing results, a search failure and the related form. No AWS commands run.
 
 After deploying with the Google preview config, ask the same question in Learn Anything and Read. Check the exact term, short quote and link, then reload Read. Turn off Include web facts and ask a private question with sample data. Live preview verification remains pending.
+
+## Chat recovery — 28 Dec
+
+Reproduced the screenshot message using truncated JSON and a complete plain Hindi answer. The former parser also accepted syntactically valid output marked as cut short. There are no request logs for the exact preview failure. The answer path now checks finish reasons, accepts plain Markdown and retries one incomplete answer with a shorter request. It never retries filtered content. Structured study tasks still require valid JSON. An in-flight guard keeps a double click from creating two chat turns. Server logs record failure categories without document text.
+
+All 75 tests, lint, typecheck and production build passed. In local Chrome against disposable PostgreSQL, all four quick prompts recovered from simulated first-response cutoffs, with one saved turn per action. One real 105B call with invented reading material returned a Hindi explanation. To test after deployment, click each quick action once and reload the chat. No AWS commands run.

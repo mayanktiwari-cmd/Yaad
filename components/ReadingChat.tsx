@@ -25,6 +25,7 @@ export function ReadingChat({ material, passage, clear }: {
   const [question, setQuestion] = useState("");
   const [web, setWeb] = useState(true);
   const [pending, setPending] = useState("");
+  const asking = useRef(false);
   const [stuck, setStuck] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -47,7 +48,8 @@ export function ReadingChat({ material, passage, clear }: {
 
   async function ask(text: string, useWeb = web) {
     const prompt = text.trim();
-    if (!prompt || pending || loading || speaking || prompt.length > 600) return;
+    if (!prompt || asking.current || loading || speaking || prompt.length > 600) return;
+    asking.current = true;
     setPending(prompt);
     setError("");
     setStuck(false);
@@ -69,6 +71,7 @@ export function ReadingChat({ material, passage, clear }: {
     } catch (err) {
       setError(err instanceof Error ? err.message : fallback);
     } finally {
+      asking.current = false;
       setPending("");
     }
   }
