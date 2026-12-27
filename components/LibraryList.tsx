@@ -30,6 +30,7 @@ export function LibraryList() {
             error?: string;
           };
           if (!res.ok) throw new Error(data.error ?? "Could not load your library.");
+          if (controller.signal.aborted) return;
           setMaterials(data.materials ?? []);
           setError(null);
         })
@@ -37,7 +38,7 @@ export function LibraryList() {
           if (err instanceof Error && err.name === "AbortError") return;
           setError(err instanceof Error ? err.message : "Could not load library.");
         })
-        .finally(() => setLoading(false));
+        .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     }, 180);
 
     return () => {

@@ -181,3 +181,7 @@ The two-language restriction was in the upload UI, API, stored material validati
 Bulbul handles 11 direct playback codes. For the other 12, the player uses a matching local device voice if available. Otherwise the student can explicitly translate for Bulbul playback. No remote browser voice is selected. No new dependencies or AWS commands.
 
 82 tests, lint, typecheck and production build passed. The tenth migration ran on a disposable database with existing material. All 23 supported codes were accepted and an unknown code was rejected. See eval/SMOKE.md for live Malayalam, Odia and Urdu samples and the browser checks. Other languages still need real-speaker review. After deployment, choose a document language, select Answer in, try Speak and edit the transcript, then play the reply and reopen the reading.
+
+## Check preview guest isolation and guard stale library responses — 28 Dec
+
+Added a read-only smoke test. Run node scripts/smoke.mjs with the preview URL. Home, Login, Read and Learn responded. Six concurrent independent guest reads were empty and uncached. The slowest took 5.78 seconds. This is a small sample, not a capacity benchmark. All 82 tests, lint, typecheck and build passed. Real Google consent and migration status require separate verification.
