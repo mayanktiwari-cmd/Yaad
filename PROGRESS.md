@@ -133,3 +133,9 @@ Open /learn or expand the related web question under the reader. Only the questi
 The walkthrough caught a chat reply containing only ellipses. A subsequent test caught an echo of the question. Updated the prompt, validated both cases and bounded the retry to one. Rechecked Teach simply using the real 105B model and sample text. It produced a four-part explanation. Applied metadata-only errors to older routes. Scan handles now expire after two minutes and require the uploading workspace. The uploader could fetch a test job while another visitor received 404.
 
 All 60 tests, lint, typecheck and build passed. The earlier preview accepted sticky, notebook and verified AI notes through Still don't get it, and listed all three after reload. The disposable visitor was cleared. Local concurrency checks admitted 60 of 70 simultaneous reservations. For 100 local notes reads in ten batches of ten, median was 12 ms, p95 was 53 ms and maximum was 75 ms. These are local smoke results only.
+
+## Teach it back stability — 27 Dec
+
+A repeat demo reached the selection model’s token limit on four sentences. Short readings with up to five substantial sentences now use those source sentences directly. Longer readings select titles and line numbers, with the actual evidence used for grading. This reduces generated output and avoids grading a generated paraphrase. The production build on localhost accepted a generated speech sample through Saaras, Prism identified one of four points, three misses entered revision and 105B asked about the missed benefit of retrieval. No microphone audio was used.
+
+61 tests, lint, typecheck and build passed. To verify, try the sample from Home and explain only active recall. Review which points you can expand and where the next question directs you.

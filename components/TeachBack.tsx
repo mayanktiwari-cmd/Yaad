@@ -61,7 +61,7 @@ export function TeachBack({ id }: { id: string }) {
         <progress value={covered} max={result.items.length} aria-label="Ideas covered" />
         {result.items.map((item) => <details key={item.quote}>
           <summary><strong className={item.result}>{labels[item.result]}</strong> {item.title}</summary>
-          <p>{item.idea}</p>
+          {item.idea !== item.quote && <p>{item.idea}</p>}
           <blockquote className="quote">{item.quote}</blockquote>
         </details>)}
         {result.scheduled > 0 && <span>{result.scheduled} missed {result.scheduled === 1 ? "idea is" : "ideas are"} in revision. First review after two days.</span>}

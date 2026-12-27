@@ -1,3 +1,4 @@
+import { generateConcepts } from "../lib/sarvam/teach";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { verifiedIdeas, coverage } from "../lib/teach";
@@ -9,4 +10,11 @@ test("only unique verbatim evidence survives, including OCR line wraps", () => {
 });
 test("ambiguous judgements never count as missed or mastered", () => {
   assert.deepEqual([0.05, 0.42, 0.6, 0.92].map(coverage), ["missed","uncertain","uncertain","covered"]);
+});
+
+test("short readings check every distinct source sentence without a selection model", async () => {
+  const facts = ["Sunlight warms the lake water.", "Vapour cools and forms droplets.", "Water returns to earth as rain."];
+  const points = await generateConcepts([...facts, facts[0]].join("\n"));
+  assert.deepEqual(points.map((p) => p.quote), facts);
+  assert.ok(points.every((p) => p.idea === p.quote));
 });
