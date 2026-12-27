@@ -12,59 +12,12 @@ export class UsageCapError extends Error {
   }
 }
 
-function todayKey(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
-/**
- * Enforces both per-visitor and global app daily caps on model/OCR actions
- * because cookies alone can be cleared.
- */
-export async function checkAndRecordUsage(
-  visitorId: string,
-  bucket: string,
-): Promise<void> {
-  if (!process.env.AMPLIFY_BACKEND_URL?.trim()) {
-    return;
-  }
-
-  const db = getDbClient();
-  const dayKey = todayKey();
-
-  const [visitorRes, globalRes] = await Promise.all([
-    db
-      .from("usage")
-      .select("id", { count: "exact", head: true })
-      .eq("day_key", dayKey)
-      .eq("visitor_id", visitorId),
-    db
-      .from("usage")
-      .select("id", { count: "exact", head: true })
-      .eq("day_key", dayKey),
-  ]);
-
-  if (visitorRes.error) {
-    throw new DataFailure("Could not verify visitor cap", visitorRes.error.code);
-  }
-  if (globalRes.error) {
-    throw new DataFailure("Could not verify app cap", globalRes.error.code);
-  }
-
-  if ((visitorRes.count ?? 0) >= VISITOR_DAILY_CAP) {
-    throw new UsageCapError(
-      `Daily limit of ${VISITOR_DAILY_CAP} AI actions reached for this browser. Try again tomorrow.`,
-    );
-  }
-  if ((globalRes.count ?? 0) >= APP_DAILY_CAP) {
-    throw new UsageCapError(
-      "App daily study cap reached. Please try again tomorrow.",
-    );
-  }
-
-  const { error } = await db
-    .from("usage")
-    .insert({ visitor_id: visitorId, day_key: dayKey, bucket });
-  if (error) {
-    throw new DataFailure("Could not record usage", error.code);
-  }
+export async function checkAndRecordUsage(visitorId: string, bucket: string) {
+  const { data, error } = await getDbClient().rpc("reserve_study_usage", {
+    p_owner: visitorId, p_action: bucket, p_personal: VISITOR_DAILY_CAP, p_global: APP_DAILY_CAP,
+  });
+  if (error) throw new DataFailure("Could not reserve study action", error.code);
+  if (data === "visitor") throw new UsageCapError(`Daily limit of ${VISITOR_DAILY_CAP} study actions reached. Try again tomorrow.`);
+  if (data === "app") throw new UsageCapError("App daily study limit reached. Try again tomorrow.");
+  if (data !== "ok") throw new DataFailure("Invalid usage reservation");
 }

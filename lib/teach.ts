@@ -1,0 +1,31 @@
+import { z } from "zod";
+
+export const conceptSchema = z.object({
+  title: z.string().trim().min(1).max(160),
+  idea: z.string().trim().min(4).max(600),
+  quote: z.string().trim().min(8).max(800),
+});
+export const rubricSchema = conceptSchema.extend({ id: z.string().uuid() }).array().min(1).max(5);
+export type Concept = z.infer<typeof rubricSchema>[number];
+export type Assessment = {
+  items: (Omit<Concept, "id"> & { result: "covered" | "missed" | "uncertain" })[];
+  followUp: string | null;
+  scheduled: number;
+};
+
+export function verifiedIdeas(text: string, ideas: z.infer<typeof conceptSchema>[]) {
+  const source = text.replace(/\s+/g, " ");
+  const seen = new Set<string>();
+  return ideas.filter(({ quote }) => {
+    const key = quote.replace(/\s+/g, " ");
+    if (!source.includes(key) || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).slice(0, 5);
+}
+
+export function coverage(probability: number): Assessment["items"][number]["result"] {
+  if (probability >= 0.74) return "covered";
+  if (probability <= 0.26) return "missed";
+  return "uncertain";
+}

@@ -10,6 +10,7 @@ import { PaperSummaryCard } from "./PaperSummaryCard";
 import { QuizPanel } from "./QuizPanel";
 import { DocumentViewer } from "./DocumentViewer";
 import { ReadingChat } from "./ReadingChat";
+import { TeachBack } from "./TeachBack";
 import { SelectionMenu } from "./SelectionMenu";
 import { noteRequest } from "@/lib/note-request";
 
@@ -62,6 +63,7 @@ export function SavedMaterialView({ id }: { id: string }) {
     <div className="study-reader">
       <DocumentViewer material={material} expanded={expanded} setExpanded={setExpanded} />
       <ReadingChat material={material} passage={selectedPassage} clear={() => setSelectedPassage("")} />
+      <TeachBack id={material.id} />
       <SelectionMenu materialId={material.id} onAsk={(text) => {
         setExpanded(false);
         setSelectedPassage(text);

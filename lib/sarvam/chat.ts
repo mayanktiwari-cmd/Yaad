@@ -8,14 +8,8 @@ import {
   QUIZ_GEN_SYSTEM,
   SIDE_CHAT_SYSTEM,
 } from "../prompts/versions";
-import {
-  callSarvamJson,
-  getSarvamApiKey,
-  isMockAiEnabled,
-  logSarvamCall,
-  SARVAM_BASE_URL,
-  SarvamError,
-} from "./client";
+import { isMockAiEnabled, logSarvamCall } from "./client";
+import { CHAT_MODEL, runSarvam105bJson } from "./structured";
 import {
   mockNoteDraft,
   mockPaperSummary,
@@ -23,15 +17,9 @@ import {
   mockSideChat,
 } from "./mocks/chat";
 
-export const CHAT_MODEL = "sarvam-105b";
+export { CHAT_MODEL };
 const MAX_CHAT_PASSAGE_CHARS = 3000;
 const MAX_MATERIAL_CHARS = 12_000;
-
-const chatApiSchema = z.object({
-  choices: z
-    .array(z.object({ message: z.object({ content: z.string().min(1) }) }))
-    .min(1),
-});
 
 export const sideChatResultSchema = z.object({
   answer: z.string().trim().min(1).max(16000),
@@ -71,53 +59,6 @@ export const paperSummarySchema = z.object({
 export type PaperSummaryResult = z.infer<typeof paperSummarySchema>;
 
 const connectReasonSchema = z.object({ reason: z.string().min(1).max(280) });
-
-async function runSarvam105bJson<T>(
-  systemPrompt: string,
-  userData: string,
-  schema: z.ZodType<T>,
-  maxTokens: number,
-  responseFormat: object = { type: "json_object" },
-): Promise<T> {
-  const apiKey = getSarvamApiKey();
-  const payload = await callSarvamJson({
-    model: CHAT_MODEL,
-    url: `${SARVAM_BASE_URL}/v2/chat/completions`,
-    schema: chatApiSchema,
-    timeoutMs: 22_000,
-    maxRetries: 1,
-    makeInit: () => ({
-      method: "POST",
-      headers: {
-        "api-subscription-key": apiKey,
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({
-        model: CHAT_MODEL,
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userData },
-        ],
-        response_format: responseFormat,
-        temperature: 0.2,
-        max_tokens: maxTokens,
-      }),
-    }),
-  });
-
-  const rawText = payload.choices[0].message.content;
-  let parsedJson: unknown;
-  try {
-    parsedJson = JSON.parse(rawText);
-  } catch {
-    throw new SarvamError("Sarvam 105B returned invalid JSON.", 502, false);
-  }
-  const checked = schema.safeParse(parsedJson);
-  if (!checked.success) {
-    throw new SarvamError("Sarvam 105B output missed required fields.", 502, false);
-  }
-  return checked.data;
-}
 
 export async function askSideChat(params: {
   passage: string;

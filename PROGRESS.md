@@ -91,3 +91,9 @@ All 43 tests, lint, typecheck and production build passed. To check on preview, 
 - Confirmed in isolated Chrome and PostgreSQL with 101 notebooks. Earlier text, title, header, footer, source link and section order survived. Copying a sticky kept the original. A different visitor saw no titles and could not append. Two writes based on one version yielded one success and one conflict. To test, use Save to in a new note or selection, pick a previous notebook, add a section, then reload.
 - All 48 tests, lint, typecheck and production build passed. Repeated upload, PDF, formatted chat, notes, deletion, pagination and visitor isolation tests using local simulated services. A separate playback test with in-memory audio verified three chunks in source order, no autoplay, speed and pause controls, and typing after denied mic access.
 - Latest three commits need preview deployment. No AWS commands run. No new database migration beyond the existing four.
+
+## Teach it back — 27 Dec
+
+Open a reading, start practice, explain it by voice or text and check the editable answer. Expand feedback for exact quotes and tap Listen on the follow-up. Opt out of scheduling before checking if desired. Exercises sample up to five ideas from the first 12,000 characters. Only clear misses enter revision. The new migration caches source ideas and serializes daily quota reservations. Delete my data includes these ideas.
+
+50 tests, lint, typecheck and build passed. In isolated mobile Chrome against local PostgreSQL and real Sarvam APIs a partial water-cycle explanation covered one of three ideas, queued two and generated a follow-up. Another visitor received 404. The initial prompt missed two ideas, so selection now uses numbered evidence. This smoke test is not an accuracy benchmark. The preview needs redeployment.
