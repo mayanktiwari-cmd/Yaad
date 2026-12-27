@@ -1,3 +1,4 @@
+import { studyFailure } from "@/lib/sarvam/failure";
 import {
   generateConnectionsForMaterial,
   listConnectionsForMaterial,
@@ -60,7 +61,7 @@ export async function POST(
       return jsonWithVisitor({ error: err.message }, 429, auth.session);
     }
     if (err instanceof SarvamError) {
-      return jsonWithVisitor({ error: err.message }, err.status, auth.session);
+      return jsonWithVisitor(studyFailure("links", err), err.status === 429 ? 429 : 502, auth.session);
     }
     return jsonWithVisitor(
       { error: errorMessage(err, "Could not find past connections.") },

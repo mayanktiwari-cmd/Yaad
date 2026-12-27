@@ -1,3 +1,5 @@
+import { studyFailure } from "@/lib/sarvam/failure";
+import { issueJob } from "@/lib/reading-job";
 import { MAX_UPLOAD_BYTES, validateUploadedDocument } from "@/lib/image-server";
 import { SarvamError } from "@/lib/sarvam/client";
 import { isSupportedLanguage, startParseJob } from "@/lib/sarvam/doc-ai";
@@ -63,7 +65,7 @@ export async function POST(request: Request) {
       languageRaw,
     );
     return jsonWithVisitor(
-      { ...job, sourceType: check.mimeType === "application/pdf" ? "pdf" : "image" },
+      { ...job, jobId: issueJob(auth.session.visitorId, job.jobId), sourceType: check.mimeType === "application/pdf" ? "pdf" : "image" },
       202,
       auth.session,
     );
@@ -72,8 +74,7 @@ export async function POST(request: Request) {
       return jsonWithVisitor({ error: err.message }, 429, auth.session);
     }
     if (err instanceof SarvamError) {
-      const httpStatus = err.status >= 400 && err.status < 600 ? err.status : 502;
-      return jsonWithVisitor({ error: err.message }, httpStatus, auth.session);
+      return jsonWithVisitor(studyFailure("read", err), err.status === 429 ? 429 : 502, auth.session);
     }
     return jsonWithVisitor(
       { error: errorMessage(err, "Unexpected server error while reading file.") },

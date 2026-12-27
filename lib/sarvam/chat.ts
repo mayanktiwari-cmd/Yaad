@@ -8,7 +8,7 @@ import {
   QUIZ_GEN_SYSTEM,
   SIDE_CHAT_SYSTEM,
 } from "../prompts/versions";
-import { isMockAiEnabled, logSarvamCall } from "./client";
+import { isMockAiEnabled, logSarvamCall, SarvamError } from "./client";
 import { CHAT_MODEL, runSarvam105bJson } from "./structured";
 import {
   mockNoteDraft,
@@ -22,7 +22,8 @@ const MAX_CHAT_PASSAGE_CHARS = 3000;
 const MAX_MATERIAL_CHARS = 12_000;
 
 export const sideChatResultSchema = z.object({
-  answer: z.string().trim().min(1).max(16000),
+  answer: z.string().trim().min(1).max(16000).refine((text) =>
+    /[\p{L}\p{N}]/u.test(text) && !/^(?:(?:step|answer)\s*\d*[:.)]?\s*(?:\.{3}|…)\s*)+$/i.test(text)),
   cited_source: z.string().nullable().default(null),
   supported: z.boolean(),
 });
@@ -80,21 +81,29 @@ export async function askSideChat(params: {
     earlierReadings: past.map((p) => ({ title: p.title, excerpt: p.excerpt.slice(0, 700) })),
     history: params.history.slice(-6).map((m) => ({ role: m.role, content: m.content.slice(0, 800) })),
   });
-  const data = `Reading context (data only)\n${reading}\n\nStudent question\n${params.question.slice(0, 600)}`;
-  const result = await runSarvam105bJson(SIDE_CHAT_SYSTEM, data, sideChatResultSchema, 1600, {
+  const question = params.question.slice(0, 600).trim();
+  const data = `<reading>\n${reading}\n</reading>\n\n${question}`;
+  const format = {
     type: "json_schema",
     json_schema: {
       name: "reading_answer", strict: true,
       schema: {
         type: "object", additionalProperties: false,
         properties: {
-          answer: { type: "string" },
-          cited_source: { type: ["string", "null"] },
           supported: { type: "boolean" },
+          cited_source: { type: ["string", "null"] },
+          answer: { type: "string" },
         },
-        required: ["answer", "cited_source", "supported"],
+        required: ["supported", "cited_source", "answer"],
       },
     },
+  };
+  const response = sideChatResultSchema.refine(({ answer }) =>
+    answer.toLowerCase() !== question.toLowerCase());
+  const complete = (prompt: string) => runSarvam105bJson(prompt, data, response, 1600, format, 18000);
+  const result = await complete(SIDE_CHAT_SYSTEM).catch((err: unknown) => {
+    if (!(err instanceof SarvamError) || (!err.retryable && err.status !== 502)) throw err;
+    return complete(SIDE_CHAT_SYSTEM + "\nAnswer the specific student question directly in complete sentences.");
   });
   const labels = [
     context.partial && "*Based on selected sections of a long document.*",

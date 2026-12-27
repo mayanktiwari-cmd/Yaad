@@ -127,3 +127,9 @@ Apply the positions migration. Open a long reading, scroll, leave via the brand,
 Open /learn or expand the related web question under the reader. Only the question goes to Tavily. Sarvam can use the opening 2,000 characters of the current reading for context. Excerpts are untrusted, citations link only to retrieved HTTPS sources, and invalid output leaves the actual results available. Verify claims against the excerpts. The new aggregate budget records no user data. It stops at 1,000 Basic reservations per deployment and UTC calendar month.
 
 57 tests, lint, typecheck and build passed. The approved real Tavily request returned five results but 105B gave three placeholders. Added a rejection test and revised the schema. Real 105B then produced two substantive explanations with valid source numbers against fixed example excerpts. No second live search was run. Tested the last allowed reservation and first denial in a rolled-back SQL transaction.
+
+## Release checks — 27 Dec
+
+The walkthrough caught a chat reply containing only ellipses. A subsequent test caught an echo of the question. Updated the prompt, validated both cases and bounded the retry to one. Rechecked Teach simply using the real 105B model and sample text. It produced a four-part explanation. Applied metadata-only errors to older routes. Scan handles now expire after two minutes and require the uploading workspace. The uploader could fetch a test job while another visitor received 404.
+
+All 60 tests, lint, typecheck and build passed. The earlier preview accepted sticky, notebook and verified AI notes through Still don't get it, and listed all three after reload. The disposable visitor was cleared. Local concurrency checks admitted 60 of 70 simultaneous reservations. For 100 local notes reads in ten batches of ten, median was 12 ms, p95 was 53 ms and maximum was 75 ms. These are local smoke results only.

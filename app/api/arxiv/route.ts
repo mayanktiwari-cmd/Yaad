@@ -1,3 +1,4 @@
+import { studyFailure } from "@/lib/sarvam/failure";
 import { z } from "zod";
 import { buildArxivApiUrl, parseArxivAtomXml, parseArxivId } from "@/lib/arxiv";
 import { insertMaterialForVisitor } from "@/lib/materials-db";
@@ -90,7 +91,7 @@ export async function POST(request: Request) {
       return jsonWithVisitor({ error: err.message }, 429, auth.session);
     }
     if (err instanceof SarvamError) {
-      return jsonWithVisitor({ error: err.message }, err.status, auth.session);
+      return jsonWithVisitor(studyFailure("arxiv", err), err.status === 429 ? 429 : 502, auth.session);
     }
     return jsonWithVisitor(
       { error: errorMessage(err, "Could not import arXiv paper.") },

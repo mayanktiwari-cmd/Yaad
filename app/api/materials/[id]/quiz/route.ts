@@ -1,3 +1,4 @@
+import { studyFailure } from "@/lib/sarvam/failure";
 import { isUuid } from "@/lib/materials";
 import { getMaterialForVisitor } from "@/lib/materials-db";
 import { listQuestionsForMaterial, saveGroundedQuestions } from "@/lib/quiz-db";
@@ -92,7 +93,7 @@ export async function POST(
       return jsonWithVisitor({ error: err.message }, 429, auth.session);
     }
     if (err instanceof SarvamError) {
-      return jsonWithVisitor({ error: err.message }, err.status, auth.session);
+      return jsonWithVisitor(studyFailure("quiz", err), err.status === 429 ? 429 : 502, auth.session);
     }
     return jsonWithVisitor(
       { error: errorMessage(err, "Could not generate quiz.") },

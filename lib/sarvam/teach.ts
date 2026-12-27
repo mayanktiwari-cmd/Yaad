@@ -56,7 +56,7 @@ export async function checkExplanation(concepts: Concept[], answer: string) {
 }
 
 export async function followUp(idea: string, covered: boolean, answer: string) {
-  const result = await runSarvam105bJson(FOLLOW_UP_PROMPT, JSON.stringify({ idea, covered, answer }),
+  const result = await runSarvam105bJson(FOLLOW_UP_PROMPT, JSON.stringify({ target: idea, covered, languageSample: answer.slice(0, 50) }),
     z.object({ question: z.string().trim().min(5).max(480) }), 250,
     format("next_question", { question: { type: "string" } }), 12_000);
   return result.question;

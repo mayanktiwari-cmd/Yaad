@@ -1,30 +1,20 @@
-import { NextResponse } from "next/server";
+import { verifyJob } from "@/lib/reading-job";
 import { SarvamError } from "@/lib/sarvam/client";
-import { getParseJobOutcome, isValidJobId } from "@/lib/sarvam/doc-ai";
+import { getParseJobOutcome } from "@/lib/sarvam/doc-ai";
+import { studyFailure } from "@/lib/sarvam/failure";
+import { reportFailure } from "@/lib/server-failure";
+import { getVisitorOrError, jsonWithVisitor } from "@/lib/visitor-http";
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
-
-export async function GET(
-  _request: Request,
-  context: { params: Promise<{ jobId: string }> },
-) {
-  const { jobId } = await context.params;
-  if (!isValidJobId(jobId)) {
-    return NextResponse.json({ error: "Invalid job id." }, { status: 400 });
-  }
-
+export async function GET(request: Request, context: { params: Promise<{ jobId: string }> }) {
+  const auth = await getVisitorOrError(request);
+  if (!auth.ok) return auth.response;
+  const { session } = auth;
   try {
-    const outcome = await getParseJobOutcome(jobId);
-    return NextResponse.json(outcome, { status: 200 });
+    const id = verifyJob(session.visitorId, (await context.params).jobId);
+    if (!id) return jsonWithVisitor({ error: "Reading job unavailable or expired." }, 404, session);
+    return jsonWithVisitor(await getParseJobOutcome(id), 200, session);
   } catch (err) {
-    if (err instanceof SarvamError) {
-      const httpStatus = err.status >= 400 && err.status < 600 ? err.status : 502;
-      return NextResponse.json({ error: err.message }, { status: httpStatus });
-    }
-    return NextResponse.json(
-      { error: "Unexpected server error while checking page reading." },
-      { status: 500 },
-    );
+    if (err instanceof SarvamError) return jsonWithVisitor(studyFailure("read status", err), 502, session);
+    return jsonWithVisitor({ error: reportFailure("read status", err, "Couldn’t check reading progress.") }, 500, session);
   }
 }

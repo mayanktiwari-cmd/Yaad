@@ -47,7 +47,7 @@ test("chat separates extra context, drops invented reading titles and preserves 
   const format = JSON.parse(sent).response_format;
   assert.equal(format.type, "json_schema");
   assert.equal(format.json_schema.strict, true);
-  assert.deepEqual(format.json_schema.schema.required, ["answer", "cited_source", "supported"]);
+  assert.deepEqual(format.json_schema.schema.required, ["supported", "cited_source", "answer"]);
   assert.match(result.answer, /selected sections/);
   assert.match(result.answer, /No web search/);
   assert.ok(result.answer.endsWith(answer));
@@ -64,4 +64,32 @@ test("a temporary original belongs to just one reading and clears on deletion", 
   assert.equal(temporaryOriginal(randomUUID()), undefined);
   clearTemporaryOriginal();
   assert.equal(temporaryOriginal(id), undefined);
+});
+
+test("a placeholder chat answer is rejected and retried once", async (t) => {
+  const before = process.env;
+  process.env = { ...before, MOCK_AI: "false", SARVAM_API_KEY: "offline-placeholder" };
+  t.after(() => { process.env = before; });
+  let attempts = 0;
+  t.mock.method(globalThis, "fetch", async () => {
+    const answer = attempts++ ? "Water evaporates as the lake warms." : "...";
+    const content = JSON.stringify({ answer, supported: true, cited_source: null });
+    return Response.json({ choices: [{ message: { content } }] });
+  });
+  const result = await askSideChat({ question: "Teach simply", passage: "", history: [],
+    pastSnippets: [], materialExcerpt: "Water evaporates as the lake warms." });
+  assert.equal(attempts, 2);
+  assert.match(result.answer, /evaporates/);
+});
+
+test("a repeated prompt echo is never returned as a chat answer", async (t) => {
+  const before = process.env;
+  process.env = { ...before, MOCK_AI: "false", SARVAM_API_KEY: "offline-placeholder" };
+  t.after(() => { process.env = before; });
+  const question = "Teach me this in simple language.";
+  const content = JSON.stringify({ answer: question, supported: true, cited_source: null });
+  const calls = t.mock.method(globalThis, "fetch", async () => Response.json({ choices: [{ message: { content } }] }));
+  await assert.rejects(askSideChat({ question, passage: "", history: [], pastSnippets: [],
+    materialExcerpt: "Water evaporates as the lake warms." }), /required fields/);
+  assert.equal(calls.mock.callCount(), 2);
 });

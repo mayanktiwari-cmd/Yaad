@@ -1,3 +1,4 @@
+import { studyFailure } from "@/lib/sarvam/failure";
 import { z } from "zod";
 import { isUuid } from "@/lib/materials";
 import { getQuestionForVisitor, insertAttempt } from "@/lib/quiz-db";
@@ -109,7 +110,7 @@ export async function POST(
       return jsonWithVisitor({ error: err.message }, 429, auth.session);
     }
     if (err instanceof SarvamError) {
-      return jsonWithVisitor({ error: err.message }, err.status, auth.session);
+      return jsonWithVisitor(studyFailure("grade", err), err.status === 429 ? 429 : 502, auth.session);
     }
     return jsonWithVisitor(
       { error: errorMessage(err, "Could not grade answer.") },
