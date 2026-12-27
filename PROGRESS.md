@@ -233,3 +233,11 @@ The owner asked for Sarvam's look and its Day and Night colours, which replaces 
 - Home explains the three steps and names the Sarvam product behind each.
 
 93 tests, lint, typecheck and build passed. Chrome checked all pages at 1280 and 375 px in both themes with no sideways scroll or browser errors, and no colour flash with a saved theme. To test: open Profile, choose Night, visit Home, then choose System and switch the device theme. No new dependencies.
+
+## Dictate for notes — 28 Dec
+
+Sticky notes and notebook pages have a Dictate button. Sarvam Dictate removes fillers and false starts, writes notebook points as bullets, suggests a title when the field is empty and uses the linked page to spell names and terms. The text stays editable and nothing saves until Save note. Recordings share the 27-second limit, the daily cap and the no-storage rule. If Dictate cannot tidy a clip, the form says the words are unedited.
+
+Teach it back, quizzes and chat keep Saaras. Tidying an explanation would hide the mistakes Prism needs to find.
+
+94 tests, lint, typecheck and build passed. Chrome used a fake microphone with generated English speech against the real API. The note appeared 2.9 seconds after recording stopped, saved and survived a reload. A generated Hinglish clip was checked through the API. A physical microphone still needs testing. To test: Notes → Notebook → Dictate, speak, stop, edit, save. No new dependencies or migrations.

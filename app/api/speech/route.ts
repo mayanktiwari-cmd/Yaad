@@ -1,6 +1,9 @@
 import { hasBulbul, isLanguage, languages, speechLanguage } from "@/lib/languages";
 import { z } from "zod";
 import { MAX_SPEECH_CHARS, MAX_VOICE_BYTES, recordingType } from "@/lib/speech";
+import { isUuid } from "@/lib/materials";
+import { getMaterialForVisitor } from "@/lib/materials-db";
+import { dictateNote, noteKind } from "@/lib/sarvam/dictate";
 import { readAloud, transcribe } from "@/lib/sarvam/speech";
 import { studyFailure } from "@/lib/sarvam/failure";
 import { SarvamError } from "@/lib/sarvam/client";
@@ -40,7 +43,22 @@ export async function POST(request: Request) {
     if (!(file instanceof File) || file.size > MAX_VOICE_BYTES) return fail("Record up to 27 seconds.");
     const ext = recordingType(new Uint8Array(await file.arrayBuffer()), file.type);
     if (!ext) return fail("Unsupported audio. Try recording again in a different browser.");
-    await checkAndRecordUsage(session.visitorId, "transcribe");
+    const note = form?.get("note") ?? undefined;
+    if (note === undefined) {
+      await checkAndRecordUsage(session.visitorId, "transcribe");
+    } else {
+      const kind = noteKind.safeParse(note);
+      const material = form?.get("material") ?? "";
+      if (!kind.success || typeof material !== "string" || (material && !isUuid(material))) {
+        return fail("Choose a note to dictate into.");
+      }
+      const page = material ? await getMaterialForVisitor(session.visitorId, material) : null;
+      if (material && !page) return fail("Reading unavailable.", 404);
+      await checkAndRecordUsage(session.visitorId, "dictate");
+      const dictated = await dictateNote(file, ext, { kind: kind.data, language, page: page?.extractedText });
+      if (!dictated.transcript) return fail("No speech detected. Try speaking closer to the microphone.", 422);
+      return jsonWithVisitor(dictated, 200, session);
+    }
     const result = await transcribe(file, ext, language);
     if (!result.transcript) return fail("No speech detected. Try speaking closer to the microphone.", 422);
     return jsonWithVisitor(result, 200, session);

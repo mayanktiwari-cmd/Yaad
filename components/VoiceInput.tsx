@@ -7,8 +7,13 @@ import { usePlayback } from "./SpeechPlayer";
 import type { Language } from "@/lib/languages";
 import { LanguageSelect } from "./LanguageSelect";
 
-export function VoiceInput({ onText, disabled, onBusy }: {
-  onText: (text: string, language?: Language) => void; disabled?: boolean; onBusy?: (busy: boolean) => void;
+type Heard = { transcript: string; language?: Language; title?: string; tidied?: boolean };
+
+// With note set, Sarvam Dictate writes a tidy note. Otherwise Saaras returns the exact words.
+export function VoiceInput({ onText, disabled, onBusy, note }: {
+  onText: (text: string, language?: Language, title?: string) => void;
+  disabled?: boolean; onBusy?: (busy: boolean) => void;
+  note?: { kind: "sticky" | "notebook"; materialId?: string };
 }) {
   const { stop } = usePlayback();
   const [language, setLanguage] = useState<Language | "">("");
@@ -83,10 +88,15 @@ export function VoiceInput({ onText, disabled, onBusy }: {
           const body = new FormData();
           body.set("file", file, "voice");
           if (language) body.set("language", language);
-          const result = await noteRequest<{ transcript: string; language?: Language }>(
+          if (note) body.set("note", note.kind);
+          if (note?.materialId) body.set("material", note.materialId);
+          const result = await noteRequest<Heard>(
             "/api/speech", "Couldn’t transcribe audio. Please try again.", { method: "POST", body, signal },
           );
-          if (!signal.aborted && result.transcript) onText(result.transcript, result.language);
+          if (!signal.aborted && result.transcript) {
+            onText(result.transcript, result.language, result.title);
+            if (result.tidied === false) setError("Dictate couldn’t tidy this clip. These are your exact words.");
+          }
         } catch (err) {
           if (!signal.aborted) setError(err instanceof Error ? err.message : "Transcription failed.");
         } finally {
@@ -124,12 +134,12 @@ export function VoiceInput({ onText, disabled, onBusy }: {
             <rect x="9" y="2" width="6" height="13" rx="3" />
             <path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8" />
           </svg>
-          Speak
+          {note ? "Dictate" : "Speak"}
         </button>
       ) : <>
         {phase === "recording" ? (
           <button className="voice-button" type="button" onClick={end}>Stop recording · {seconds}s</button>
-        ) : <span role="status">{phase === "permission" ? "Waiting for mic…" : "Transcribing…"}</span>}
+        ) : <span role="status">{phase === "permission" ? "Waiting for mic…" : note ? "Writing your note…" : "Transcribing…"}</span>}
         <button type="button" className="voice-button" onClick={cancel}>Cancel</button>
       </>}
       {error && <span className="error" role="alert">{error}</span>}

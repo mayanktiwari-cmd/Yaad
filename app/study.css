@@ -156,6 +156,7 @@
 @media (max-width: 355px) {
   .doc-controls:has(.doc-switch) { display: flex; }
 }
+.text-input + .voice-row { margin-top: .6rem; }
 .voice-row, .voice-button, .speech-bar {
   display: flex;
   align-items: center;

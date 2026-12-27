@@ -1,6 +1,7 @@
 "use client";
 
 import { NotebookPicker } from "./NotebookPicker";
+import { VoiceInput } from "./VoiceInput";
 import { addToNotebook, type NotebookTarget } from "@/lib/notebooks";
 import { noteRequest } from "@/lib/note-request";
 import { useId, useState } from "react";
@@ -30,10 +31,11 @@ export function ManualNoteForm({ active = true, tab, loading, materials, onSaved
   const [footer, setFooter] = useState(edit?.footer ?? "");
   const [materialId, setMaterialId] = useState("");
   const [saving, setSaving] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    if (loading || saving || !title.trim() || !body.trim()) return;
+    if (loading || saving || speaking || !title.trim() || !body.trim()) return;
     setSaving(true);
     setError(null);
     setStatus("");
@@ -147,6 +149,12 @@ export function ManualNoteForm({ active = true, tab, loading, materials, onSaved
           value={body}
           onChange={(e) => setBody(e.target.value)}
         />
+        <VoiceInput disabled={saving} onBusy={setSpeaking} note={{ kind: tab, materialId }}
+          onText={(text, _language, heading) => {
+            setBody((old) => [old.trimEnd(), text].filter(Boolean).join("\n").slice(0, 20000));
+            if (heading) setTitle((old) => old || heading);
+          }} />
+        <p className="hint">Dictate removes “um” and false starts. Check the text before saving. Audio isn’t stored.</p>
       </div>
       {tab === "notebook" && (
         <div>
@@ -168,7 +176,7 @@ export function ManualNoteForm({ active = true, tab, loading, materials, onSaved
         type="submit"
         className="action-btn"
         style={{ marginTop: 0 }}
-        disabled={loading || saving || !title.trim() || !body.trim()}
+        disabled={loading || saving || speaking || !title.trim() || !body.trim()}
       >
         {saving ? "Saving..." : edit ? "Save changes" : target ? "Add to notebook" : "Save note"}
       </button>
