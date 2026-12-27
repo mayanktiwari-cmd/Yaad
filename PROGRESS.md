@@ -139,3 +139,9 @@ All 60 tests, lint, typecheck and build passed. The earlier preview accepted sti
 A repeat demo reached the selection model’s token limit on four sentences. Short readings with up to five substantial sentences now use those source sentences directly. Longer readings select titles and line numbers, with the actual evidence used for grading. This reduces generated output and avoids grading a generated paraphrase. The production build on localhost accepted a generated speech sample through Saaras, Prism identified one of four points, three misses entered revision and 105B asked about the missed benefit of retrieval. No microphone audio was used.
 
 61 tests, lint, typecheck and build passed. To verify, try the sample from Home and explain only active recall. Review which points you can expand and where the next question directs you.
+
+## Release package — 27 Dec
+
+Repeated demo visits reopen the same sample per workspace. Source-only revision cards display the sentence once. Generated headlines avoid cutting words when space permits. All 62 tests, lint, typecheck and production build passed in a clean project copy. Rechecked account isolation, repeat demo access, stale writes and browser navigation. The repository page returned 200 without authentication.
+
+The README, account guide and eval/SMOKE.md describe setup, how to try it and the limits of the evidence. The evaluation command completed. The author-labelled datasets and formal live latency dataset are missing. No labels were generated. A 52-second silent walkthrough of the local build with a generated speaker sample and the existing 15-second Document AI recording are available outside Git. The updated preview, real provider sign-in, physical microphone and submission remain separate. No AWS commands run.

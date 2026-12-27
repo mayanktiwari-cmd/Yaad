@@ -30,3 +30,10 @@ test("checks UUID format safely", () => {
   assert.equal(isUuid("550e8400-e29b-41d4-a716-446655440000"), true);
   assert.equal(isUuid("not-a-uuid"), false);
 });
+
+test("long readable headlines end on a full word", () => {
+  const text = "A simple guide to learning about memory and recalling information at school";
+  const shortened = deriveMaterialTitle(text);
+  assert.ok(shortened.length <= 60);
+  assert.ok(text.startsWith(shortened.slice(0, -3) + " "));
+});

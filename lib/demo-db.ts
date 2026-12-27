@@ -6,6 +6,12 @@ export async function seedDemoForVisitor(
   visitorId: string,
 ): Promise<{ materialId: string }> {
   const db = getDbClient();
+  const existing = await db.from("materials").select("id")
+    .eq("visitor_id", visitorId).eq("is_demo", true).eq("title", DEMO_MATERIAL.title)
+    .order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (existing.error) throw new Error("Could not look up the sample reading.");
+  if (existing.data) return { materialId: existing.data.id };
+
   const past = await insertMaterialForVisitor(visitorId, {
     ...DEMO_PAST_MATERIAL,
     isDemo: true,

@@ -39,3 +39,8 @@ assert.equal((await b("positions", "POST", point)).status, 200);
 assert.equal((await b("positions", "POST", { ...point, paragraph: 0, at: "2020-01-01T00:00:00.000Z" })).status, 200);
 assert.equal((await b("positions")).body.readings[0].paragraph, 2);
 assert.equal((await a("positions")).body.readings.some((item) => item.material_id === materialId), false);
+
+const sample = await a("demo", "POST");
+assert.equal(sample.status, 201);
+assert.equal((await a("demo", "POST")).body.materialId, sample.body.materialId);
+assert.notEqual((await b("demo", "POST")).body.materialId, sample.body.materialId);

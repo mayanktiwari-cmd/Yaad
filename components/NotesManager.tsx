@@ -176,7 +176,7 @@ export function NotesManager() {
           ) : (
             <p className="material-snippet">{n.body}</p>
           )}
-          {n.sourceQuote && <blockquote className="quote">“{n.sourceQuote}”</blockquote>}
+          {n.sourceQuote && n.sourceQuote !== n.body && <blockquote className="quote">“{n.sourceQuote}”</blockquote>}
           <Listen label="Listen to note" text={[n.title, n.header, n.body, n.footer].filter(Boolean).join("\n")} />
           <Translate text={[n.title, n.header, n.body, n.footer].filter(Boolean).join("\n")} />
           <CopyToNotebook note={n} onSaved={(saved) => {

@@ -1,65 +1,54 @@
 # Yaad
 
-> **Read a page or a paper, and actually remember it.**  
-> Built for the Sarvam Year-End Hackathon (Read More Books track) — English & Hindi.
+**Read it. Teach it. Remember it.**
+Sarvam Year-End Hackathon 2026 · Read More Books
 
-## Problem
+A student can understand a textbook page with help and still struggle to explain it after closing the book. Yaad lets them explain the idea aloud, compare their explanation with the original and return to the parts they missed.
 
-Students photograph book pages or open arXiv papers, understand half of it in the moment, and forget most of it within a week. Highlighting feels productive, yet passive rereading rarely sticks.
+[Open preview](https://preview-4vg2--yaad.amplify.app) · [Verification report](eval/SMOKE.md) · [Account setup](ACCOUNTS.md)
 
-Yaad turns any scanned page, short PDF, or arXiv paper into an active study loop:
-1. **Read** (`/`): Scan a JPEG/PNG page or PDF (up to 10 pages, 5 MB) or import an arXiv paper by ID.
-2. **Ask Yaad** about the reading or a selected passage. Formatted replies can include related background, labelled when the model flags it as outside the reading. No web search is performed. Long readings use selected sections. Highlight text in the document or a reply to create a sticky note or notebook page with an editable headline.
-3. **Turn confusion into AI notes**: Click **Still don't get it** (or let Sarvam Prism detect follow-up confusion), review/edit the drafted note + source quote, and accept it into your revision queue.
-4. **Revise on schedule** (`/revise`): Accepted AI notes start due in **2 days**, then step through **3, 7, 14, and 30 days** (`partly` repeats the interval, `wrong` resets to 2 days). Quiz answers are graded 0–3 by Sarvam Prism with a **"Not sure"** self-grade fallback.
-5. **Connect ideas** (**Connects to**): Sarvam Prism compares each new idea against your last 100 past ideas (plus `"none"`) and surfaces up to 2 related past quotes with a one-line explanation and `useful` / `not related` feedback.
-6. **Track & manage data** (`/library`, `/notes`, `/profile`): Search across saved text and notes, manage AI notes / sticky notes / Markdown-style notebook, inspect CSS/SVG activity & idea-health graphs, or wipe everything with **Delete my data**.
+The preview is deployed separately from Git. This README describes the release on main.
 
-## Live Link & Demo Video
+## Try it in a minute
 
-- **Live link:** [Yaad preview](https://preview-4vg2--yaad.amplify.app) (deployed separately from Git)
-- **Demo video:** _To be added before final Dec 30 submission_
+1. Choose **Try demo** on Home. The sample uses original text about remembering what you read.
+2. Choose **Listen to reading** or **Teach simply**. Tap a paragraph in Text and highlight a passage to ask about it, translate it or save it to an existing notebook.
+3. Open **Teach it back** and choose **Start practice**. Close the text. Explain active recall in your own words, then check the editable transcript.
+4. Choose **Check explanation**. Expand a missed idea to compare it with the exact sentence. Listen to the follow-up and try again.
+5. With revision enabled, clear misses appear in Notes and become due in two days. Uncertain results are marked **Needs a check**. Revisiting the same missed idea does not create another scheduled note.
 
-## Architecture
+## Study tools
 
-```text
-Phone / Desktop Browser (Next.js 16 + React 19, Day/Night CSS variables)
-  -> Next.js Server Routes on AWS Amplify Gen 3 (ap-south-1, only place with secrets)
-       -> Sarvam Document AI   (POST /doc-ai/v1/job/parse)       read JPEG, PNG, PDF
-       -> Sarvam 105B          (POST /v2/chat/completions)        reading chat, notes, quiz, summaries, link reasons
-       -> Sarvam Prism         (POST /v2/systemone)               0-3 grading, stuck noul check, idea choice links
-       -> Amplify PostgreSQL   (PostgREST Data API + SigV4)       materials, ideas, messages, notes, reviews,
-                                                                  questions, attempts, links, usage
-```
-
-### Security & Guardrails
-- **No login required:** A signed, `httpOnly`, `SameSite=Lax` random `yaad_vid` cookie identifies each visitor (`HMAC-SHA256` with `VISITOR_SECRET`). Every database query filters by `visitor_id`.
-- **Private files.** Yaad validates file signatures and size. With S3 connected, the server stores the original PDF or image under a visitor-specific key and checks ownership on every read. Photos over 5 MB use a reduced JPEG. Delete my data also removes stored files. Without S3 the last upload has a temporary in-tab preview and only its text persists. Previous text-only readings and arXiv imports have no original file.
-- **Untrusted data separation:** Book text, papers, notes, and student answers are passed as delimited `DATA` blocks, never instructions.
-- **Quote verification:** Generated quiz questions include a verbatim `source_quote` verified in code against normalized material text; ungrounded questions are dropped.
-- **Safe rendering:** Model and user text (including Notebook Markdown blocks) is parsed into plain React text nodes—no raw HTML injection.
-- **Usage caps:** Per-visitor and app-wide daily caps protect API credits.
-- **Secrets management:** `SARVAM_API_KEY` and `VISITOR_SECRET` live only in `.env.local`/`.env` locally and AWS Amplify secrets (`aws amplifygen3 var set ... --secret`) in the cloud. `MOCK_AI=true` is blocked when `NODE_ENV === "production"`.
-
-## Sarvam Products Used
-
-| Product | Model / Endpoint | Role in Yaad |
-|---|---|---|
-| **Sarvam Document AI** | `sarvam-vision-v1` (`/doc-ai/v1/job/parse`) | Async OCR & layout parsing for English (`en-IN`) and Hindi (`hi-IN`) book pages and PDFs |
-| **Bulbul** | `bulbul:v4-flash` (`/text-to-speech`) | Read extracted text, selections, answers, notes and quiz prompts |
-| **Saaras** | `saaras:v4` (`/speech-to-text`) | Editable spoken chat questions and quiz answers |
-| **Sarvam 105B** | `sarvam-105b` (`/v2/chat/completions`) | Document-first chat, AI note drafting, 3-question quiz generation, paper summaries, one-line link reasons |
-| **Sarvam Prism** | `sarvam-prism` (`/v2/systemone`) | `score` (0–3 quiz grading + "Not sure" uncertainty), `noul` (stuck check), `choice` (last 100 ideas + `"none"`) |
-
-## Routes
-
-| Route | Purpose |
+| Page | What students can do |
 |---|---|
-| `/` | Read: photo/PDF/arXiv/sample-demo input, original or extracted text, paper summary, Connects to strip, full-width chat beneath the reader, inline quiz |
-| `/library` | Saved materials with search across extracted text and notes |
-| `/notes` | Three tabs: AI notes, Sticky notes, Notebook (plain Markdown-style editor) |
-| `/revise` | Due today list + nav badge, recall quiz, grading results, clearly labelled demo skip-ahead button |
-| `/profile` | Activity & idea-health SVG/CSS graphs (no AI calls), 3 weakest ideas, Delete my data |
+| Home | Resume one of three recent readings at a saved paragraph or PDF page. Start with a book, paper, PDF or open topic. |
+| Read | Scan JPEG or PNG, open a PDF up to 10 pages and 5 MB or import an arXiv paper. View the original when available, chat, summarise, take a quiz and practise recall. |
+| Learn anything | Ask a web question, listen to an explanation and inspect retrieved links and excerpts. Search is also available below reading chat. |
+| Library and Notes | Find a reading, accept a quote-backed AI note, edit sticky notes or append titled notebook sections. |
+| Revise | Review on a 2, 3, 7, 14 and 30 day schedule. Partial recall repeats an interval. A miss resets it to two days. |
+| Profile | Edit name and profession, choose a theme, inspect activity and weak ideas, sign in or delete workspace data. |
+
+## Sarvam integrations
+
+| Product | Use in the app |
+|---|---|
+| Document AI · sarvam-vision-v1 | Extract page text and layout from English and Hindi images and PDFs |
+| Sarvam 105B | Teach and answer questions, draft notes, create quizzes, choose evidence and write follow-up questions |
+| Sarvam Prism | Check each teach-back idea, grade quiz answers, detect confusion and link to past ideas |
+| Bulbul v4 Flash | Speak passages, answers, notes and follow-up questions on tap |
+| Saaras v4 | Turn spoken questions, explanations and quiz answers into editable text |
+| Mayura / Sarvam Translate | Translate alongside the original in English, Hindi, Bengali, Tamil, Telugu and Marathi |
+
+## How it works
+
+The Next.js server verifies an Amplify session or a signed guest cookie before reading private data. PostgreSQL stores text and study state with a workspace owner. Browser roles cannot directly access the new tables. The app checks ownership again for private S3 objects and temporary scan handles. See [account isolation testing](ACCOUNTS.md).
+
+- **Reading position.** The reader saves during scrolling and on navigation, page hide and tab visibility changes. Older updates cannot replace newer ones. The last network request is best effort if the browser or device shuts down abruptly.
+- **Evidence.** Original sentences supply the teach-back rubric. Short readings use up to five substantial sentences directly. Longer readings sample up to five ideas from the first 12,000 characters. Quiz and AI note quotes are checked against the original. Translation never changes grading inputs.
+- **Search.** Ordinary chat can add labelled model knowledge. Explicit web search sends only the typed or confirmed question to Tavily Basic. Sarvam receives excerpts and, inside Read, up to 2,000 characters of reading context. The server accepts only source numbers that map to retrieved HTTPS links. Students can inspect excerpts for accuracy.
+- **Limits.** Database transactions reserve 60 study actions per workspace and 600 per deployment per UTC day. A study action may involve multiple model calls. Search also has a ceiling of 1,000 reservations per deployment per UTC calendar month. Provider use outside this deployment is separate. Failed requests can consume a reservation.
+- **Failure handling.** All Sarvam calls go through the server client with timeouts, bounded retries, validation and metadata-only logging. The UI renders formatted text without raw HTML. Notes use idempotent saves and version checks. Audio stays in memory.
+- **Private originals.** Without S3 the last uploaded original is temporary in the current tab. Its extracted text persists. With S3, the server checks the owner before returning the file. Older text-only readings and arXiv imports do not have original files.
 
 ## Local Setup
 
@@ -71,7 +60,9 @@ Phone / Desktop Browser (Next.js 16 + React 19, Day/Night CSS variables)
    ```bash
    SARVAM_API_KEY=your_sarvam_key
    VISITOR_SECRET=a_random_string_at_least_16_chars
-   AMPLIFY_BACKEND_URL=http://localhost:54321
+   AMPLIFY_BACKEND_URL=local_backend_endpoint
+   AMPLIFY_BACKEND_PUBLISHABLE_KEY=local_publishable_key
+   TAVILY_API_KEY=optional_for_web_search
    # Optional for offline development only (never set in production):
    # MOCK_AI=true
    ```
@@ -84,7 +75,7 @@ Phone / Desktop Browser (Next.js 16 + React 19, Day/Night CSS variables)
    ```bash
    aws amplifygen3 local migration apply
    ```
-   This applies four SQL files in order. The third installs the server-only function for atomic note saves. The fourth adds the optional file type for saved originals. For a disposable test database, run `psql -X -v ON_ERROR_STOP=1 -f tests/sql/notes.sql` with the test database selected. The SQL test rolls back its fixtures.
+   Apply all eight migrations in order. They install the study tables, atomic note saves, private file metadata, teach-back and usage reservations, profiles, positions and the search budget. For a disposable test database, run `psql -X -v ON_ERROR_STOP=1 -f tests/sql/notes.sql` with the test database selected. The SQL test rolls back its fixtures.
 
 5. **Start the dev server** if Amplify has not already started it. Use the backend URL provided by the running local stack.
    ```bash
@@ -108,10 +99,16 @@ Connect the existing bucket once, replacing `YOUR_BUCKET` with its name.
 aws amplifygen3 integration connect s3 --name yaad-originals --id YOUR_BUCKET --env preview --region ap-south-1
 ```
 
-Confirm both application secrets are configured in preview. Deploy from the project root to apply the fourth migration and publish the reader.
+Keep SARVAM_API_KEY and VISITOR_SECRET in the environment's server secrets. Preserve the current visitor secret to keep existing guest cookies valid. Configure TAVILY_API_KEY in the same environment for web lessons. The following command stores an already exported Tavily key via standard input.
 
 ```sh
-aws amplifygen3 deploy --env preview --region ap-south-1
+printf %s "$TAVILY_API_KEY" | aws amplifygen3 var set TAVILY_API_KEY --secret --env preview --region ap-south-1
+```
+
+Follow [account setup](ACCOUNTS.md) for email and Google. Deploy from the project root to apply pending migrations and publish the release. Adjust the local PostgreSQL client path on other machines.
+
+```sh
+AWS_AMPLIFY_PSQL_BIN=/Library/PostgreSQL/19/bin/psql aws amplifygen3 deploy --env preview --region ap-south-1
 ```
 
 Upload a two-page PDF. Switch pages, zoom, toggle Text, select a passage, save it to Notebook, then reload the reading and confirm the original opens. Ask for a simple explanation and a related example. Select text from an answer and save a sticky note. Edit both titles and bodies in Notes and reload. Use a separate test visitor to verify file access is isolated. Test deletion only with disposable data.
@@ -136,6 +133,8 @@ Notes load 20 at a time per tab. If a save times out, retry from the same editor
 
 ## Evaluation
 
+Run `npm run eval` to refresh the evaluation report. See [release checks](eval/SMOKE.md) for observed behavior, failures and the remaining live checks.
+
 Evaluation scripts live in `eval/` and report metrics to `eval/RESULTS.md` using human-labelled datasets supplied by the author (never auto-generated):
 - **Grading (80 human-scored 0–3 answers; 30 tune / 50 test):** exact & within-1 agreement, quadratic weighted kappa, confusion matrix, "Not sure" rate, probability-band accuracy; compares keyword overlap, Sarvam 105B, and Sarvam Prism.
 - **Connections (20 idea pairs) & Stuck detection (20 messages):** precision and recall.
@@ -144,6 +143,6 @@ Evaluation scripts live in `eval/` and report metrics to `eval/RESULTS.md` using
 
 ## Future Work
 
-- **Teach it back** with per-idea feedback and a spoken follow-up.
+- Physical-device speech testing, phone sign-in and broader language evaluation.
 - **Docs, spreadsheets, and chart extraction:** Beyond JPEG/PNG/PDF/arXiv.
 - **Push/email reminders:** Currently reminders are in-app only (`Due today` list and badge).

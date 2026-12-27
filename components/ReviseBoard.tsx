@@ -155,7 +155,7 @@ export function ReviseBoard() {
                 <p className="material-snippet">{item.body}</p>
                 <Listen label="Listen to note" text={item.body} />
                 <Translate text={item.body} />
-                {item.sourceQuote && (
+                {item.sourceQuote && item.sourceQuote !== item.body && (
                   <blockquote className="quote">“{item.sourceQuote}”</blockquote>
                 )}
                 <div className="btn-row">

@@ -63,7 +63,9 @@ export function deriveMaterialTitle(text: string): string {
       .find((line) => line.length > 0) ?? "Untitled page";
   const cleaned = firstLine.replace(/\s+/g, " ");
   if (cleaned.length <= 60) return cleaned;
-  return `${cleaned.slice(0, 57).trimEnd()}...`;
+  const prefix = cleaned.slice(0, 57).replace(/[\uD800-\uDBFF]$/, "");
+  const boundary = prefix.lastIndexOf(" ");
+  return (boundary > 25 ? prefix.slice(0, boundary) : prefix).trimEnd() + "...";
 }
 
 export function toMaterialSummary(row: MaterialRow): MaterialSummary {
