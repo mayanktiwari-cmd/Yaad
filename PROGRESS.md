@@ -109,3 +109,9 @@ Select text or open a note, revision or response, choose Translate and a target 
 Visit /login for verified email registration, login, logout or Try demo. Google appears only when enabled on the backend. See ACCOUNTS.md. Phone is pending a decision. The existing transitive Amplify auth SDK is now an explicit pinned dependency for server session verification. The test compiler uses Node16 resolution for its package exports.
 
 53 tests, lint, typecheck and build passed. Mobile Chrome opened registration and the guest demo. Using a local auth fixture with the real SDK, local PostgreSQL and the actual app routes, account A could neither read account B’s material or notes nor edit or append to its notebook. B’s original body survived. Live email delivery and OAuth require deployment and provider setup. No AWS commands run.
+
+## Profile and appearance — 27 Dec
+
+Signed-in visitors see a skippable setup once. Name and profession are editable in Profile, with 60 and 80 character limits enforced by the form, API and database. Delete my data now clears the profile. Appearance lives only in Profile. The document head reads the theme before rendering and CSS handles the system default.
+
+54 tests, lint, typecheck and build passed. In isolated Chrome with two test sessions, verified first setup and repeat entry, saved details, Night across pages, isolation and deletion. Apply the profiles migration with the next deployment.

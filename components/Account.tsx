@@ -24,7 +24,7 @@ export function Account({ url, publishableKey }: { url?: string; publishableKey?
         const result = await noteRequest<{ signedIn: boolean }>("/api/session", "Session unavailable.");
         if (active) {
           setSignedIn(result.signedIn);
-          if (result.signedIn && location.search.includes("continue=1")) location.replace("/");
+          if (result.signedIn && location.search.includes("continue=1")) location.replace("/welcome");
         }
       } catch {
         if (active) {
@@ -81,7 +81,7 @@ export function Account({ url, publishableKey }: { url?: string; publishableKey?
       }
       const result = await noteRequest<{ signedIn: boolean }>("/api/session", "Session unavailable.");
       if (!result.signedIn) throw new Error("Session unavailable.");
-      location.replace("/");
+      location.replace("/welcome");
     } catch {
       setMessage(action === "google" ? "Google sign-in is unavailable. Try email or the demo."
         : action === "email" ? "Check your email address, verification and password, then try again."

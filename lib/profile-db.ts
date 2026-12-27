@@ -62,6 +62,7 @@ export async function deleteAllVisitorData(visitorId: string): Promise<void> {
     if (error || data?.length) throw new Error("Cannot verify deletion of originals. Please retry later.");
   }
   const tables = [
+    "study_profiles",
     "teach_rubrics",
     "links",
     "attempts",

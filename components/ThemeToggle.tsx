@@ -55,7 +55,7 @@ export function ThemeToggle() {
       onClick={toggle}
       aria-label={mounted && theme === "night" ? "Switch to Day theme" : "Switch to Night theme"}
     >
-      {!mounted ? "Theme" : theme === "night" ? "Day" : "Night"}
+      {!mounted ? "Theme" : theme === "night" ? "Switch to Day" : "Switch to Night"}
     </button>
   );
 }

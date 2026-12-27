@@ -104,8 +104,9 @@ export function ProfileView() {
         throw new Error(data.error ?? "Could not delete your data.");
       }
       clearTemporaryOriginal();
+      window.dispatchEvent(new Event("yaad-data-cleared"));
       setConfirmDelete(false);
-      setDeletedMsg("All readings, original files, notes, chats, quizzes, links, and reviews for this browser were deleted.");
+      setDeletedMsg("Your profile and study data were deleted. Your sign-in still works.");
       await reloadStats();
       window.dispatchEvent(new Event("yaad-reviews-changed"));
     } catch (err) {
@@ -198,7 +199,7 @@ export function ProfileView() {
         <h2 className="result-title">Delete my data</h2>
         <p className="material-snippet">
           Permanently removes every page, original file, note, chat, quiz, connection, and review
-          saved for this browser cookie.
+          in this workspace, including your profile and reading progress. Your sign-in stays active.
         </p>
         {!confirmDelete ? (
           <button

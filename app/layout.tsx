@@ -18,6 +18,9 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        <script>{`try{const theme=localStorage.getItem("yaad-theme");if(theme==="day"||theme==="night")document.documentElement.dataset.theme=theme}catch{ /* CSS follows the system */ }`}</script>
+      </head>
       <body>
         <AppShell>{children}</AppShell>
       </body>
