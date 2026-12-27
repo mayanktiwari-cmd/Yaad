@@ -138,7 +138,7 @@ export function ProfileView() {
       {stats && (
         <>
           <section className="card stack">
-            <h2 className="result-title">Last 7 days (computed from stored data)</h2>
+            <h2 className="result-title">Last 7 days</h2>
             <div className="graph-grid">
               <BarChart title="Pages & papers added" buckets={stats.pagesByDay} />
               <BarChart title="Notes created" buckets={stats.notesByDay} />

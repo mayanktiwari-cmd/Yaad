@@ -8,7 +8,7 @@
   --tint: color-mix(in srgb, var(--accent) 9%, var(--surface));
   --ink: color-mix(in srgb, var(--accent) 72%, var(--text));
 }
-.study-reader button {
+.study-reader button:not(.send-btn, .action-btn, .primary-btn) {
   font: inherit;
   font-size: .9rem;
   font-weight: 550;
@@ -16,26 +16,17 @@
   min-height: 44px;
   min-width: 44px;
   color: var(--text);
-  border-radius: 10px;
-  padding: .45rem .75rem;
+  border-radius: 999px;
+  padding: .45rem .95rem;
   border: 1px solid var(--border);
   background: var(--surface);
 }
 .study-reader button:disabled { opacity: .5; cursor: default; }
-.study-reader button:enabled:hover { border-color: var(--accent); color: var(--ink); }
-.study-reader :is(.send-btn, .action-btn, .primary-btn) {
-  background: var(--ink);
-  color: var(--on-accent);
-  border-color: transparent;
-}
-.study-reader :is(.send-btn, .action-btn, .primary-btn):enabled:hover {
-  color: var(--on-accent);
-  background: var(--accent);
-}
+.study-reader button:not(.send-btn, .action-btn, .primary-btn):enabled:hover { background: var(--raised); }
 .doc-view, .composer, .clip-menu, .clip-status {
   border: 1px solid var(--border);
   background: var(--surface);
-  border-radius: 18px;
+  border-radius: 20px;
 }
 .doc-header, .doc-controls, .doc-group, .doc-switch, .prompt-list, .clip-buttons,
 .composer-row, .context-chip, .clip-status {
@@ -46,12 +37,13 @@
 .doc-header, .doc-controls, .prompt-list, .clip-buttons { flex-wrap: wrap; }
 .doc-header { justify-content: space-between; padding: 1rem 1.2rem; }
 .doc-header > div { flex: 1 1 12rem; }
-.doc-label { font-weight: 650; color: var(--ink); font-size: .85rem; }
+.doc-header > div:first-child { flex-grow: 3; }
+.doc-label { font-weight: 550; color: var(--ink); font-size: .85rem; }
 .doc-header h1, .reading-chat h2 {
   margin: 0;
   line-height: 1.35;
   letter-spacing: -.025em;
-  font-size: clamp(1.18rem, 3vw, 1.48rem);
+  font-size: clamp(1.4rem, 3vw, 1.8rem);
 }
 .doc-controls {
   padding: .5rem .8rem;
@@ -82,8 +74,7 @@
   padding: .8rem 1rem;
   margin-left: auto;
   border-radius: 18px 18px 4px 18px;
-  background: var(--tint);
-  border: 1px solid var(--border);
+  background: var(--raised);
 }
 .reply { max-width: 74ch; }
 .turn { scroll-margin-top: 5.5rem; }
@@ -121,9 +112,9 @@
   text-align: left; vertical-align: top; overflow-wrap: break-word; border: 1px solid var(--border);
   padding: .5rem .7rem; min-width: 7rem;
 }
-.composer, .clip-menu, .clip-status { box-shadow: 0 5px 25px color-mix(in srgb, var(--text) 8%, transparent); }
+.composer, .clip-menu, .clip-status { box-shadow: var(--shadow); }
 .composer { padding: .8rem; position: relative; z-index: 4; }
-.composer:focus-within { border-color: var(--accent); }
+.composer:focus-within { border-color: color-mix(in srgb, var(--link) 55%, var(--border)); }
 .composer-row { align-items: flex-end; }
 .composer textarea {
   flex: 1; min-width: 0; resize: vertical; max-height: 12rem; min-height: 3.5rem;
@@ -149,7 +140,7 @@
 @media (max-width: 719px) {
   .study-reader { gap: 1rem; }
   .doc-header { padding: .8rem; }
-  .doc-header h1 { font-size: 1.05rem; }
+  .doc-header h1 { font-size: 1.3rem; }
   .doc-controls { gap: .35rem; padding: .4rem .55rem; }
   .doc-controls button { padding-inline: .48rem; }
   .doc-controls > :last-child { margin-left: 0; }
@@ -179,8 +170,8 @@
   font-size: .9rem;
   color: var(--text);
   background: var(--surface);
-  border-radius: 12px;
-  padding: .45rem .75rem;
+  border-radius: 999px;
+  padding: .45rem 1rem;
   border: 1px solid var(--border);
   cursor: pointer;
 }
@@ -243,12 +234,11 @@ body:has(.speech-bar) .main { padding-bottom: 15rem; }
 .account { max-width: 30rem; margin: auto; }
 .account p { margin: 0; }
 
-.account button, .card .send-btn, .clip-status button {
-  min-height: 44px; border-radius: .65rem; padding: .55rem 1rem;
+.account button:not(.send-btn), .clip-status button {
+  min-height: 44px; border-radius: 999px; padding: .55rem 1rem;
   font: inherit; font-weight: 600; cursor: pointer; border: 1px solid var(--border);
   color: var(--text); background: var(--background);
 }
-.card .send-btn { background: color-mix(in srgb, var(--accent) 72%, var(--text)); color: var(--on-accent); }
 .search-more > summary {
   padding-block: .75rem; cursor: pointer; font-weight: 600; min-height: 44px;
 }

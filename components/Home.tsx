@@ -15,6 +15,12 @@ const modes = [
   ["topic", "Learn anything", "Study a topic with linked web sources.", "M4 11a8 8 0 1 1 16 0 8 8 0 0 1-16 0zM18 17l4 5M9 14l2-4 4-2-2 4z"],
 ] as const;
 
+const steps = [
+  ["01", "Read any page", "Scan a book, open a PDF or bring a paper. Ask in your language and watch the answer write itself.", "Document AI · Sarvam 105B · Mayura"],
+  ["02", "Teach it back", "Close the page and explain it aloud, Hinglish included. See which ideas you covered and which you missed.", "Saaras · Prism · Bulbul"],
+  ["03", "Remember it", "Missed ideas return on a spaced schedule. A 24-hour challenge shows what really stayed.", "Prism · spaced revision"],
+] as const;
+
 type HistoryResponse = { readings: Recent[]; signedIn: boolean };
 
 export function Home() {
@@ -64,20 +70,17 @@ export function Home() {
 
   return <div className="home">
     <section className="welcome">
-      <div>
-        <span className="wordmark">Yaad</span>
-        <h1>Read it. Teach it.<br /><em>Remember it.</em></h1>
-        <p>Ask about a page in your language. Explain it aloud and see what to revise.</p>
-        <div className="home-actions">
-          <Link href={data?.readings[0] ? "/read?id=" + data.readings[0].material_id : "/read"}>
-            {data?.readings[0] ? "Continue reading" : "Start reading"} <span aria-hidden="true">↗</span>
-          </Link>
-          <button onClick={demo} disabled={busy}>{busy ? "Opening…" : "Try demo"}</button>
-          <Link href={data?.signedIn ? "/profile" : "/login"}>{data?.signedIn ? "My profile" : "Sign in"}</Link>
-        </div>
-        {error && <p role="alert">{error}</p>}
+      <p className="eyebrow">Read in English. Understand in your language.</p>
+      <h1>Read it. Teach it.<br />Remember it.</h1>
+      <p>Ask about any page, explain it aloud in your own words, and Yaad brings back what you missed.</p>
+      <div className="home-actions">
+        <Link href={data?.readings[0] ? "/read?id=" + data.readings[0].material_id : "/read"}>
+          {data?.readings[0] ? "Continue reading" : "Start reading"}
+        </Link>
+        <button onClick={demo} disabled={busy}>{busy ? "Opening…" : "Try demo"}</button>
+        <Link href={data?.signedIn ? "/profile" : "/login"}>{data?.signedIn ? "My profile" : "Sign in"}</Link>
       </div>
-      <BookArt />
+      {error && <p className="error" role="alert">{error}</p>}
     </section>
     {data && <StudyPlan />}
     <section className="shelf">
@@ -107,6 +110,17 @@ export function Home() {
           <strong>{title}</strong><span>{description}</span>
         </Link>)}
       </div>
+    </section>
+    <section className="shelf">
+      <div className="row-between">
+        <div><p className="kicker">How it works</p><h2>From a page to a memory</h2></div>
+        <BookArt />
+      </div>
+      <ol className="steps">
+        {steps.map(([number, title, text, products]) => <li key={number}>
+          <span className="kicker">{number}</span><strong>{title}</strong><p>{text}</p><small>{products}</small>
+        </li>)}
+      </ol>
     </section>
   </div>;
 }

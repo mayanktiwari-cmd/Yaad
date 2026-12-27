@@ -221,3 +221,15 @@ Read chat, Learn anything and Compare readings now show the answer as Sarvam 105
 - Chat reads the page, history, profile and related readings in parallel before reserving usage.
 
 93 tests, lint, typecheck and build passed. 14 migrations and three SQL suites ran on a disposable PostgreSQL 16. Chrome checked growth, Stop, saving and reload with real 105B and Prism on sample text. The Amplify server bundle, run locally, delivered one answer in 132 pieces. To test after deployment: open the demo, choose Teach simply, watch it write, ask another question and press Stop, then reload. Whether the live CDN also passes pieces through still needs checking on the preview. No AWS commands run. No new dependencies or migrations.
+
+## Sarvam-like look, Day and Night — 28 Dec
+
+The owner asked for Sarvam's look and its Day and Night colours, which replaces the navy token table in AGENTS.md. Sarvam's logo and artwork are not used.
+
+- `app/theme.css` holds every colour. Day follows sarvam.ai. That site has no dark theme, so Night follows docs.sarvam.ai (`#121212`, `#1b1b1b`, peach `#ffb086`).
+- Matter and Season Mix are commercial. Figtree and a slimmed Source Serif 4 stand in, both under the Open Font License, served from our origin at 53 KB together. Indian scripts use the device's fonts.
+- Pill buttons, serif headings, centred pages and a CSS sunrise on Home. The header clears over the sunrise and frosts on scroll where scroll-driven CSS is supported.
+- Profile → Appearance is now System, Day or Night. System follows the device again after a manual choice.
+- Home explains the three steps and names the Sarvam product behind each.
+
+93 tests, lint, typecheck and build passed. Chrome checked all pages at 1280 and 375 px in both themes with no sideways scroll or browser errors, and no colour flash with a saved theme. To test: open Profile, choose Night, visit Home, then choose System and switch the device theme. No new dependencies.

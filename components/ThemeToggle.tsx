@@ -1,61 +1,40 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
-type Theme = "day" | "night";
 const STORAGE_KEY = "yaad-theme";
+const choices = [["system", "System"], ["day", "Day"], ["night", "Night"]] as const;
+type Choice = typeof choices[number][0];
 
-function getInitialTheme(): Theme {
-  if (typeof document !== "undefined") {
-    const attr = document.documentElement.dataset.theme;
-    if (attr === "day" || attr === "night") return attr;
+// The script in the page head sets data-theme before anything is drawn.
+// Without it, the stylesheet follows the device.
+function current(): Choice {
+  const theme = document.documentElement.dataset.theme;
+  return theme === "day" || theme === "night" ? theme : "system";
+}
+
+function subscribe(changed: () => void) {
+  const observer = new MutationObserver(changed);
+  observer.observe(document.documentElement, { attributeFilter: ["data-theme"] });
+  return () => observer.disconnect();
+}
+
+function choose(theme: Choice) {
+  if (theme === "system") delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = theme;
+  try {
+    if (theme === "system") localStorage.removeItem(STORAGE_KEY);
+    else localStorage.setItem(STORAGE_KEY, theme);
+  } catch {
+    // Storage can be blocked. The choice still applies until the page is closed.
   }
-  if (typeof window !== "undefined") {
-    try {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved === "day" || saved === "night") return saved;
-    } catch {
-      // Storage may be blocked in strict privacy modes; fall back to system preference.
-    }
-    return window.matchMedia("(prefers-color-scheme: dark)").matches
-      ? "night"
-      : "day";
-  }
-  return "day";
 }
 
 export function ThemeToggle() {
-  const [theme, setTheme] = useState<Theme>("day");
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    const initial = getInitialTheme();
-    document.documentElement.dataset.theme = initial;
-    // Sync client preference after hydration without mismatching SSR markup.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setTheme(initial);
-    setMounted(true);
-  }, []);
-
-  function toggle() {
-    const next: Theme = theme === "day" ? "night" : "day";
-    setTheme(next);
-    document.documentElement.dataset.theme = next;
-    try {
-      window.localStorage.setItem(STORAGE_KEY, next);
-    } catch {
-      // Ignore storage write errors while keeping the in-session theme active.
-    }
-  }
-
-  return (
-    <button
-      type="button"
-      className="theme-btn"
-      onClick={toggle}
-      aria-label={mounted && theme === "night" ? "Switch to Day theme" : "Switch to Night theme"}
-    >
-      {!mounted ? "Theme" : theme === "night" ? "Switch to Day" : "Switch to Night"}
-    </button>
-  );
+  const theme = useSyncExternalStore(subscribe, current, () => null);
+  return <div className="segments" role="group" aria-label="Theme">
+    {choices.map(([value, label]) => (
+      <button key={value} type="button" aria-pressed={theme === value} onClick={() => choose(value)}>{label}</button>
+    ))}
+  </div>;
 }
