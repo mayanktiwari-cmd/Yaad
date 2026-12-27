@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { noteRequest } from "@/lib/note-request";
-import type { Assessment } from "@/lib/teach";
+import { learnerText, type Assessment } from "@/lib/teach";
 import { Listen } from "./SpeechPlayer";
 import { VoiceInput } from "./VoiceInput";
 
@@ -18,7 +18,11 @@ export function TeachBack({ id }: { id: string }) {
   const [speaking, setSpeaking] = useState(false);
   const [answer, setAnswer] = useState("");
   const [schedule, setSchedule] = useState(true);
-  const [result, setResult] = useState<Assessment | null>(null);
+  const [rounds, setRounds] = useState<{ answer: string; feedback: Assessment }[]>([]);
+  const [finished, setFinished] = useState(false);
+  const result = rounds.at(-1)?.feedback;
+  const remaining = 2500 - learnerText(rounds, "").length;
+  const done = finished || rounds.length >= 3 || remaining < 3;
   const [error, setError] = useState("");
   const covered = result?.items.filter((item) => item.result === "covered").length ?? 0;
 
@@ -29,7 +33,7 @@ export function TeachBack({ id }: { id: string }) {
     try {
       const init = {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify(ready ? { step: "check", answer, schedule } : { step: "start" }),
+        body: JSON.stringify(ready ? { step: "check", answer: learnerText(rounds, answer), schedule } : { step: "start" }),
       };
       const url = `/api/materials/${id}/teach`;
       if (!ready) {
@@ -37,7 +41,9 @@ export function TeachBack({ id }: { id: string }) {
         setPartial(data.partial);
         setReady(true);
       } else {
-        setResult(await noteRequest<Assessment>(url, "Couldn’t check your explanation. Try again.", init));
+        const feedback = await noteRequest<Assessment>(url, "Couldn’t check your explanation. Try again.", init);
+        setRounds([...rounds, { answer, feedback }]);
+        setAnswer("");
         window.dispatchEvent(new Event("yaad-reviews-changed"));
       }
     } catch (err) {
@@ -59,6 +65,15 @@ export function TeachBack({ id }: { id: string }) {
         </button>}
       </div>
       {partial && <small>This practice covers the first 12,000 characters.</small>}
+      {ready && <strong>{done ? "Session recap" : `Round ${rounds.length + 1} of 3`}</strong>}
+      {rounds.length > 0 && <details open={done}>
+        <summary>Ideas covered by round · {rounds.map(({ feedback }) =>
+          feedback.items.filter((item) => item.result === "covered").length).join(" → ")}</summary>
+        {rounds.map((turn, index) => <div className="subcard" key={index}>
+          <strong>{rounds[index - 1]?.feedback.followUp ?? "Explain the main ideas"}</strong>
+          <p>{turn.answer}</p>
+        </div>)}
+      </details>}
       {result && <div className="stack" data-selectable="feedback">
         <strong role="status">{covered} of {result.items.length} {result.items.length === 1 ? "selected idea" : "selected ideas"} covered</strong>
         <progress value={covered} max={result.items.length} aria-label="Ideas covered" />
@@ -68,27 +83,34 @@ export function TeachBack({ id }: { id: string }) {
           <blockquote className="quote">{item.quote}</blockquote>
         </details>)}
         {result.scheduled > 0 && <span>{result.scheduled} missed {result.scheduled === 1 ? "idea is" : "ideas are"} in revision. First review after two days.</span>}
-        {result.followUp ? <div className="subcard">
+        {!done && (result.followUp ? <div className="subcard">
           <strong>Try this follow-up</strong><p>{result.followUp}</p>
           <Listen text={result.followUp} label="Listen to follow-up" />
-        </div> : <span>The follow-up is unavailable. Review the quotes and try again.</span>}
+        </div> : <span>The follow-up is unavailable. Review the quotes and try again.</span>)}
       </div>}
-      {ready && <>
-        <label className="field-label">{result ? "Improve your explanation" : "Your explanation"}
-          <textarea className="text-input" rows={4} maxLength={2500} value={answer}
+      {ready && !done && <>
+        <label className="field-label">{result ? `Add to your explanation · ${remaining} characters left` : "Your explanation"}
+          <textarea className="text-input" rows={4} maxLength={remaining} value={answer}
             disabled={busy || speaking} placeholder="Speak or type what you remember…"
             onChange={(e) => setAnswer(e.target.value)} />
         </label>
         <label className="schedule"><input type="checkbox" checked={schedule} disabled={busy}
           onChange={(event) => setSchedule(event.target.checked)} /> Save missed ideas to my revision queue</label>
-        {answer.length > 2500 && <span role="alert">Shorten your explanation to 2,500 characters.</span>}
+        {answer.length > remaining && <span role="alert">Shorten your reply to {remaining} characters.</span>}
         <div className="row-between">
           <VoiceInput disabled={busy} onBusy={setSpeaking}
             onText={(text) => setAnswer((before) => [before, text].filter(Boolean).join(" "))} />
-          <button className="send-btn" disabled={busy || speaking || answer.trim().length < 3 || answer.length > 2500}
+          <button className="send-btn" disabled={busy || speaking || answer.trim().length < 3 || answer.length > remaining}
             onClick={submit}>{busy ? "Checking…" : result ? "Check again" : "Check explanation"}</button>
         </div>
+        {result && <button disabled={busy || speaking} onClick={() => setFinished(true)}>Finish session</button>}
       </>}
+      {done && <button onClick={() => {
+        setFinished(false);
+        setAnswer("");
+        setRounds([]);
+        setError("");
+      }}>Practice again</button>}
       {error && <span className="error" role="alert">{error}</span>}
     </section>
   );

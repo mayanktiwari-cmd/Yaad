@@ -189,3 +189,7 @@ Added a read-only smoke test. Run node scripts/smoke.mjs with the preview URL. H
 ## Personalise the daily study plan and tutoring — 28 Dec
 
 Home prioritises due reviews and recent gaps and shows saved connections. Try Teach it back then return home. Latest coverage is stored per reading without audio. Tests, lint, typecheck, build and local PostgreSQL migration passed. Preview on previous build passed sample OCR, chat, speech round trip, teach, guest isolation and cleanup.
+
+## Coach learners over three teach-back rounds — 28 Dec
+
+Start practice, speak or type, check, then answer a follow-up. Only learner responses contribute to cumulative grading. Finish for the coverage recap. Rounds stay in memory. 84 tests, lint, typecheck and build passed.

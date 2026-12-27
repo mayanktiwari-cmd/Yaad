@@ -1,7 +1,7 @@
 import { generateConcepts } from "../lib/sarvam/teach";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { verifiedIdeas, coverage } from "../lib/teach";
+import { verifiedIdeas, coverage, learnerText } from "../lib/teach";
 
 test("only unique verbatim evidence survives, including OCR line wraps", () => {
   const item = { title: "A", idea: "Recall", quote: "Read the text." };
@@ -17,4 +17,9 @@ test("short readings check every distinct source sentence without a selection mo
   const points = await generateConcepts([...facts, facts[0]].join("\n"));
   assert.deepEqual(points.map((p) => p.quote), facts);
   assert.ok(points.every((p) => p.idea === p.quote));
+});
+
+test("follow-up grading only includes learner contributions in order", () => {
+  const rounds = [{ answer: " First ", question: "Hidden tutor hint" }];
+  assert.equal(learnerText(rounds, " Second "), "First\nSecond");
 });

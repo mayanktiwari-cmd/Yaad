@@ -29,3 +29,7 @@ export function coverage(probability: number): Assessment["items"][number]["resu
   if (probability <= 0.26) return "missed";
   return "uncertain";
 }
+
+export function learnerText(rounds: { answer: string }[], draft: string) {
+  return [...rounds.map((round) => round.answer), draft].map((s) => s.trim()).join("\n");
+}
