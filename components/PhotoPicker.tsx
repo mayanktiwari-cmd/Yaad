@@ -9,6 +9,7 @@ import {
   MAX_ORIGINAL_BYTES,
 } from "@/lib/image";
 import { PageReader } from "./PageReader";
+import type { Language } from "@/lib/languages";
 
 interface PreviewInfo {
   url: string;
@@ -60,7 +61,7 @@ async function resizeToJpeg(file: File): Promise<PreviewInfo> {
 
 export function PhotoPicker() {
   const [preview, setPreview] = useState<PreviewInfo | null>(null);
-  const [language, setLanguage] = useState<"en-IN" | "hi-IN">("en-IN");
+  const [language, setLanguage] = useState<Language>("en-IN");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [reading, setReading] = useState(false);

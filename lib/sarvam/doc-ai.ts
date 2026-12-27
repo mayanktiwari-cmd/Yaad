@@ -8,9 +8,10 @@ import {
   SarvamError,
 } from "./client";
 import { MOCK_DOC_AI_TEXT } from "./mocks/doc-ai";
+import { languages } from "../languages";
 
 export const DOC_AI_MODEL = "sarvam-vision-v1";
-export const SUPPORTED_LANGUAGES = ["en-IN", "hi-IN"] as const;
+export const SUPPORTED_LANGUAGES = languages;
 export type DocLanguage = (typeof SUPPORTED_LANGUAGES)[number];
 
 export const MIN_READABLE_CHARS = 20;
@@ -96,6 +97,9 @@ export async function startParseJob(
   language: DocLanguage,
 ): Promise<{ jobId: string; status: string }> {
   if (isMockAiEnabled()) {
+    if (!Object.hasOwn(MOCK_DOC_AI_TEXT, language)) {
+      throw new SarvamError("Only English and Hindi have offline document samples.", 400, false);
+    }
     logSarvamCall({ service: "sarvam", model: DOC_AI_MODEL, latencyMs: 5, status: "mock" });
     return { jobId: `mock-${language}`, status: "pending" };
   }
@@ -130,7 +134,7 @@ export async function getParseJobOutcome(jobId: string): Promise<JobOutcome> {
     if (jobId !== "mock-en-IN" && jobId !== "mock-hi-IN") {
       throw new SarvamError("Unknown mock job id.", 404, false);
     }
-    const lang: DocLanguage = jobId === "mock-hi-IN" ? "hi-IN" : "en-IN";
+    const lang = jobId === "mock-hi-IN" ? "hi-IN" : "en-IN";
     logSarvamCall({ service: "sarvam", model: DOC_AI_MODEL, latencyMs: 5, status: "mock" });
     return { status: "completed", text: MOCK_DOC_AI_TEXT[lang], pageCount: 1 };
   }

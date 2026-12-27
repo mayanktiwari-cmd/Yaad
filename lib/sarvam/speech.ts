@@ -1,4 +1,4 @@
-import { speechLanguage, type Language } from "../languages";
+import { isLanguage, type BulbulLanguage, type Language } from "../languages";
 import { z } from "zod";
 import { callSarvamJson, getSarvamApiKey, SARVAM_BASE_URL, SarvamError } from "./client";
 import { MAX_SPEECH_CHARS } from "../speech";
@@ -6,7 +6,7 @@ import { MAX_SPEECH_CHARS } from "../speech";
 const voice = "bulbul:v4-flash";
 const recognizer = "saaras:v4";
 
-export async function readAloud(text: string, language?: Language) {
+export async function readAloud(text: string, language: BulbulLanguage) {
   const key = getSarvamApiKey();
   const result = await callSarvamJson({
     model: voice,
@@ -18,7 +18,7 @@ export async function readAloud(text: string, language?: Language) {
       headers: { "api-subscription-key": key, "content-type": "application/json" },
       body: JSON.stringify({
         model: voice, text: z.string().min(1).max(MAX_SPEECH_CHARS).parse(text),
-        language_code: language ?? speechLanguage(text),
+        language_code: language,
         output_audio_codec: "wav", speech_sample_rate: 16000,
       }),
     }),
@@ -31,21 +31,22 @@ export async function readAloud(text: string, language?: Language) {
   return audio;
 }
 
-export async function transcribe(file: File, extension: string) {
+export async function transcribe(file: File, extension: string, language?: Language) {
   const key = getSarvamApiKey();
   const result = await callSarvamJson({
     model: recognizer,
     url: SARVAM_BASE_URL + "/speech-to-text",
     maxRetries: 1,
-    schema: z.object({ transcript: z.string().trim().max(4000) }),
+    schema: z.object({ transcript: z.string().trim().max(4000), language_code: z.string().nullish() }),
     makeInit: () => {
       const body = new FormData();
       body.set("file", file, "question." + extension);
       body.set("model", recognizer);
       body.set("mode", "transcribe");
-      body.set("language_code", "unknown");
+      body.set("language_code", language ?? "unknown");
       return { method: "POST", body, headers: { "api-subscription-key": key } };
     },
   });
-  return result.transcript;
+  const detected = isLanguage(result.language_code) ? result.language_code : undefined;
+  return { transcript: result.transcript, language: language ?? detected };
 }

@@ -89,7 +89,7 @@ export async function insertMaterialForVisitor(
     original?: { id: string; mime: string };
     title?: string;
     sourceType: "image" | "pdf" | "arxiv";
-    language: "en-IN" | "hi-IN";
+    language: MaterialSummary["language"];
     extractedText: string;
     pageCount?: number;
     arxivId?: string;

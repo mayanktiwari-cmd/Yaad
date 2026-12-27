@@ -40,7 +40,7 @@ export async function POST(request: Request) {
   }
   if (!isSupportedLanguage(languageRaw)) {
     return jsonWithVisitor(
-      { error: "Language must be en-IN or hi-IN." },
+      { error: "Choose a supported document language." },
       400,
       auth.session,
     );

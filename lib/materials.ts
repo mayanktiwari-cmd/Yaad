@@ -1,7 +1,8 @@
 import { z } from "zod";
+import { languages } from "./languages";
 
 export const SOURCE_TYPES = ["image", "pdf", "arxiv"] as const;
-export const MATERIAL_LANGUAGES = ["en-IN", "hi-IN"] as const;
+export const MATERIAL_LANGUAGES = languages;
 export const MAX_TITLE_LENGTH = 160;
 export const MAX_TEXT_LENGTH = 100_000;
 

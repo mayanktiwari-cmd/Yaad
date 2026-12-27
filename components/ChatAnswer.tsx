@@ -4,6 +4,8 @@ import type { WebContext } from "@/lib/search";
 import { answerText } from "@/lib/speech";
 import { Listen } from "./SpeechPlayer";
 import { Translate } from "./Translate";
+import { names } from "@/lib/languages";
+import type { ReplyLocale } from "@/lib/reply-language";
 
 const webNotice = {
   unavailable: "Web facts are unavailable. This answer has no web sources.",
@@ -12,10 +14,20 @@ const webNotice = {
   length: "Web search is available for questions between 3 and 300 characters.",
 };
 
-export function ChatAnswer({ text, web, lesson }: { text: string; web?: WebContext; lesson?: boolean }) {
-  const plain = answerText(text);
+export function ChatAnswer({ text, web, lesson, locale }: {
+  text: string; web?: WebContext; lesson?: boolean; locale?: ReplyLocale;
+}) {
+  const visible = locale?.kind === "translated" ? locale.text : text;
+  const language = locale?.kind === "unavailable" ? "en-IN" : locale?.language;
+  const plain = answerText(visible);
   return <>
-    <FormattedAnswer text={text} />
+    {locale?.kind === "unavailable" && <p className="hint">Showing the original. Use Translate below to retry in {names[locale.language]}.</p>}
+    {locale?.kind === "translated" && <small>Sarvam Translate · {names[locale.language]}</small>}
+    <div dir="auto" lang={language}><FormattedAnswer text={visible} /></div>
+    {locale?.kind === "translated" && <details className="translation">
+      <summary>Original answer</summary>
+      <FormattedAnswer text={text} />
+    </details>}
     {web && ("facts" in web ? <section className="web-facts">
       <h3>From the web</h3>
       <small>These are related quotes. Check the source for context.</small>
@@ -26,8 +38,8 @@ export function ChatAnswer({ text, web, lesson }: { text: string; web?: WebConte
         </a>
       </div>)}
     </section> : <p className="hint">{webNotice[web.reason]}</p>)}
-    <Listen label={lesson ? "Listen to lesson" : "Listen to answer"} text={plain} />
-    <Translate text={plain} />
+    <Listen label={lesson ? "Listen to lesson" : "Listen to answer"} text={plain} language={language} />
+    <Translate text={plain} source={language} />
   </>;
 }
 

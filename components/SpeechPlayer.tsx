@@ -3,11 +3,15 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { noteRequest } from "@/lib/note-request";
 import { speechParts } from "@/lib/speech";
+import { localVoice } from "@/lib/device-voice";
+import { bulbulLanguages, hasBulbul, names, speechLanguage, type BulbulLanguage, type Language } from "@/lib/languages";
+import { LanguageSelect } from "./LanguageSelect";
 
-import type { Language } from "@/lib/languages";
-
-type Track = { language?: Language; label: string; parts: string[]; index: number };
-type Controls = { listen: (text: string, label: string, language?: Language) => void; stop: () => void };
+type Track = {
+  language: Language; label: string; parts: string[]; index: number;
+  translateTo?: BulbulLanguage; remaining?: string[];
+};
+type Controls = { listen: (text: string, label: string, language: Language) => void; stop: () => void };
 const Playback = createContext<Controls | null>(null);
 
 export function usePlayback() {
@@ -16,11 +20,15 @@ export function usePlayback() {
   return controls;
 }
 
-export function Listen({ text, label, language, onStart }: { language?: Language; text: string; label: string; onStart?: () => void }) {
+export function Listen({ text, label, language, onStart }: {
+  language?: Language; text: string; label: string; onStart?: () => void;
+}) {
   const { listen } = usePlayback();
-  return (
+  const [choice, setChoice] = useState<Language>();
+  const selected = language ?? choice ?? speechLanguage(text);
+  return <div className="voice-row">
     <button type="button" className="voice-button" disabled={!text.trim()} onClick={() => {
-      listen(text, label, language);
+      listen(text, label, selected);
       onStart?.();
     }}>
       <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" stroke="currentColor"
@@ -29,16 +37,18 @@ export function Listen({ text, label, language, onStart }: { language?: Language
       </svg>
       {label}
     </button>
-  );
+    {!language && <LanguageSelect value={selected} onChange={setChoice} label={"Text language for " + label} />}
+  </div>;
 }
 
 export function SpeechPlayer({ children }: { children: React.ReactNode }) {
   const audio = useRef<HTMLAudioElement>(null);
   const request = useRef<AbortController | null>(null);
   const [track, setTrack] = useState<Track | null>(null);
-  const [state, setState] = useState<"loading" | "playing" | "paused" | "error">("loading");
+  const [state, setState] = useState<"loading" | "playing" | "paused" | "error" | "translate">("loading");
   const [error, setError] = useState("");
   const [rate, setRate] = useState(1);
+  const [target, setTarget] = useState<BulbulLanguage>("en-IN");
 
   function stop() {
     request.current?.abort();
@@ -65,13 +75,30 @@ export function SpeechPlayer({ children }: { children: React.ReactNode }) {
       if (!active?.signal.aborted) setState("playing");
     } catch (err) {
       if (active?.signal.aborted) return;
-      if (err instanceof DOMException && err.name === "NotAllowedError") {
-        setState("paused");
-      } else {
-        setError("Playback failed. Retry this section.");
-        setState("error");
-      }
+      if (err instanceof DOMException && err.name === "NotAllowedError") setState("paused");
+      else { setError("Playback failed. Retry this section."); setState("error"); }
     }
+  }
+
+  function advance(current: Track) {
+    if (current.remaining?.length) void load(current);
+    else if (current.index + 1 < current.parts.length) void load({ ...current, index: current.index + 1 });
+    else stop();
+  }
+
+  function playLocal(next: Track, text: string, signal: AbortSignal) {
+    const synth = window.speechSynthesis;
+    const voice = localVoice(synth?.getVoices() ?? [], next.language);
+    if (!voice || !window.SpeechSynthesisUtterance) { setState("translate"); return; }
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = voice.lang;
+    utterance.voice = voice;
+    utterance.rate = rate;
+    utterance.onend = () => { if (!signal.aborted) advance(next); };
+    utterance.onerror = () => { if (!signal.aborted) setState("translate"); };
+    signal.addEventListener("abort", () => synth.cancel(), { once: true });
+    synth.speak(utterance);
+    setState("playing");
   }
 
   async function load(next: Track) {
@@ -80,52 +107,76 @@ export function SpeechPlayer({ children }: { children: React.ReactNode }) {
     stop();
     const controller = new AbortController();
     request.current = controller;
+    const { signal } = controller;
     setTrack(next);
     setState("loading");
+    const send = (body: object) => ({ method: "POST", signal,
+      headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     try {
-      const result = await noteRequest<{ audio: string }>("/api/speech", "Couldn’t load speech. Try again.", {
-        method: "POST", signal: controller.signal,
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ text: next.parts[next.index], language: next.language }),
-      });
-      if (controller.signal.aborted) return;
+      let text = next.parts[next.index];
+      const language = next.translateTo ?? next.language;
+      if (!hasBulbul(language)) return playLocal(next, text, signal);
+      if (next.translateTo) {
+        let parts = next.remaining;
+        if (!parts?.length) {
+          const translated = await noteRequest<{ text: string }>("/api/translate", "Translation unavailable.",
+            send({ text, source: next.language, language }));
+          if (signal.aborted) return;
+          parts = speechParts(translated.text);
+        }
+        text = parts[0];
+        setTrack({ ...next, remaining: parts });
+      }
+      const result = await noteRequest<{ audio: string }>("/api/speech", "Couldn’t load speech. Try again.",
+        send({ text, language }));
+      if (signal.aborted) return;
       if (!result.audio) throw new Error("No audio returned. Try again.");
       element.src = "data:audio/wav;base64," + result.audio;
       await play(element);
     } catch (err) {
-      if (controller.signal.aborted) return;
+      if (signal.aborted) return;
       setError(err instanceof Error ? err.message : "Speech unavailable.");
       setState("error");
     }
   }
 
+  const local = track && !track.translateTo && !hasBulbul(track.language);
   return (
     <Playback.Provider value={{ stop, listen: (text, label, language) => {
       void load({ label, language, parts: speechParts(text), index: 0 });
     } }}>
       {children}
       <audio ref={audio} onEnded={() => {
-        if (track && track.index + 1 < track.parts.length) void load({ ...track, index: track.index + 1 });
-        else stop();
+        if (track && !local) advance({ ...track, remaining: track.remaining?.slice(1) });
       }} />
       {track && <div className="speech-bar" role="region" aria-label="Speech playback">
-        <span role="status">{state === "loading" ? "Preparing audio…" : track.label}
-          {track.parts.length > 1 && ` · ${track.index + 1} / ${track.parts.length}`}</span>
-        <div className="voice-row">
+        {state === "translate" ? <>
+          <span role="status">No {names[track.language]} voice is available from Bulbul or this device. Listen to a translation instead.</span>
+          <LanguageSelect label="Bulbul translation language" options={bulbulLanguages} value={target}
+            onChange={(code) => { if (hasBulbul(code)) setTarget(code); }} />
+          <button type="button" onClick={() => void load({ ...track, translateTo: target })}>Translate and play</button>
+        </> : <>
+          <span role="status">{state === "loading" ? "Preparing audio…" : track.label}
+            {" · "}{local ? "Device" : "Bulbul"} · {names[track.translateTo ?? track.language]}
+            {track.translateTo && " translation"}
+            {track.parts.length > 1 && ` · ${track.index + 1} / ${track.parts.length}`}</span>
           <button type="button" disabled={state === "loading"} onClick={() => {
             if (state === "error") void load(track);
-            else if (state === "playing") { audio.current?.pause(); setState("paused"); }
+            else if (state === "playing") {
+              if (local) window.speechSynthesis.pause(); else audio.current?.pause();
+              setState("paused");
+            } else if (local) { window.speechSynthesis.resume(); setState("playing"); }
             else if (audio.current) void play(audio.current);
           }}>{state === "error" ? "Retry" : state === "paused" ? "Resume" : "Pause"}</button>
-          <select aria-label="Playback speed" disabled={state === "loading"} value={rate} onChange={(e) => {
+          {!local && <select aria-label="Playback speed" disabled={state === "loading"} value={rate} onChange={(e) => {
             const speed = Number(e.target.value);
             setRate(speed);
             if (audio.current) audio.current.playbackRate = speed;
           }}>
             {[0.75, 1, 1.25, 1.5, 2].map((speed) => <option key={speed} value={speed}>{speed}×</option>)}
-          </select>
-          <button type="button" onClick={stop}>Stop</button>
-        </div>
+          </select>}
+        </>}
+        <button type="button" onClick={stop}>Stop</button>
         {error && <span className="error" role="alert">{error}</span>}
       </div>}
     </Playback.Provider>

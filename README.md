@@ -32,12 +32,12 @@ The preview is deployed separately from Git. This README describes the release o
 
 | Product | Use in the app |
 |---|---|
-| Document AI · sarvam-vision-v1 | Extract page text and layout from English and Hindi images and PDFs |
+| Document AI · sarvam-vision-v1 | Extract page text and layout from images and PDFs in 22 scheduled Indian languages and English |
 | Sarvam 105B | Teach and answer questions, draft notes, create quizzes, choose evidence and write follow-up questions |
 | Sarvam Prism | Check each teach-back idea, grade quiz answers, detect confusion and link to past ideas |
-| Bulbul v4 Flash | Speak passages, answers, notes and follow-up questions on tap |
-| Saaras v4 | Turn spoken questions, explanations and quiz answers into editable text |
-| Mayura / Sarvam Translate | Translate alongside the original in English, Hindi, Bengali, Tamil, Telugu and Marathi |
+| Bulbul v4 Flash | Speak passages, answers, notes and follow-up questions on tap in 10 Indian languages and English |
+| Saaras v4 | Transcribe spoken questions, explanations and quiz answers in all 23 languages into editable text |
+| Mayura / Sarvam Translate | Translate alongside the original using Mayura for 11 languages and Sarvam Translate for the wider set of 23 |
 
 ## How it works
 
@@ -77,7 +77,7 @@ The Next.js server verifies an Amplify session or a signed guest cookie before r
    ```bash
    aws amplifygen3 local migration apply
    ```
-   Apply all nine migrations in order. They install the study tables, atomic note saves, private file metadata, teach-back and usage reservations, profiles, positions, the search budget and supporting facts on chat messages. For a disposable test database, run `psql -X -v ON_ERROR_STOP=1 -f tests/sql/notes.sql` with the test database selected. The SQL test rolls back its fixtures.
+   Apply all ten migrations in order. They install the study tables, atomic note saves, private file metadata, teach-back and usage reservations, profiles, positions, the search budget, supporting facts and multilingual replies. For a disposable test database, run `psql -X -v ON_ERROR_STOP=1 -f tests/sql/notes.sql` with the test database selected. The SQL test rolls back its fixtures.
 
 5. **Start the dev server** if Amplify has not already started it. Use the backend URL provided by the running local stack.
    ```bash
@@ -119,9 +119,18 @@ Upload a two-page PDF. Switch pages, zoom, toggle Text, select a passage, save i
 
 ## Listening and speaking
 
-Tap **Listen to reading** to hear the extracted text. On scanned pages choose **Text** to highlight a shorter passage. Pause, resume, adjust speed or stop in the playback bar. Long texts play in sections of up to 800 characters. Each section and each transcription counts against the daily usage cap.
+Choose the document language when uploading. Tap **Listen to reading** to hear the extracted text. On scanned pages choose **Text** to highlight a shorter passage. Long texts play in sections of up to 800 characters. Each Sarvam speech section, transcription or manual translation request counts against the daily usage cap.
 
-On HTTPS or localhost, choose **Speak** and allow microphone access. Stop within 27 seconds or let recording end automatically. The browser sends the recording to Yaad for Sarvam transcription. Edit the draft before sending or grading. Cancel discards the current recording. Yaad stores no audio. Sending a question saves the edited text in chat history.
+**Answer in** chooses the response language in Read and Learn Anything. When a language uses the translation path, Yaad asks 105B for a short English answer and uses Sarvam Translate to translate it. **Original answer** keeps the English response available. If translation fails or the answer exceeds 2,000 characters, use **Translate** on the original. Correct the detected language if two languages share a script.
+
+| Language group | How listening works |
+|---|---|
+| Bengali, English, Gujarati, Hindi, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil, Telugu | Sarvam Bulbul reads the text directly. Pause, resume, change speed or stop in the player. |
+| Assamese, Bodo, Dogri, Kashmiri, Konkani, Maithili, Manipuri, Nepali, Sanskrit, Santali, Sindhi, Urdu | Yaad checks for a matching local device voice. If none is available, choose a target language and tap **Translate and play** for Sarvam translation and Bulbul playback. |
+
+See [Sarvam’s language matrix](https://docs.sarvam.ai/api/getting-started/supported-languages). All 23 choices are available for document reading, microphone input and translation. Direct synthesis depends on the voice provider. The offline document fixtures cover English and Hindi only.
+
+On HTTPS or localhost, select the spoken language or leave **Mic** on Auto. Choose **Speak** and allow microphone access. Stop within 27 seconds or let recording end automatically. The browser sends the recording to Yaad for Sarvam transcription. Edit the draft before sending or grading. Cancel discards the current recording. Yaad stores no audio. Sending a question saves the edited text in reading chat history.
 
 ## Adding to an existing notebook
 

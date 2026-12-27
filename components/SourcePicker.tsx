@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { PhotoPicker } from "./PhotoPicker";
 import { PageReader } from "./PageReader";
+import type { Language } from "@/lib/languages";
 
 type SourceTab = "photo" | "pdf" | "arxiv";
 
@@ -13,7 +14,7 @@ export function SourcePicker({ initial = "photo" }: { initial?: SourceTab }) {
   const [uploadNumber, setUploadNumber] = useState(0);
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [pdfError, setPdfError] = useState<string | null>(null);
-  const [pdfLang, setPdfLang] = useState<"en-IN" | "hi-IN">("en-IN");
+  const [pdfLang, setPdfLang] = useState<Language>("en-IN");
   const [pdfReading, setPdfReading] = useState(false);
 
   const [arxivInput, setArxivInput] = useState("");

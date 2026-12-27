@@ -10,6 +10,7 @@ import { isUuid } from "@/lib/materials";
 import { getMaterialForVisitor } from "@/lib/materials-db";
 import { askTutor } from "@/lib/sarvam/lesson";
 import { lookupWeb } from "@/lib/tavily";
+import { replyLanguage } from "@/lib/reply-language";
 import { SarvamError } from "@/lib/sarvam/client";
 import { checkIfUserIsStuck } from "@/lib/sarvam/prism";
 import { checkAndRecordUsage, UsageCapError } from "@/lib/usage-db";
@@ -22,6 +23,8 @@ const chatInputSchema = z.object({
   passage: z.string().trim().max(3000).default(""),
   question: z.string().trim().min(1).max(600),
   web: z.boolean().default(false),
+  language: replyLanguage.optional(),
+  spoken: replyLanguage.optional(),
 });
 
 export async function GET(
@@ -102,6 +105,8 @@ export async function POST(
 
     const [reply, stuckCheck] = await Promise.all([askTutor({
       web: parsed.data.web ? lookupWeb(parsed.data.question) : undefined,
+      language: parsed.data.language,
+      spoken: parsed.data.spoken,
       passage: parsed.data.passage,
       materialExcerpt: material.extractedText,
       question: parsed.data.question,
@@ -117,6 +122,7 @@ export async function POST(
       passage: parsed.data.passage,
       citedSource: reply.cited_source,
       web: reply.web,
+      locale: reply.locale,
       promptVersion: reply.promptVersion,
     });
 

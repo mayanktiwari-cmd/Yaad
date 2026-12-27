@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { MaterialSummary } from "@/lib/materials";
+import { names } from "@/lib/languages";
 
 function makeSnippet(text: string): string {
   const clean = text.replace(/\s+/g, " ").trim();
@@ -57,7 +58,7 @@ export function LibraryList() {
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search words, topics, or Hindi text..."
+          placeholder="Search in your language…"
         />
       </div>
 
@@ -101,7 +102,7 @@ export function LibraryList() {
               {item.isDemo && <span className="pill">Demo</span>}
             </div>
             <p className="material-meta">
-              {item.language === "hi-IN" ? "Hindi" : "English"} ·{" "}
+              {names[item.language]} ·{" "}
               {item.sourceType.toUpperCase()} ·{" "}
               {new Date(item.createdAt).toLocaleDateString()}
             </p>

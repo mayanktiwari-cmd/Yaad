@@ -8,11 +8,13 @@ import { Listen } from "./SpeechPlayer";
 import { useEffect, useRef, useState } from "react";
 import { deriveMaterialTitle } from "@/lib/materials";
 import { createNoteSaver } from "@/lib/save-note";
+import type { Language } from "@/lib/languages";
 
 type Clip = { text: string; x: number; y: number; source: boolean };
 
-export function SelectionMenu({ materialId, onAsk }: {
+export function SelectionMenu({ materialId, language, onAsk }: {
   materialId: string;
+  language: Language;
   onAsk: (text: string) => void;
 }) {
   const [clip, setClip] = useState<Clip | null>(null);
@@ -94,9 +96,9 @@ export function SelectionMenu({ materialId, onAsk }: {
       <input id="clip-title" className="text-input" value={title} maxLength={160}
         onChange={(e) => setTitle(e.target.value)} />
       <NotebookPicker value={target} onChange={setTarget} disabled={busy} defaultLabel="New note or notebook page" />
-      <Translate text={clip.text} />
-      <div className="clip-buttons" onMouseDown={(e) => e.preventDefault()}>
-        <Listen label="Listen" text={clip.text} onStart={() => {
+      <Translate text={clip.text} source={clip.source ? language : undefined} />
+      <div className="clip-buttons" onMouseDown={(e) => { if (!(e.target instanceof HTMLSelectElement)) e.preventDefault(); }}>
+        <Listen label="Listen" text={clip.text} language={clip.source ? language : undefined} onStart={() => {
           setClip(null);
           window.getSelection()?.removeAllRanges();
         }} />

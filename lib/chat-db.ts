@@ -2,6 +2,9 @@ import { DataFailure } from "./server-failure";
 import { z } from "zod";
 import { getDbClient } from "./db";
 import { webContext, type WebContext } from "./search";
+import { replyLocale, type ReplyLocale } from "./reply-language";
+
+const messageColumns = "id, role, content, passage, cited_source, web_context, reply_locale, created_at";
 
 const messageRowSchema = z.object({
   id: z.string().uuid(),
@@ -10,6 +13,7 @@ const messageRowSchema = z.object({
   passage: z.string().nullable().optional(),
   cited_source: z.string().nullable().optional(),
   web_context: webContext.nullish().catch(null),
+  reply_locale: replyLocale.nullish().catch(null),
   prompt_version: z.string().nullable().optional(),
   created_at: z.string(),
 });
@@ -21,6 +25,7 @@ export interface ChatMessageItem {
   passage: string | null;
   citedSource: string | null;
   web?: WebContext;
+  locale?: ReplyLocale;
   createdAt: string;
 }
 
@@ -31,7 +36,7 @@ export async function listMessagesForMaterial(
   const db = getDbClient();
   const { data, error } = await db
     .from("messages")
-    .select("id, role, content, passage, cited_source, web_context, created_at")
+    .select(messageColumns)
     .eq("visitor_id", visitorId)
     .eq("material_id", materialId)
     .order("created_at", { ascending: false })
@@ -49,6 +54,7 @@ function parseMessages(data: unknown): ChatMessageItem[] {
     passage: r.passage ?? null,
     citedSource: r.cited_source ?? null,
     web: r.web_context ?? undefined,
+    locale: r.reply_locale ?? undefined,
     createdAt: r.created_at,
   }));
 }
@@ -62,6 +68,7 @@ export async function insertChatTurn(input: {
   citedSource: string | null;
   promptVersion: string;
   web?: WebContext;
+  locale?: ReplyLocale;
 }) {
   const now = Date.now();
   const shared = {
@@ -70,11 +77,12 @@ export async function insertChatTurn(input: {
   const { data, error } = await getDbClient().from("messages")
     .insert([
       { ...shared, role: "user", content: input.question, created_at: new Date(now).toISOString(),
-        cited_source: null, prompt_version: null, web_context: null },
+        cited_source: null, prompt_version: null, web_context: null, reply_locale: null },
       { ...shared, role: "assistant", content: input.answer, created_at: new Date(now + 1).toISOString(),
-        cited_source: input.citedSource, prompt_version: input.promptVersion, web_context: input.web ?? null },
+        cited_source: input.citedSource, prompt_version: input.promptVersion, web_context: input.web ?? null,
+        reply_locale: input.locale ?? null },
     ])
-    .select("id, role, content, passage, cited_source, web_context, created_at");
+    .select(messageColumns);
 
   if (error) throw new DataFailure("Could not save chat turn", error.code);
   return parseMessages(data).sort((a, b) => a.createdAt.localeCompare(b.createdAt));

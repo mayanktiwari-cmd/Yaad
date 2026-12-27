@@ -5,7 +5,8 @@ import { noteRequest } from "@/lib/note-request";
 import { saveReading } from "@/lib/open-reading";
 import { useRouter } from "next/navigation";
 
-type Language = "en-IN" | "hi-IN";
+import type { Language } from "@/lib/languages";
+import { LanguageSelect } from "./LanguageSelect";
 
 const POLL_INTERVAL_MS = 2000;
 const POLL_MAX_MS = 60_000;
@@ -129,16 +130,8 @@ export function PageReader({
         <label className="lang-label" htmlFor="page-language">
           Language
         </label>
-        <select
-          id="page-language"
-          className="lang-select"
-          value={language}
-          onChange={(e) => onLanguageChange(e.target.value as Language)}
-          disabled={reading || disabled || !!extractedText}
-        >
-          <option value="en-IN">English</option>
-          <option value="hi-IN">Hindi</option>
-        </select>
+        <LanguageSelect id="page-language" label="Document language" value={language}
+          onChange={onLanguageChange} disabled={reading || disabled || !!extractedText} />
       </div>
 
       {uploadBlob && (

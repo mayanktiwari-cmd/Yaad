@@ -1,4 +1,4 @@
-import { languages } from "@/lib/languages";
+import { hasBulbul, isLanguage, languages, speechLanguage } from "@/lib/languages";
 import { z } from "zod";
 import { MAX_SPEECH_CHARS, MAX_VOICE_BYTES, recordingType } from "@/lib/speech";
 import { readAloud, transcribe } from "@/lib/sarvam/speech";
@@ -24,8 +24,10 @@ export async function POST(request: Request) {
       if (size > 8192) return fail("Choose a shorter passage.", 413);
       const input = passage.safeParse(await request.json().catch(() => null));
       if (!input.success) return fail("Choose a passage to read.");
+      const language = input.data.language ?? speechLanguage(input.data.text);
+      if (!hasBulbul(language)) return fail("Bulbul has no voice for this language. Choose a translation for playback.", 422);
       await checkAndRecordUsage(session.visitorId, "listen");
-      const audio = await readAloud(input.data.text, input.data.language);
+      const audio = await readAloud(input.data.text, language);
       return jsonWithVisitor({ audio }, 200, session);
     }
 
@@ -33,13 +35,15 @@ export async function POST(request: Request) {
     if (size > MAX_VOICE_BYTES + 8192) return fail("Try a shorter recording.", 413);
     const form = await request.formData().catch(() => null);
     const file = form?.get("file");
+    const language = form?.get("language") ?? undefined;
+    if (language !== undefined && !isLanguage(language)) return fail("Choose a supported spoken language.");
     if (!(file instanceof File) || file.size > MAX_VOICE_BYTES) return fail("Record up to 27 seconds.");
     const ext = recordingType(new Uint8Array(await file.arrayBuffer()), file.type);
     if (!ext) return fail("Unsupported audio. Try recording again in a different browser.");
     await checkAndRecordUsage(session.visitorId, "transcribe");
-    const transcript = await transcribe(file, ext);
-    if (!transcript) return fail("No speech detected. Try speaking closer to the microphone.", 422);
-    return jsonWithVisitor({ transcript }, 200, session);
+    const result = await transcribe(file, ext, language);
+    if (!result.transcript) return fail("No speech detected. Try speaking closer to the microphone.", 422);
+    return jsonWithVisitor(result, 200, session);
   } catch (err) {
     if (err instanceof UsageCapError) return fail(err.message, 429);
     if (err instanceof SarvamError) {

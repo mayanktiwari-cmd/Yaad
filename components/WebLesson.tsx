@@ -5,11 +5,16 @@ import { noteRequest } from "@/lib/note-request";
 import type { WebContext } from "@/lib/search";
 import { ChatAnswer } from "./ChatAnswer";
 import { VoiceInput } from "./VoiceInput";
+import type { Language } from "@/lib/languages";
+import type { ReplyLocale } from "@/lib/reply-language";
+import { LanguageSelect } from "./LanguageSelect";
 
-type Lesson = { answer: string; web?: WebContext };
+type Lesson = { answer: string; web?: WebContext; locale?: ReplyLocale };
 
 export function WebLesson({ materialId }: { materialId?: string }) {
   const [topic, setTopic] = useState("");
+  const [language, setLanguage] = useState<Language | "">("");
+  const [spoken, setSpoken] = useState<Language>();
   const [result, setResult] = useState<Lesson | null>(null);
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(false);
@@ -24,7 +29,7 @@ export function WebLesson({ materialId }: { materialId?: string }) {
     try {
       const data = await noteRequest<Lesson>("/api/learn", "Couldn’t answer just now. Please try again.", {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ topic, materialId }),
+        body: JSON.stringify({ topic, materialId, language: language || undefined, spoken }),
       });
       setResult(data);
       requestAnimationFrame(() => output.current?.focus());
@@ -38,12 +43,23 @@ export function WebLesson({ materialId }: { materialId?: string }) {
   return <div className="stack web-lesson">
     <form className="composer" onSubmit={(e) => { e.preventDefault(); void search(); }}>
       <div className="composer-row">
-        <textarea aria-label="Search topic" rows={2} value={topic} maxLength={300} disabled={busy || recording}
+        <textarea aria-label="Search topic" rows={2} value={topic} maxLength={300} disabled={busy || recording} dir="auto"
           placeholder="Why does the sky turn orange at sunset?"
-          onChange={(event) => setTopic(event.target.value)} />
+          onChange={(event) => {
+            setTopic(event.target.value);
+            if (!event.target.value) setSpoken(undefined);
+          }} />
       </div>
+      <label className="reply-language">Answer in
+        <LanguageSelect label="Lesson language" value={language} disabled={busy || recording} onChange={setLanguage}
+          auto={{ label: "Match my question", reset: () => setLanguage("") }} />
+      </label>
       <div className="row-between">
-        <VoiceInput disabled={busy} onBusy={setRecording} onText={(text) => setTopic((old) => [old, text].filter(Boolean).join(" "))} />
+        <VoiceInput disabled={busy} onBusy={setRecording} onText={(text, code) => {
+          setSpoken(code);
+          if (code && (!language || language === spoken)) setLanguage(code);
+          setTopic((old) => [old, text].filter(Boolean).join(" "));
+        }} />
         <button className="send-btn" disabled={busy || recording || topic.trim().length < 3 || topic.length > 300}>
           {busy ? "Preparing your answer…" : "Search and teach"}
         </button>
@@ -54,7 +70,7 @@ export function WebLesson({ materialId }: { materialId?: string }) {
     {error && <span className="error" role="alert">{error}</span>}
     {result && <div className="card stack" ref={output} tabIndex={-1}>
       <h2 className="result-title">Answer from Sarvam 105B</h2>
-      <ChatAnswer text={result.answer} web={result.web} lesson />
+      <ChatAnswer text={result.answer} web={result.web} locale={result.locale} lesson />
     </div>}
   </div>;
 }

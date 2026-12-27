@@ -96,7 +96,7 @@
 .answer-prose { min-width: 0; line-height: 1.78; }
 .answer-prose :is(h3,h4,h5,h6) { margin: 1.3em 0 .4em; line-height: 1.35; }
 .answer-prose :is(p,ul,ol) { margin: .6em 0; }
-.answer-prose :is(ul,ol) { padding-left: 1.5em; }
+.answer-prose :is(ul,ol) { padding-inline: 1.5em 0; }
 .answer-prose li + li { margin-top: .4rem; }
 .answer-prose :is(pre,code,th) { background: var(--surface); }
 .answer-prose code { padding: .12em .25em; font-size: .93em; }
@@ -173,6 +173,18 @@
   cursor: pointer;
 }
 .voice-button svg { color: var(--accent); }
+.reply-language {
+  display: flex; align-items: center; gap: .65rem; flex-wrap: wrap;
+  font-size: .92rem; font-weight: 600; color: var(--muted);
+}
+.voice-row, .voice-row label, .reply-language, .lang-select { min-width: 0; max-width: 100%; }
+.voice-row .lang-select, .reply-language .lang-select { width: auto; font-size: .9rem; }
+.voice-row .lang-select { max-width: min(12rem, 100%); }
+.voice-row label { display: grid; gap: .35rem; font-size: .88rem; }
+.voice-row .mic-choice { display: flex; align-items: center; color: var(--muted); font-weight: 600; }
+.mic-choice .lang-select { max-width: min(10rem, 42vw); }
+.composer .row-between { flex-wrap: wrap; }
+.composer .send-btn { margin-inline-start: auto; }
 .voice-button:hover, .speech-bar button:hover { border-color: var(--accent); }
 .voice-button:disabled, .speech-bar button:disabled { opacity: .55; cursor: default; }
 .composer .row-between { margin-top: .5rem; }

@@ -21,10 +21,12 @@ export async function POST(request: Request) {
     const reading = materialId ? await getMaterialForVisitor(session.visitorId, materialId) : null;
     if (materialId && !reading) return fail("Reading unavailable.", 404);
     await checkAndRecordUsage(session.visitorId, "learn");
-    const { answer, web } = await askTutor({
+    const { answer, web, locale } = await askTutor({
+      language: input.data.language,
+      spoken: input.data.spoken,
       question: topic, web: lookupWeb(topic), materialExcerpt: reading?.extractedText.slice(0, 2000),
     });
-    return jsonWithVisitor({ answer, web }, 200, session);
+    return jsonWithVisitor({ answer, web, locale }, 200, session);
   } catch (err) {
     if (err instanceof UsageCapError) return fail(err.message, 429);
     if (err instanceof SarvamError) {

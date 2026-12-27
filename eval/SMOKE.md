@@ -23,6 +23,14 @@ These observations use invented study material and disposable workspaces. The hu
 - A question about carbon formation reproduced the empty lesson on a live search. Mixing search results with the answer led to inconsistent interpretations. The direct 105B call now runs independently. With recorded Tavily results, the real model named triple-alpha but also made an inaccurate claim about the stellar stage. The separate fact selector returned nothing. After the final edits, an offline replay matched the highlighted term and question subject to the original 105-character sentence. A match only establishes that the words occur in the retrieved result.
 - Chrome with simulated providers exercised Learn Anything, reading chat and related questions at phone and desktop widths. The app kept the answer on search failure, displayed tables within a scrollable region, persisted quotes and links after reload, and denied a second visitor access. The opt-out and reading shortcuts skipped web lookup.
 
+## Language and chat checks
+
+All four quick actions recovered in Chrome after simulated first-call token cutoffs. One immediate double click saved one question and one answer. The isolated database accepted all 23 REST codes and rejected an unknown code. Tests exercised every language choice with simulated responses and checked that Bulbul receives only its 11 codes.
+
+Eight live Sarvam calls used invented material. 105B returned Hindi text. Mayura translated a sentence into Malayalam. Bulbul generated Malayalam and Odia audio in memory and Saaras returned text in the corresponding scripts with explicit and automatic selection respectively. 105B plus Sarvam Translate returned an Urdu answer. No linguistic accuracy score follows from the script checks.
+
+Chrome tests used a simulated microphone, local voice and provider responses. They covered an editable transcript, original and translated answers, a saved Marathi document, a saved Urdu reply after reload and an explicit translation for playback when no device voice matched. Checked 320, 390 and 1280 px viewport widths.
+
 ## Outstanding checks
 
-Deploy the release, then repeat the full flow with a real account and a physical microphone. Verify Google redirects, email delivery, private S3 access, mobile Safari, answer accuracy and search relevance with fresh results, and the nine applied migrations. Run the human-labelled evaluation before reporting quality scores. See [the data format](data/README.md).
+Deploy the release, then repeat the full flow with a real account and a physical microphone. Verify Google redirects, email delivery, private S3 access, mobile Safari, installed voices, answer accuracy and search relevance with fresh results, and the ten applied migrations. Run the human-labelled evaluation before reporting quality scores. See [the data format](data/README.md).

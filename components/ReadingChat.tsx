@@ -8,13 +8,14 @@ import type { ChatMessageItem } from "@/lib/chat-db";
 import type { MaterialSummary } from "@/lib/materials";
 import { noteRequest } from "@/lib/note-request";
 import { ChatAnswer } from "./ChatAnswer";
+import { names, type Language } from "@/lib/languages";
+import { LanguageSelect } from "./LanguageSelect";
 import { DraftNoteForm } from "./DraftNoteForm";
 
 const prompts = [
   ["Summarise", "Summarise the key ideas in bullet points."],
   ["Teach simply", "Teach me this in simple language, step by step."],
   ["Give an example", "Explain the main idea with an everyday example."],
-  ["हिंदी में समझाएँ", "इसे सरल हिंदी में उदाहरण के साथ समझाइए।"],
 ];
 
 export function ReadingChat({ material, passage, clear }: {
@@ -24,6 +25,8 @@ export function ReadingChat({ material, passage, clear }: {
   const [speaking, setSpeaking] = useState(false);
   const [question, setQuestion] = useState("");
   const [web, setWeb] = useState(true);
+  const [language, setLanguage] = useState<Language | "">("");
+  const [spoken, setSpoken] = useState<Language>();
   const [pending, setPending] = useState("");
   const asking = useRef(false);
   const [stuck, setStuck] = useState(false);
@@ -60,13 +63,14 @@ export function ReadingChat({ material, passage, clear }: {
         url, fallback, {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ passage, question: prompt, web: useWeb }),
+          body: JSON.stringify({ passage, question: prompt, web: useWeb, language: language || undefined,
+            spoken: text === question ? spoken : undefined }),
         },
       );
       if (data.messages?.length !== 2) throw new Error(fallback);
       setMessages((prev) => [...prev, ...data.messages].slice(-50));
       setStuck(data.isStuck);
-      if (prompt === question.trim()) setQuestion("");
+      if (text === question) { setQuestion(""); setSpoken(undefined); }
       requestAnimationFrame(() => latest.current?.scrollIntoView({ block: "start" }));
     } catch (err) {
       setError(err instanceof Error ? err.message : fallback);
@@ -89,7 +93,7 @@ export function ReadingChat({ material, passage, clear }: {
               {m.passage && <blockquote data-selectable="document">{m.passage}</blockquote>}
               <span data-selectable="question">{m.content}</span>
             </> : <>
-              <ChatAnswer text={m.content} web={m.web} />
+              <ChatAnswer text={m.content} web={m.web} locale={m.locale} />
               {m.citedSource && <p className="hint">Earlier reading · {m.citedSource}</p>}
             </>}
           </div>
@@ -99,10 +103,18 @@ export function ReadingChat({ material, passage, clear }: {
           <p className="hint" role="status">Yaad is thinking…</p>
         </div>}
       </div>
+      <label className="reply-language">Answer in
+        <LanguageSelect label="Answer language" value={language} disabled={!!pending || speaking} onChange={setLanguage}
+          auto={{ label: "Match my question", reset: () => setLanguage("") }} />
+      </label>
       {!pending && <div className="prompt-list">
         {prompts.map(([title, prompt]) => (
           <button className="study-btn" key={title} disabled={loading || speaking} onClick={() => ask(prompt, false)}>{title}</button>
         ))}
+        <button className="study-btn" disabled={loading || speaking}
+          onClick={() => ask(language ? "Explain the main points in simple words with an example." : "इसे सरल हिंदी में उदाहरण के साथ समझाइए।", false)}>
+          {language ? "Explain in " + names[language] : "हिंदी में समझाएँ"}
+        </button>
       </div>}
       {error && <p className="error" role="alert">{error}</p>}
       <form className="composer" onSubmit={(event) => { event.preventDefault(); void ask(question); }}>
@@ -110,9 +122,12 @@ export function ReadingChat({ material, passage, clear }: {
           <button type="button" className="study-btn" aria-label="Clear selection" onClick={clear}>×</button>
         </div>}
         <div className="composer-row">
-          <textarea id="doubt-input" aria-label="Ask Yaad" rows={2} maxLength={600}
+          <textarea id="doubt-input" aria-label="Ask Yaad" rows={2} maxLength={600} dir="auto"
             placeholder={passage ? "Ask about the selection…" : "Ask about this reading or a related idea…"}
-            value={question} onChange={(e) => setQuestion(e.target.value)} disabled={!!pending || speaking}
+            value={question} onChange={(e) => {
+              setQuestion(e.target.value);
+              if (!e.target.value) setSpoken(undefined);
+            }} disabled={!!pending || speaking}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault();
@@ -130,7 +145,9 @@ export function ReadingChat({ material, passage, clear }: {
         </label>
         <div className="row-between">
           <VoiceInput disabled={loading || !!pending} onBusy={setSpeaking}
-            onText={(text) => {
+            onText={(text, code) => {
+              setSpoken(code);
+              if (code && (!language || language === spoken)) setLanguage(code);
               setQuestion((prev) => [prev, text].filter(Boolean).join(" "));
               requestAnimationFrame(() => document.getElementById("doubt-input")?.focus());
             }} />

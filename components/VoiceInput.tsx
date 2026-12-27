@@ -4,11 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import { MAX_VOICE_BYTES, RECORD_SECONDS } from "@/lib/speech";
 import { noteRequest } from "@/lib/note-request";
 import { usePlayback } from "./SpeechPlayer";
+import type { Language } from "@/lib/languages";
+import { LanguageSelect } from "./LanguageSelect";
 
 export function VoiceInput({ onText, disabled, onBusy }: {
-  onText: (text: string) => void; disabled?: boolean; onBusy?: (busy: boolean) => void;
+  onText: (text: string, language?: Language) => void; disabled?: boolean; onBusy?: (busy: boolean) => void;
 }) {
   const { stop } = usePlayback();
+  const [language, setLanguage] = useState<Language | "">("");
   const [phase, setPhase] = useState<"ready" | "permission" | "recording" | "sending">("ready");
   const [error, setError] = useState("");
   const [seconds, setSeconds] = useState(RECORD_SECONDS);
@@ -79,10 +82,11 @@ export function VoiceInput({ onText, disabled, onBusy }: {
           if (!file.size || file.size > MAX_VOICE_BYTES) throw new Error("Try recording a short sentence.");
           const body = new FormData();
           body.set("file", file, "voice");
-          const { transcript } = await noteRequest<{ transcript: string }>(
+          if (language) body.set("language", language);
+          const result = await noteRequest<{ transcript: string; language?: Language }>(
             "/api/speech", "Couldn’t transcribe audio. Please try again.", { method: "POST", body, signal },
           );
-          if (!signal.aborted && transcript) onText(transcript);
+          if (!signal.aborted && result.transcript) onText(result.transcript, result.language);
         } catch (err) {
           if (!signal.aborted) setError(err instanceof Error ? err.message : "Transcription failed.");
         } finally {
@@ -109,6 +113,10 @@ export function VoiceInput({ onText, disabled, onBusy }: {
 
   return (
     <div className="voice-row">
+      {phase === "ready" && <label className="mic-choice">Mic
+        <LanguageSelect label="Spoken language" value={language}
+          onChange={setLanguage} auto={{ label: "Auto", reset: () => setLanguage("") }} disabled={disabled} />
+      </label>}
       {phase === "ready" ? (
         <button className="voice-button" type="button" disabled={disabled} onClick={start}>
           <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor"

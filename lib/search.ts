@@ -1,8 +1,11 @@
 import { z } from "zod";
 import { isIP } from "node:net";
+import { replyLanguage } from "./reply-language";
 
 export const topicInput = z.object({
   topic: z.string().trim().min(3).max(300), materialId: z.uuid().optional(),
+  language: replyLanguage.optional(),
+  spoken: replyLanguage.optional(),
 }).strict();
 
 function publicLink(value: string) {

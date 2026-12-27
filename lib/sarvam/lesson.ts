@@ -4,6 +4,8 @@ import { PROMPT_VERSIONS, SIDE_CHAT_SYSTEM } from "../prompts/versions";
 import { readingContext } from "../reading-context";
 import { candidateFacts, matchingFact, selectedFacts, type Lookup, type WebContext } from "../search";
 import { reportFailure } from "../server-failure";
+import { hasBulbul, names, speechLanguage, type Language } from "../languages";
+import { localizeAnswer, questionHint } from "./translate";
 import { isMockAiEnabled, logSarvamCall, SarvamError } from "./client";
 import { mockSideChat } from "./mocks/chat";
 import { CHAT_MODEL, complete105b, runSarvam105bJson } from "./structured";
@@ -15,6 +17,8 @@ type Question = {
   history?: Array<{ role: "user" | "assistant"; content: string }>;
   pastSnippets?: Array<{ title: string; excerpt: string }>;
   web?: Promise<Lookup>;
+  language?: Language;
+  spoken?: Language;
 };
 
 const resultSchema = z.object({
@@ -79,12 +83,18 @@ export async function askTutor(params: Question) {
   const promptVersion = PROMPT_VERSIONS.sideChat;
   if (isMockAiEnabled()) {
     logSarvamCall({ service: "sarvam", model: CHAT_MODEL, latencyMs: 4, status: "mock" });
-    return { ...mockSideChat({ question, pastSnippets: past }), promptVersion, web: undefined };
+    return { ...mockSideChat({ question, pastSnippets: past }), promptVersion, web: undefined, locale: undefined };
   }
 
   const reading = params.materialExcerpt ? readingContext(params.materialExcerpt, question) : null;
+  const detected = params.spoken ?? speechLanguage(question);
+  const language = params.language ?? (hasBulbul(detected) ? undefined : detected);
+  const preference = !language ? "Match the student's requested language."
+    : hasBulbul(language) ? `Write the answer in ${names[language]}, in its native script.`
+    : "Write in English for subsequent translation. Keep the answer under 150 words.";
   const context = JSON.stringify({
     ...reading,
+    questionTranslation: await questionHint(question, detected),
     selection: params.passage?.slice(0, 3000),
     earlierReadings: past.map((p) => ({ title: p.title, excerpt: p.excerpt.slice(0, 700) })),
     history: params.history?.slice(-6).map((m) => ({ role: m.role, content: m.content.slice(0, 800) })),
@@ -94,6 +104,7 @@ export async function askTutor(params: Question) {
     "You are Yaad, a tutor. Answer the student question after </context>.",
     ANSWER_STYLE,
     reading && SIDE_CHAT_SYSTEM,
+    preference,
     "Use the provided context and general knowledge. Explain uncertainty when needed. Never claim to have searched the web.",
   ].filter(Boolean).join("\n");
 
@@ -111,11 +122,15 @@ export async function askTutor(params: Question) {
     return complete([
       "Answer the student question after </context>. Return only the complete answer as Markdown, no JSON.",
       ANSWER_STYLE,
+      preference,
       "Use the reading and selection first when relevant. Distinguish outside knowledge from the document. Never invent missing details or quotations.",
       "Keep the explanation under 150 words and finish every sentence. Include one short example if teaching.",
     ].join("\n"));
   });
-  const web = params.web && await supportingFacts(question, result.answer, await params.web);
+  const [web, locale] = await Promise.all([
+    params.web?.then((lookup) => supportingFacts(question, result.answer, lookup)),
+    localizeAnswer(result.answer, language),
+  ]);
   const labels = [
     reading?.partial && "*Based on selected sections of a long document.*",
     reading && !result.supported && (web
@@ -129,5 +144,6 @@ export async function askTutor(params: Question) {
     cited_source: past.find((p) => p.title === result.cited_source)?.title ?? null,
     promptVersion,
     web,
+    locale,
   };
 }

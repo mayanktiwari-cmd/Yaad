@@ -61,7 +61,7 @@ export function DocumentViewer({ initial, material, expanded, setExpanded }: {
           <span className="doc-label">{material.isDemo ? "Sample reading" : isPdf ? "PDF" : material.sourceType === "arxiv" ? "Research paper" : "Book page"}</span>
           <h1>{material.title}</h1>
         </div>
-        <Listen label="Listen to reading" text={material.extractedText} />
+        <Listen label="Listen to reading" text={material.extractedText} language={material.language} />
         {!expanded && <button className="study-btn" aria-expanded={!collapsed}
           onClick={() => setCollapsed(!collapsed)}>{collapsed ? "Show document" : "Collapse"}</button>}
       </div>
@@ -85,7 +85,7 @@ export function DocumentViewer({ initial, material, expanded, setExpanded }: {
         </div>
         <div ref={frame} className="doc-scroll" tabIndex={0} data-selectable="document">
           {text || !src ? (
-            <div className="doc-text" style={{ fontSize: `${zoom / 100}rem` }}>
+            <div className="doc-text" dir="auto" lang={material.language} style={{ fontSize: `${zoom / 100}rem` }}>
               {material.extractedText.split(/\n{2,}/).map((para, i) => <p key={i}>{para}</p>)}
             </div>
           ) : isPdf ? (
