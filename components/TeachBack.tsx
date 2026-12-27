@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { noteRequest } from "@/lib/note-request";
 import { learnerText, type Assessment } from "@/lib/teach";
+import { LiveTutor } from "./LiveTutor";
 import { Listen } from "./SpeechPlayer";
 import { VoiceInput } from "./VoiceInput";
 
@@ -93,6 +94,8 @@ export function TeachBack({ id }: { id: string }) {
         </div> : <span>The follow-up is unavailable. Review the quotes and try again.</span>)}
       </div>}
       {ready && !done && <>
+        <LiveTutor materialId={id} disabled={busy || speaking} onBusy={setSpeaking}
+          onDone={(spoken) => { if (spoken) setAnswer((before) => [before, spoken].filter(Boolean).join(" ").slice(0, remaining)); }} />
         <label className="field-label">{result ? `Add to your explanation · ${remaining} characters left` : "Your explanation"}
           <textarea className="text-input" rows={4} maxLength={remaining} value={answer}
             disabled={busy || speaking} placeholder="Speak or type what you remember…"

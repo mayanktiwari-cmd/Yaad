@@ -241,3 +241,13 @@ Sticky notes and notebook pages have a Dictate button. Sarvam Dictate removes fi
 Teach it back, quizzes and chat keep Saaras. Tidying an explanation would hide the mistakes Prism needs to find.
 
 94 tests, lint, typecheck and build passed. Chrome used a fake microphone with generated English speech against the real API. The note appeared 2.9 seconds after recording stopped, saved and survived a reload. A generated Hinglish clip was checked through the API. A physical microphone still needs testing. To test: Notes → Notebook → Dictate, speak, stop, edit, save. No new dependencies or migrations.
+
+## Live tutor with Sarvam Voice Agents — 28 Dec
+
+Teach it back has **Talk it through live**. The agent receives the reading and its key ideas, asks about them aloud and shows a transcript. When the call ends, the student's own words go into the editable answer box and Prism checks them as usual. Yaad stores no audio. The feature is hidden until the three agent ids in VOICE_AGENT.md are set.
+
+- The browser asks our server for a call. The server ignores ids sent by the browser, counts the call against the daily cap and returns Sarvam's single-use address. The key stays on the server. The dashboard's widget snippet is not used because it carries the key in the page.
+- `@sarvam/voice-agents-sdk` 0.0.42 is the official SDK, loaded only when a call starts. It lists Node as a peer dependency, so `.npmrc` turns off automatic peer installs. Otherwise npm adds a second Node that takes over project scripts.
+- The SDK's docs import `Role` from its browser build, which does not export it. The code compares the value instead.
+
+96 tests, lint, typecheck and build passed. Chrome ran the real SDK against a simulated Sarvam voice server: connect, microphone audio, four turns, hang-up, then real Prism grading. No real agent has been called yet. That needs the owner's agent ids. No migrations.
