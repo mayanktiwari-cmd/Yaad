@@ -1,5 +1,6 @@
 "use client";
 
+import { flashcard } from "@/lib/workspace";
 import { NotebookPicker } from "./NotebookPicker";
 import { addToNotebook, type NotebookTarget } from "@/lib/notebooks";
 import { Translate } from "./Translate";
@@ -59,12 +60,17 @@ export function SelectionMenu({ materialId, language, onAsk }: {
     };
   }, [busy]);
 
-  async function saveClip(kind: "sticky" | "notebook") {
+  async function saveClip(kind: "sticky" | "notebook" | "card") {
     if (!clip || busy) return;
     setBusy(true);
     try {
       const section = { title: title.trim() || deriveMaterialTitle(clip.text), body: clip.text };
-      if (target) {
+      if (kind === "card") {
+        const front = flashcard(clip.text);
+        if (!front) throw new Error("Select a short phrase or sentence.");
+        await save({ kind: "sticky", materialId, title: front, header: "Flashcard", body: clip.text });
+        setStatus("Flashcard saved in Sticky notes");
+      } else if (target) {
         await addToNotebook(target, section);
         setStatus("Added to " + target.title);
       } else {
@@ -102,6 +108,7 @@ export function SelectionMenu({ materialId, language, onAsk }: {
           setClip(null);
           window.getSelection()?.removeAllRanges();
         }} />
+        {!target && flashcard(clip.text) && <button disabled={busy} onClick={() => saveClip("card")}>+ Flashcard</button>}
         {!target && <button disabled={busy || long} onClick={() => saveClip("sticky")}>+ Sticky note</button>}
         <button disabled={busy || long} onClick={() => saveClip("notebook")}>{target ? "Add to notebook" : "+ Notebook"}</button>
         {clip.source && <button disabled={busy || clip.text.length > 3000} onClick={() => {

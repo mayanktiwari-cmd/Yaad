@@ -1,3 +1,4 @@
+import { getDbClient } from "@/lib/db";
 import { noteCursor } from "@/lib/note-page";
 import { getMaterialForVisitor } from "@/lib/materials-db";
 import { quoteExistsInText } from "@/lib/quote-check";
@@ -48,8 +49,17 @@ export async function GET(request: Request) {
       }
       return jsonWithVisitor(await listNotebookTargets(auth.session.visitorId, after), 200, auth.session);
     }
-    const page = await listNotesForVisitor(auth.session.visitorId, kind, cursor.data);
-    return jsonWithVisitor(page, 200, auth.session);
+    const owner = auth.session.visitorId;
+    const folder = params.get("folder") ?? "";
+    const id = params.get("id") ?? undefined;
+    if (folder.length > 60 || (id && !z.string().uuid().safeParse(id).success)) {
+      return jsonWithVisitor({ error: "Invalid note filter." }, 400, auth.session);
+    }
+    const page = await listNotesForVisitor(owner, kind, cursor.data, folder, id);
+    if (cursor.data) return jsonWithVisitor(page, 200, auth.session);
+    const { data, error } = await getDbClient().rpc("note_folders", { p_owner: owner });
+    if (error) throw new DataFailure("Folders", error.code);
+    return jsonWithVisitor({ ...page, folders: z.array(z.string()).parse(data) }, 200, auth.session);
   } catch (err) {
     return jsonWithVisitor(
       { error: reportFailure("GET notes", err, "Could not load notes.") },

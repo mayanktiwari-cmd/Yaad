@@ -12,6 +12,7 @@ const noteRowSchema = z.object({
   material_id: z.string().uuid().nullable().optional(),
   idea_id: z.string().uuid().nullable().optional(),
   kind: z.enum(NOTE_KINDS),
+  folder: z.string().optional(),
   title: z.string(),
   header: z.string(),
   body: z.string(),
@@ -26,6 +27,7 @@ export interface NoteItem {
   materialId: string | null;
   ideaId: string | null;
   kind: NoteKind;
+  folder?: string;
   title: string;
   header: string;
   body: string;
@@ -41,6 +43,7 @@ function toNoteItem(r: z.infer<typeof noteRowSchema>): NoteItem {
     materialId: r.material_id ?? null,
     ideaId: r.idea_id ?? null,
     kind: r.kind,
+    folder: r.folder ?? "",
     title: r.title,
     header: r.header,
     body: r.body,
@@ -55,15 +58,19 @@ export async function listNotesForVisitor(
   visitorId: string,
   kind?: NoteKind,
   cursor?: [string, string],
+  folder?: string,
+  id?: string,
 ): Promise<NotePage> {
   const db = getDbClient();
   let query = db
     .from("notes")
-    .select("id, material_id, idea_id, kind, title, header, body, footer, source_quote, created_at, updated_at")
+    .select("id, material_id, idea_id, kind, folder, title, header, body, footer, source_quote, created_at, updated_at")
     .eq("visitor_id", visitorId)
     .order("updated_at", { ascending: false })
     .order("id", { ascending: false })
     .limit(NOTE_PAGE_SIZE + 1);
+  if (folder) query = query.eq("folder", folder);
+  if (id) query = query.eq("id", id);
   if (kind) query = query.eq("kind", kind);
   if (cursor) {
     const [updated, id] = cursor;
@@ -148,7 +155,7 @@ export async function updateNoteForVisitor(
   if (input.updatedAt) query = query.eq("updated_at", input.updatedAt);
   if ("append" in input) query = query.eq("kind", "notebook");
   const { data, error } = await query
-    .select("id, material_id, idea_id, kind, title, header, body, footer, source_quote, created_at, updated_at")
+    .select("id, material_id, idea_id, kind, folder, title, header, body, footer, source_quote, created_at, updated_at")
     .maybeSingle();
   if (error) throw new DataFailure("Could not update note", error.code);
   if (!data && input.updatedAt) throw new NotebookConflict();

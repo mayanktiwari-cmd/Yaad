@@ -1,5 +1,6 @@
 "use client";
 
+import { NoteTools } from "./NoteTools";
 import { CopyToNotebook } from "./NotebookPicker";
 import { Translate } from "./Translate";
 import { Listen } from "./SpeechPlayer";
@@ -13,9 +14,12 @@ import { NoteBody } from "./NoteBody";
 import type { MaterialOption } from "@/lib/materials";
 import type { NoteItem, NoteKind } from "@/lib/notes-db";
 
-export function NotesManager() {
+export function NotesManager({ initialTab, initialId }: { initialTab: NoteKind; initialId?: string }) {
+  const [folder, setFolder] = useState("");
+  const [focus, setFocus] = useState(initialId);
+  const [folders, setFolders] = useState<string[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
-  const [tab, setTab] = useState<NoteKind>("ai");
+  const [tab, setTab] = useState<NoteKind>(initialTab);
   const [notes, setNotes] = useState<NoteItem[]>([]);
   const [materials, setMaterials] = useState<MaterialOption[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
@@ -31,12 +35,15 @@ export function NotesManager() {
     const { signal } = controller;
     const fallback = "Your notes couldn’t load. Try again in a moment.";
     const params = new URLSearchParams({ kind: tab });
+    if (folder) params.set("folder", folder);
+    if (focus) params.set("id", focus);
     if (cursor) params.set("cursor", cursor);
-    noteRequest<NotePage>(`/api/notes?${params}`, fallback, { signal })
-      .then(({ notes, nextCursor }) => {
+    noteRequest<NotePage & { folders?: string[] }>(`/api/notes?${params}`, fallback, { signal })
+      .then(({ notes, nextCursor, folders }) => {
         if (!Array.isArray(notes)) throw new Error(fallback);
         if (!signal.aborted) {
           setNotes((previous) => cursor ? [...previous, ...notes] : notes);
+          if (folders) setFolders(folders);
           setNextCursor(nextCursor);
           setError(null);
         }
@@ -48,7 +55,7 @@ export function NotesManager() {
         if (!signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [tab, cursor, retry]);
+  }, [tab, cursor, retry, folder, focus]);
 
   useEffect(() => {
     if (tab !== "sticky") return;
@@ -68,7 +75,7 @@ export function NotesManager() {
     return () => controller.abort();
   }, [tab, retry]);
 
-  const filtered = notes.filter((n) => n.kind === tab);
+  const filtered = notes.filter(n => n.kind === tab && (!folder || n.folder === folder) && (!focus || focus === n.id));
 
   return (
     <div className="stack">
@@ -92,6 +99,8 @@ export function NotesManager() {
               setError(null);
               setCursor(null);
               setNextCursor(null);
+              setFocus(undefined);
+              setFolder("");
               setNotes([]);
               setEditing(null);
               setTab(key);
@@ -151,6 +160,19 @@ export function NotesManager() {
         </div>
       )}
 
+      <datalist id="subjects">{folders.map(f => <option key={f}>{f}</option>)}</datalist>
+      {focus && <button className="secondary-btn" onClick={() => setFocus(undefined)}>Show all notes</button>}
+      {!focus && (folders.length > 0 || folder) && <label>Subject folder
+        <select className="text-input" value={folder} onChange={e => {
+          setFolder(e.target.value);
+          setCursor(null);
+          setNotes([]);
+          setLoading(true);
+        }}>
+          <option value="">All subjects</option>
+          {folders.map(f => <option key={f}>{f}</option>)}
+        </select>
+      </label>}
       {filtered.map((n) => editing === n.id && n.kind !== "ai" ? (
         <ManualNoteForm key={n.id} tab={n.kind} edit={n} loading={false} materials={[]}
           onCancel={() => setEditing(null)}
@@ -171,7 +193,8 @@ export function NotesManager() {
             )}
           </div>
           {n.header && <p className="material-meta">{n.header}</p>}
-          {n.kind === "notebook" ? (
+          {n.header === "Flashcard" ? <details><summary>Reveal answer</summary><p>{n.body}</p></details>
+          : n.kind === "notebook" ? (
             <NoteBody text={n.body} />
           ) : (
             <p className="material-snippet">{n.body}</p>
@@ -179,6 +202,10 @@ export function NotesManager() {
           {n.sourceQuote && n.sourceQuote !== n.body && <blockquote className="quote">“{n.sourceQuote}”</blockquote>}
           <Listen label="Listen to note" text={[n.title, n.header, n.body, n.footer].filter(Boolean).join("\n")} />
           <Translate text={[n.title, n.header, n.body, n.footer].filter(Boolean).join("\n")} />
+          <NoteTools note={n} onMove={() => {
+            setCursor(null);
+            setRetry(count => count + 1);
+          }} />
           <CopyToNotebook note={n} onSaved={(saved) => {
             if (tab === "notebook") setNotes((prev) => [saved, ...prev.filter((item) => item.id !== saved.id)]);
           }} />

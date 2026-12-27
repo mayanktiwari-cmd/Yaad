@@ -193,3 +193,7 @@ Home prioritises due reviews and recent gaps and shows saved connections. Try Te
 ## Coach learners over three teach-back rounds — 28 Dec
 
 Start practice, speak or type, check, then answer a follow-up. Only learner responses contribute to cumulative grading. Finish for the coverage recap. Rounds stay in memory. 84 tests, lint, typecheck and build passed.
+
+## Organise notes and compare saved readings — 28 Dec
+
+Highlight a short sentence for a flashcard in Sticky notes. Save a subject, filter by folder or use Print / Save PDF. Search Library for chats, notes or readings. Select two or three readings for a comparison of their opening excerpts. 86 tests, lint, typecheck, build and two disposable database scripts passed. Chrome checked comparison, folder lookup, search and tutoring with simulated providers.
