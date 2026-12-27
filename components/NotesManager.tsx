@@ -105,7 +105,7 @@ export function NotesManager() {
       {tab === "ai" && (
         <div className="card row-between">
           <span>Select a passage in Read, then choose “Still don’t get it” to draft a note.</span>
-          <Link className="secondary-btn" href="/">Go to Read</Link>
+          <Link className="secondary-btn" href="/read">Go to Read</Link>
         </div>
       )}
       {tab === "sticky" && libraryError && (
@@ -165,7 +165,7 @@ export function NotesManager() {
             {n.kind !== "ai" && <button className="secondary-btn" disabled={editing !== null}
               onClick={() => setEditing(n.id)}>Edit</button>}
             {n.materialId && (
-              <Link href={`/?id=${encodeURIComponent(n.materialId)}`} className="inline-link">
+              <Link href={`/read?id=${encodeURIComponent(n.materialId)}`} className="inline-link">
                 Open source
               </Link>
             )}

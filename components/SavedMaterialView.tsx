@@ -1,5 +1,6 @@
 "use client";
 
+import type { Position } from "@/lib/positions";
 import { SpeechPlayer } from "./SpeechPlayer";
 
 import Link from "next/link";
@@ -15,6 +16,7 @@ import { SelectionMenu } from "./SelectionMenu";
 import { noteRequest } from "@/lib/note-request";
 
 export function SavedMaterialView({ id }: { id: string }) {
+  const [position, setPosition] = useState<Position | null>();
   const [expanded, setExpanded] = useState(false);
   const [material, setMaterial] = useState<MaterialSummary | null>(null);
   const [selectedPassage, setSelectedPassage] = useState("");
@@ -23,11 +25,13 @@ export function SavedMaterialView({ id }: { id: string }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    noteRequest<{ material: MaterialSummary }>(
+    noteRequest<{ material: MaterialSummary; position?: Position | null }>(
       `/api/materials/${encodeURIComponent(id)}`, "Could not load this reading.", { signal: controller.signal },
     )
-      .then(({ material }) => {
-        if (!controller.signal.aborted) setMaterial(material);
+      .then(({ material, position }) => {
+        if (controller.signal.aborted) return;
+        setPosition(position);
+        setMaterial(material);
       })
       .catch((err: unknown) => {
         if (err instanceof Error && err.name === "AbortError") return;
@@ -51,7 +55,7 @@ export function SavedMaterialView({ id }: { id: string }) {
         <p className="error" role="alert">
           {error ?? "Material not found."}
         </p>
-        <Link href="/" className="clear-btn">
+        <Link href="/read" className="clear-btn">
           Add a new page
         </Link>
       </div>
@@ -61,7 +65,7 @@ export function SavedMaterialView({ id }: { id: string }) {
   return (
     <SpeechPlayer>
     <div className="study-reader">
-      <DocumentViewer material={material} expanded={expanded} setExpanded={setExpanded} />
+      <DocumentViewer initial={position} material={material} expanded={expanded} setExpanded={setExpanded} />
       <ReadingChat material={material} passage={selectedPassage} clear={() => setSelectedPassage("")} />
       <TeachBack id={material.id} />
       <SelectionMenu materialId={material.id} onAsk={(text) => {
@@ -81,7 +85,7 @@ export function SavedMaterialView({ id }: { id: string }) {
           <QuizPanel materialId={material.id} />
         </div>
       </details>
-      <Link href="/" className="clear-btn">Add another page or paper</Link>
+      <Link href="/read" className="clear-btn">Add another page or paper</Link>
     </div>
     </SpeechPlayer>
   );

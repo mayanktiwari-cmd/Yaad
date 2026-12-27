@@ -115,3 +115,9 @@ Visit /login for verified email registration, login, logout or Try demo. Google 
 Signed-in visitors see a skippable setup once. Name and profession are editable in Profile, with 60 and 80 character limits enforced by the form, API and database. Delete my data now clears the profile. Appearance lives only in Profile. The document head reads the theme before rendering and CSS handles the system default.
 
 54 tests, lint, typecheck and build passed. In isolated Chrome with two test sessions, verified first setup and repeat entry, saved details, Night across pages, isolation and deletion. Apply the profiles migration with the next deployment.
+
+## Home and resume — 27 Dec
+
+The brand opens Home and Read opens /read. Old reading links redirect. The new shelf shows three recent reads with local times. Book, research and PDF start the same reader with distinct defaults. The fourth entry is reserved for the following search stage. Motion uses CSS and IntersectionObserver with reduced-motion support. A proxy establishes the signed guest cookie before the first page starts parallel requests.
+
+Apply the positions migration. Open a long reading, scroll, leave via the brand, then reopen the shelf entry. Real Chrome restored paragraph 15 at 670px and page 2 of a generated PDF at 225px after reload. Pagehide and hidden tabs use keepalive. Different owners and older timestamps could not overwrite a position. 55 tests, lint, typecheck and build passed. Phone sign-in was explicitly skipped.

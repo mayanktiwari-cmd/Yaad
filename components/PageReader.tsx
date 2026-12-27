@@ -52,7 +52,7 @@ export function PageReader({
     const id = await saveReading(original ?? uploadBlob, {
       title: title.trim() || undefined, extractedText: text, sourceType, language, pageCount: count,
     }, signal);
-    if (!signal.aborted) router.push(`/?id=${encodeURIComponent(id)}`);
+    if (!signal.aborted) router.push(`/read?id=${encodeURIComponent(id)}`);
   }
 
   async function handleReadPage() {

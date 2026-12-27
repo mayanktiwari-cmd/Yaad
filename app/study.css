@@ -212,3 +212,10 @@ body:has(.speech-bar) .main { padding-bottom: 15rem; }
 
 .account { max-width: 30rem; margin: auto; }
 .account p { margin: 0; }
+
+.account button, .card .send-btn, .clip-status button {
+  min-height: 44px; border-radius: .65rem; padding: .55rem 1rem;
+  font: inherit; font-weight: 600; cursor: pointer; border: 1px solid var(--border);
+  color: var(--text); background: var(--background);
+}
+.card .send-btn { background: color-mix(in srgb, var(--accent) 72%, var(--text)); color: var(--on-accent); }

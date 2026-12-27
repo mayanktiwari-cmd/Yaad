@@ -50,7 +50,7 @@ export function Account({ url, publishableKey }: { url?: string; publishableKey?
     try {
       if (action === "demo") {
         const { materialId } = await noteRequest<{ materialId: string }>("/api/demo", "Couldn’t open the sample.", { method: "POST" });
-        router.push("/?id=" + encodeURIComponent(materialId));
+        router.push("/read?id=" + encodeURIComponent(materialId));
         return;
       }
       if (!client) throw new Error("Sign-in unavailable.");

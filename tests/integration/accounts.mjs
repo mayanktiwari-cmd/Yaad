@@ -31,3 +31,11 @@ assert.equal((await a("notes/" + id, "PATCH", {
   append: { title: "New", body: "Other" }, updatedAt: saved.body.note.updatedAt,
 })).status, 404);
 assert.equal((await b("notes")).body.notes.find((n) => n.id === id)?.body, body);
+
+const point = { id: materialId, paragraph: 2, page: 1, fraction: 0.25, horizontal: 0,
+  zoom: 100, text_mode: true, closed: true, at: new Date().toISOString() };
+assert.equal((await a("positions", "POST", point)).status, 404);
+assert.equal((await b("positions", "POST", point)).status, 200);
+assert.equal((await b("positions", "POST", { ...point, paragraph: 0, at: "2020-01-01T00:00:00.000Z" })).status, 200);
+assert.equal((await b("positions")).body.readings[0].paragraph, 2);
+assert.equal((await a("positions")).body.readings.some((item) => item.material_id === materialId), false);

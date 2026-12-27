@@ -200,7 +200,7 @@ export function ReviseBoard() {
                     </p>
                   </div>
                   {item.materialId && (
-                    <Link href={`/?id=${encodeURIComponent(item.materialId)}`} className="inline-link">
+                    <Link href={`/read?id=${encodeURIComponent(item.materialId)}`} className="inline-link">
                       Open
                     </Link>
                   )}

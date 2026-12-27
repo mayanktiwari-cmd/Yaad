@@ -95,7 +95,7 @@ export function ConnectsStrip({ materialId }: { materialId: string }) {
       {links.map((link) => (
         <div key={link.id} className="subcard stack">
           <div className="row-between">
-            <Link href={`/?id=${encodeURIComponent(link.targetMaterialId)}`} className="inline-link">
+            <Link href={`/read?id=${encodeURIComponent(link.targetMaterialId)}`} className="inline-link">
               {link.targetTitle}
             </Link>
             <span className="pill">{Math.round(link.probability * 100)}%</span>

@@ -63,6 +63,7 @@ export async function deleteAllVisitorData(visitorId: string): Promise<void> {
   }
   const tables = [
     "study_profiles",
+    "reading_positions",
     "teach_rubrics",
     "links",
     "attempts",

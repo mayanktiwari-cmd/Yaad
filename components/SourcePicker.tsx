@@ -7,9 +7,9 @@ import { PageReader } from "./PageReader";
 
 type SourceTab = "photo" | "pdf" | "arxiv";
 
-export function SourcePicker() {
+export function SourcePicker({ initial = "photo" }: { initial?: SourceTab }) {
   const router = useRouter();
-  const [tab, setTab] = useState<SourceTab>("photo");
+  const [tab, setTab] = useState<SourceTab>(initial);
   const [uploadNumber, setUploadNumber] = useState(0);
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [pdfError, setPdfError] = useState<string | null>(null);
@@ -61,7 +61,7 @@ export function SourcePicker() {
       if (!res.ok || !data.material?.id) {
         throw new Error(data.error ?? "Could not import arXiv paper.");
       }
-      router.push(`/?id=${encodeURIComponent(data.material.id)}`);
+      router.push(`/read?id=${encodeURIComponent(data.material.id)}`);
     } catch (err) {
       setArxivError(err instanceof Error ? err.message : "Could not import paper.");
       setArxivBusy(false);
@@ -77,7 +77,7 @@ export function SourcePicker() {
       if (!res.ok || !data.materialId) {
         throw new Error(data.error ?? "Could not load sample demo.");
       }
-      router.push(`/?id=${encodeURIComponent(data.materialId)}`);
+      router.push(`/read?id=${encodeURIComponent(data.materialId)}`);
     } catch (err) {
       setDemoError(err instanceof Error ? err.message : "Could not load demo.");
       setDemoBusy(false);

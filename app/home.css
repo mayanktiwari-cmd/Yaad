@@ -1,0 +1,56 @@
+.home { display: grid; gap: clamp(1.8rem, 4vw, 3.2rem); padding-bottom: 2rem; }
+.welcome {
+  background: #191e39; color: #fff9f0; border-radius: 1.5rem;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: clamp(1.4rem, 5vw, 3.6rem); overflow: hidden;
+}
+.wordmark { display: inline-block; font-size: 1.2rem; font-weight: 750; letter-spacing: -.04em; color: #ffaf70; }
+.welcome h1 { font: 500 clamp(2.1rem, 5.3vw, 4.65rem)/1.02 Georgia, serif; letter-spacing: -.046em; margin: 1rem 0; }
+.welcome em { color: #ffb37a; }
+.welcome p { color: #dedee9; max-width: 42ch; margin: 1rem 0 1.5rem; font-size: 1.05rem; }
+.book-art { width: 40%; flex: none; display: none; }
+.home-actions { display: flex; gap: .65rem; flex-wrap: wrap; align-items: center; }
+.home-actions :is(a, button) {
+  display: inline-flex; align-items: center; justify-content: center; gap: .6rem;
+  color: inherit; font: inherit; font-weight: 600; font-size: .94rem; min-height: 46px;
+  border: 1px solid #777a92; background: transparent; padding: .55rem 1rem;
+  text-decoration: none; border-radius: .75rem; cursor: pointer;
+}
+.home-actions a:first-child { color: #171b31; background: #ffa466; border-color: transparent; }
+.home-actions a:last-child { border-color: transparent; padding-inline: .4rem; text-decoration: underline; text-underline-offset: 4px; }
+.home-actions :is(a,button):hover { border-color: #ffe4cd; }
+.shelf { min-width: 0; }
+.shelf h2 { margin: 0; font-size: clamp(1.2rem, 2.5vw, 1.6rem); letter-spacing: -.034em; }
+.shelf p, .shelf time, .modes span { color: var(--muted); margin: .4rem 0 0; }
+.modes, .recent { display: grid; gap: .85rem; margin-top: 1rem; }
+.shelf :is(.modes,.recent) a {
+  display: flex; flex-direction: column; gap: .35rem; padding: 1.3rem;
+  border-radius: 1rem; background: var(--surface); border: 1px solid var(--border);
+  text-decoration: none; color: var(--text); overflow-wrap: anywhere;
+}
+.shelf small, .shelf svg { color: color-mix(in srgb, var(--accent) 74%, var(--text)); font-weight: 650; }
+.modes svg { margin-bottom: .65rem; }
+.shelf strong { font-size: 1.1rem; letter-spacing: -.018em; line-height: 1.35; }
+.shelf time { font-size: .88rem; margin-top: auto; }
+.shelf :is(.modes,.recent) a:hover { border-color: var(--accent); }
+@media (min-width: 42rem) {
+  .book-art { display: block; }
+  .modes { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .recent { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+@media (min-width: 62rem) { .modes { grid-template-columns: repeat(4,minmax(0,1fr)); } }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes appear { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  .wordmark, .welcome h1, .book-art, .shelf.arrived { animation: appear .45s ease-out both; }
+  .welcome h1 { animation-delay: .08s; }
+  .book-art { animation-delay: .16s; }
+  .shelf a { transition: transform .18s, border-color .18s; }
+  .shelf :is(.modes,.recent) a:hover { transform: translateY(-3px); }
+}
+@media (max-width: 41.99rem) {
+  .welcome { position: relative; }
+  .home-actions a:last-child { position: absolute; right: 1.15rem; top: .85rem; }
+  .home-actions :is(a,button) { padding-inline: .85rem; }
+  .welcome h1 { margin-top: 1.35rem; }
+  .shelf .row-between { gap: .25rem; }
+}

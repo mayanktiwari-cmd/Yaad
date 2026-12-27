@@ -1,23 +1,9 @@
-import { SavedMaterialView } from "@/components/SavedMaterialView";
-import { SourcePicker } from "@/components/SourcePicker";
+import { redirect } from "next/navigation";
+import { Home } from "@/components/Home";
+import "./home.css";
 
-export default async function HomePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ id?: string }>;
-}) {
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ id?: string }> }) {
   const { id } = await searchParams;
-
-  if (id) return <SavedMaterialView key={id} id={id} />;
-  return (
-    <section>
-      <div className="page-narrow">
-        <h1 className="page-title">Read</h1>
-        <p className="tagline">
-          Read a page or a paper, and actually remember it.
-        </p>
-        <SourcePicker />
-      </div>
-    </section>
-  );
+  if (typeof id === "string" && id) redirect("/read?id=" + encodeURIComponent(id));
+  return <Home />;
 }

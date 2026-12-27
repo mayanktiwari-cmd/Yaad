@@ -82,7 +82,7 @@ export function LibraryList() {
               ? "No saved material or notes matched that search."
               : "No saved pages yet. Scan a page or import a paper on Read."}
           </p>
-          <Link href="/" className="action-btn">
+          <Link href="/read" className="action-btn">
             Go to Read
           </Link>
         </div>
@@ -93,7 +93,7 @@ export function LibraryList() {
         materials.map((item) => (
           <Link
             key={item.id}
-            href={`/?id=${encodeURIComponent(item.id)}`}
+            href={`/read?id=${encodeURIComponent(item.id)}`}
             className="card material-link"
           >
             <div className="row-between">
