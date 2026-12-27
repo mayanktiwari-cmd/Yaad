@@ -13,7 +13,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const auth = getVisitorOrError(request);
+  const auth = await getVisitorOrError(request);
   if (!auth.ok) return auth.response;
 
   const params = new URL(request.url).searchParams;
@@ -32,7 +32,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const auth = getVisitorOrError(request);
+  const auth = await getVisitorOrError(request);
   if (!auth.ok) return auth.response;
 
   const invalidFile = () => jsonWithVisitor({ error: "Choose a valid image or PDF up to 5 MB." }, 400, auth.session);

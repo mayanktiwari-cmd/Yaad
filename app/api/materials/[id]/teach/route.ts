@@ -14,7 +14,7 @@ const input = z.discriminatedUnion("step", [
 ]);
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const auth = getVisitorOrError(request);
+  const auth = await getVisitorOrError(request);
   if (!auth.ok) return auth.response;
   const owner = auth.session.visitorId;
   const reply = (data: object, status = 200) => jsonWithVisitor(data, status, auth.session);

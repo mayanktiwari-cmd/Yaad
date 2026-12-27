@@ -4,7 +4,20 @@
     "production": {},
     "preview": {}
   },
-  "backend": {},
+  "backend": {
+    "auth": {
+      "appName": "Yaad",
+      "emailAndPassword": {
+        "enabled": true,
+        "minPasswordLength": 10,
+        "requireEmailVerification": true
+      },
+      "emailVerification": {
+        "sendOnSignUp": true,
+        "sendOnSignIn": true
+      }
+    }
+  },
   "deploy": {
     "install": "npm ci",
     "build": "npx @aws-amplifygen3/adapter-nextjs",

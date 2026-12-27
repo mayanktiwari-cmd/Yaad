@@ -26,7 +26,7 @@ export async function PATCH(
 ) {
   const { id } = await context.params;
   if (!isUuid(id)) return Response.json({ error: "Invalid note id." }, { status: 400 });
-  const auth = getVisitorOrError(request);
+  const auth = await getVisitorOrError(request);
   if (!auth.ok) return auth.response;
 
   let body: unknown;

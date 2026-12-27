@@ -15,7 +15,7 @@ export async function GET(
 ) {
   const { id } = await context.params;
   if (!isUuid(id)) return Response.json({ error: "Invalid material id." }, { status: 400 });
-  const auth = getVisitorOrError(request);
+  const auth = await getVisitorOrError(request);
   if (!auth.ok) return auth.response;
 
   try {
@@ -36,7 +36,7 @@ export async function POST(
 ) {
   const { id } = await context.params;
   if (!isUuid(id)) return Response.json({ error: "Invalid material id." }, { status: 400 });
-  const auth = getVisitorOrError(request);
+  const auth = await getVisitorOrError(request);
   if (!auth.ok) return auth.response;
 
   try {

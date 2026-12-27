@@ -1,16 +1,23 @@
+import { verifiedAccount } from "./account";
 import { NextResponse } from "next/server";
 import { reportFailure } from "./server-failure";
 import { resolveVisitorFromRequest } from "./visitor";
 
 export interface VisitorSession {
   visitorId: string;
+  signedIn?: boolean;
   setCookieHeader: string | null;
 }
 
-export function getVisitorOrError(
+export async function getVisitorOrError(
   request: Request,
-): { ok: true; session: VisitorSession } | { ok: false; response: NextResponse } {
+): Promise<{ ok: true; session: VisitorSession } | { ok: false; response: NextResponse }> {
   try {
+    const owner = await verifiedAccount(request);
+    if (owner === null) {
+      return { ok: false, response: NextResponse.json({ error: "Session expired. Sign in again." }, { status: 401 }) };
+    }
+    if (owner) return { ok: true, session: { visitorId: owner, signedIn: true, setCookieHeader: null } };
     return { ok: true, session: resolveVisitorFromRequest(request) };
   } catch (err) {
     const message = reportFailure("visitor", err, "Could not start your session. Please try again later.");

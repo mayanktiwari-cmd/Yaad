@@ -33,7 +33,7 @@ test("a missing signing secret returns a readable session error and logs the cau
   const previous = process.env.VISITOR_SECRET;
   delete process.env.VISITOR_SECRET;
   try {
-    const result = getVisitorOrError(new Request("http://localhost/api/notes"));
+    const result = await getVisitorOrError(new Request("http://localhost/api/notes"));
     assert.equal(result.ok, false);
     assert.equal(result.response.status, 500);
     assert.deepEqual(await result.response.json(), {

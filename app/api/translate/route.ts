@@ -6,7 +6,7 @@ import { getVisitorOrError, jsonWithVisitor } from "@/lib/visitor-http";
 import { reportFailure } from "@/lib/server-failure";
 
 export async function POST(request: Request) {
-  const auth = getVisitorOrError(request);
+  const auth = await getVisitorOrError(request);
   if (!auth.ok) return auth.response;
   const { session } = auth;
   const fail = (error: string, status: number) => jsonWithVisitor({ error }, status, session);

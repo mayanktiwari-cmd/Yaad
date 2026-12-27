@@ -12,7 +12,7 @@ export const runtime = "nodejs";
 const passage = z.object({ language: z.enum(languages).optional(), text: z.string().trim().min(1).max(MAX_SPEECH_CHARS) });
 
 export async function POST(request: Request) {
-  const auth = getVisitorOrError(request);
+  const auth = await getVisitorOrError(request);
   if (!auth.ok) return auth.response;
   const { session } = auth;
   const fail = (error: string, status = 400) => jsonWithVisitor({ error }, status, session);

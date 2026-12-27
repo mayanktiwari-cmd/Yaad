@@ -27,7 +27,7 @@ const createNoteSchema = z.object({
 });
 
 export async function GET(request: Request) {
-  const auth = getVisitorOrError(request);
+  const auth = await getVisitorOrError(request);
   if (!auth.ok) return auth.response;
 
   const params = new URL(request.url).searchParams;
@@ -60,7 +60,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const auth = getVisitorOrError(request);
+  const auth = await getVisitorOrError(request);
   if (!auth.ok) return auth.response;
 
   let body: unknown;

@@ -14,7 +14,7 @@ export async function GET(
     return Response.json({ error: "Invalid material id." }, { status: 400 });
   }
 
-  const auth = getVisitorOrError(request);
+  const auth = await getVisitorOrError(request);
   if (!auth.ok) return auth.response;
 
   try {

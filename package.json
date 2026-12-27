@@ -12,6 +12,7 @@
     "eval": "rm -rf dist-test && tsc -p tsconfig.test.json && node dist-test/eval/run.js"
   },
   "dependencies": {
+    "@aws-amplifygen3/auth-js": "1.0.0",
     "@aws-amplifygen3/backend-client-js": "^1.0.0",
     "@aws-sdk/client-s3": "3.1197.0",
     "@aws-sdk/credential-providers": "^3.1197.0",

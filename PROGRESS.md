@@ -103,3 +103,9 @@ Open a reading, start practice, explain it by voice or text and check the editab
 Select text or open a note, revision or response, choose Translate and a target language. The original stays visible and remains the only source for verification. Playback honors the translation language. Long translations run one segment at a time with cancellation, daily caps and a remembered target. Mayura intermittently returned 500, so after one retry ASCII English input can use Sarvam Translate with explicit English source. No new package.
 
 52 tests, lint, typecheck and build passed. Real Mayura eventually returned text in all six target languages. Verified Hindi selection in mobile-sized Chrome. Quality across languages and the fallback model still need wider evaluation.
+
+## Accounts — 27 Dec
+
+Visit /login for verified email registration, login, logout or Try demo. Google appears only when enabled on the backend. See ACCOUNTS.md. Phone is pending a decision. The existing transitive Amplify auth SDK is now an explicit pinned dependency for server session verification. The test compiler uses Node16 resolution for its package exports.
+
+53 tests, lint, typecheck and build passed. Mobile Chrome opened registration and the guest demo. Using a local auth fixture with the real SDK, local PostgreSQL and the actual app routes, account A could neither read account B’s material or notes nor edit or append to its notebook. B’s original body survived. Live email delivery and OAuth require deployment and provider setup. No AWS commands run.

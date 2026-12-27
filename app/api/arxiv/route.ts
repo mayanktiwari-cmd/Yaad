@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 const arxivInputSchema = z.object({ input: z.string().trim().min(4).max(300) });
 
 export async function POST(request: Request) {
-  const auth = getVisitorOrError(request);
+  const auth = await getVisitorOrError(request);
   if (!auth.ok) return auth.response;
 
   let body: unknown;
