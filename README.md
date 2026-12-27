@@ -46,6 +46,14 @@ The preview is deployed separately from Git. This README describes the release o
 3. Return to Home for up to three suggestions. Due reviews come first, then missed and uncertain ideas from your twelve latest checks. The map shows up to six saved connections. A profession in Profile helps tailor examples.
 4. Compare two or three readings in Library. The model receives the opening 4,500 characters of each. Search is literal and returns up to 40 recent matches. In Notes, expand **Subject folder** to file a note or use the browser’s **Save as PDF** print destination.
 
+## 24-hour memory challenge
+
+The first Teach it back check with revision enabled starts one challenge per reading. The database fixes the initial score and unlock time. Extra practice leaves both unchanged. Existing readings qualify on their next enabled check. No historical scores are backfilled.
+
+After 24 hours open **Revise → Start challenge**. Explain the reading from memory by voice or text, edit the transcript and submit once. Prism checks the same ideas. Expand the comparison to see covered, missed and uncertain ideas. Only covered ideas count towards the percentage. This measures coverage on two attempts, with any intervening practice, and cannot establish long-term retention.
+
+Confirmed misses enter the regular spaced queue. Existing reviews keep their dates and intervals. Revise shows the next 50 challenges and the latest ten comparisons. Deleting the reading removes its challenge. The test in `tests/sql/memory.sql` uses a disposable database and rolls back its fixtures.
+
 ## How it works
 
 ```mermaid
@@ -97,7 +105,7 @@ The Next.js server verifies an Amplify session or a signed guest cookie before r
    ```bash
    aws amplifygen3 local migration apply
    ```
-   Apply all twelve migrations in order. They install the study tables, atomic note saves, private file metadata, teach-back and usage reservations, profiles, positions, the search budget, supporting facts, multilingual replies, study plans and workspace search. For a disposable test database, run `psql -X -v ON_ERROR_STOP=1 -f tests/sql/notes.sql` with the test database selected. The SQL test rolls back its fixtures.
+   Apply all thirteen migrations in order. They install the study tables, atomic note saves, private file metadata, teach-back and usage reservations, profiles, positions, the search budget, supporting facts, multilingual replies, study plans, workspace search and memory challenges. For a disposable test database, run `psql -X -v ON_ERROR_STOP=1 -f tests/sql/notes.sql` with the test database selected. The SQL test rolls back its fixtures.
 
 5. **Start the dev server** if Amplify has not already started it. Use the backend URL provided by the running local stack.
    ```bash

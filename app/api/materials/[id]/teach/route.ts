@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { getVisitorOrError, jsonWithVisitor } from "@/lib/visitor-http";
 import { getMaterialForVisitor } from "@/lib/materials-db";
-import { getRubric, queueMissed, saveRubric, saveCheck } from "@/lib/teach-db";
+import { getRubric, saveRubric, saveCheck } from "@/lib/teach-db";
 import { checkExplanation, followUp, generateConcepts } from "@/lib/sarvam/teach";
 import { SarvamError } from "@/lib/sarvam/client";
 import { studyFailure } from "@/lib/sarvam/failure";
@@ -10,6 +10,7 @@ import { checkAndRecordUsage, UsageCapError } from "@/lib/usage-db";
 
 const input = z.discriminatedUnion("step", [
   z.object({ step: z.literal("start") }),
+  z.object({ step: z.literal("recall"), answer: z.string().trim().min(3).max(2500) }),
   z.object({ step: z.literal("check"), answer: z.string().trim().min(3).max(2500), schedule: z.boolean(), final: z.boolean().optional() }),
 ]);
 
@@ -24,7 +25,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   try {
     const reading = await getMaterialForVisitor(owner, id);
     if (!reading) return reply({ error: "Reading unavailable." }, 404);
-    const rubric = await getRubric(owner, id);
+    const recall = parsed.data.step === "recall";
+    const rubric = await getRubric(owner, id, recall);
+    const unavailable = { error: "Challenge unavailable or already completed. Refresh Revise." };
+    if (recall && !rubric) return reply(unavailable, 409);
     if (parsed.data.step === "start") {
       if (!rubric) {
         await checkAndRecordUsage(owner, "teach_prepare");
@@ -36,17 +40,17 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     }
     if (!rubric) return reply({ error: "Open Teach it back to prepare your reading first." }, 409);
     await checkAndRecordUsage(owner, "teach_check");
-    const { answer, schedule } = parsed.data;
+    const { answer } = parsed.data;
     const items = await checkExplanation(rubric, answer);
-    await saveCheck(owner,id,items);
-    const missed = rubric.filter((_, i) => items[i].result === "missed").map((item) => item.id);
+    const saved = await saveCheck(owner, id, items, parsed.data.step === "recall" || parsed.data.schedule, recall);
+    if (!saved) return reply(unavailable, 409);
+    if (parsed.data.step === "recall") return reply({ completed: true });
     const focus = items.find((i) => i.result === "missed") ?? items.find((i) => i.result === "uncertain") ?? items[0];
     const question = parsed.data.final ? null : await followUp(focus.idea, focus.result === "covered", answer).catch((err: unknown) => {
       reportFailure("teach follow-up", err, "Follow-up unavailable.");
       return null;
     });
-    const scheduled = schedule ? await queueMissed(owner, id, missed) : 0;
-    return reply({ items, followUp: question, scheduled });
+    return reply({ items, followUp: question, ...saved });
   } catch (err) {
     if (err instanceof UsageCapError) return reply({ error: err.message }, 429);
     if (err instanceof SarvamError) return reply(studyFailure("teach", err), 502);

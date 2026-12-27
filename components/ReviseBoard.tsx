@@ -55,7 +55,11 @@ export function ReviseBoard() {
         setError(err instanceof Error ? err.message : "Could not load revisions.");
       })
       .finally(() => setLoading(false));
-    return () => controller.abort();
+    window.addEventListener("yaad-memory-completed", loadReviews);
+    return () => {
+      controller.abort();
+      window.removeEventListener("yaad-memory-completed", loadReviews);
+    };
   }, []);
 
   async function handleOutcome(reviewId: string, result: ReviewResult) {
@@ -138,11 +142,11 @@ export function ReviseBoard() {
 
       {!loading && (
         <>
-          <h2 className="result-title">Due today ({due.length})</h2>
+          <h2 className="result-title">Notes due today ({due.length})</h2>
           {due.length === 0 ? (
             <div className="card">
               <p className="material-snippet">
-                Nothing due today. Accept an AI note from Side chat or try the sample demo.
+                No notes due right now. Your memory challenges appear above.
               </p>
             </div>
           ) : (

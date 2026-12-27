@@ -23,6 +23,7 @@ export function StudyPlan() {
     <div className="recent">{tasks.map((t,i) => <Link href={t.href} key={t.href}>
       <small>{i+1} · {t.label}</small><strong>{t.detail}</strong>
     </Link>)}</div>
+    {!plan.challenges && <>
     {!!plan.recent.length && <details className="card">
       <summary>What you remember · Last check per reading</summary>
       {plan.recent.map(r => <div key={r.id}>
@@ -37,5 +38,6 @@ export function StudyPlan() {
         <span aria-hidden="true">↔</span><Link href={"/read?id="+link.target}>{link.second}</Link></div>
       <p>{link.reason}</p>
     </div>)}
+    </>}
   </section>;
 }

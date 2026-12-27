@@ -2,6 +2,7 @@ import { z } from "zod";
 
 const reading = z.object({ id: z.uuid(), title: z.string() });
 export const planSchema = z.object({
+  challenges: z.number().optional(),
   due: z.number().int().nonnegative(),
   recent: reading.extend({ checked_at: z.string(), concepts: z.array(z.object({
     title: z.string(), result: z.enum(["missed", "uncertain", "covered"]),
@@ -14,7 +15,11 @@ export type Plan = z.infer<typeof planSchema>;
 
 export function todaysTasks(plan: Plan) {
   const tasks: { label: string; detail: string; href: string }[] = [];
+  if (plan.challenges) tasks.push({
+    label: "24-hour memory challenge", detail: plan.challenges + " ready · Recall without looking", href: "/revise#memory",
+  });
   if (plan.due) tasks.push({ label: "Review now", detail: plan.due + " due today", href: "/revise" });
+  if (plan.challenges) return tasks;
   const sorted = [...plan.recent].sort((a,b) => a.checked_at.localeCompare(b.checked_at));
   for (const status of ["missed", "uncertain"] as const) {
     for (const item of sorted) {

@@ -11,6 +11,7 @@ export type Assessment = {
   items: (Omit<Concept, "id"> & { result: "covered" | "missed" | "uncertain" })[];
   followUp: string | null;
   scheduled: number;
+  recallDue?: string | null;
 };
 
 export function verifiedIdeas(text: string, ideas: z.infer<typeof conceptSchema>[]) {

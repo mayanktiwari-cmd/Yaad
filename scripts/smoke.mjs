@@ -24,3 +24,4 @@ for (const path of ["/", "/login", "/learn", "/read"]) console.info(path, await 
 const requests = [["/api/notes","notes"], ["/api/positions","readings"], ["/api/materials","materials"]];
 const times = await Promise.all([...requests, ...requests].map(([path,key]) => probe(path,key)));
 console.info("Six independent guest reads passed. Slowest request", Math.max(...times), "ms");
+console.info("Memory challenge queue", await probe("/api/revise?view=memory", "items"), "ms");

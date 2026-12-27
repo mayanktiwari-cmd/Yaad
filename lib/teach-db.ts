@@ -1,14 +1,24 @@
+import { z } from "zod";
+import { memorySchema } from "./memory";
 import { getDbClient } from "./db";
 import { rubricSchema, type Concept } from "./teach";
 import { DataFailure } from "./server-failure";
 import { TEACH_VERSION } from "./prompts/teach";
 import type { Assessment } from "./teach";
 
-export async function saveCheck(owner: string, id: string, items: Assessment["items"]) {
-  const { error } = await getDbClient().from("teach_rubrics").update({
-    last_check: items.map(({title,result}) => ({title,result})), checked_at: new Date().toISOString(),
-  }).eq("visitor_id",owner).eq("material_id",id);
-  if (error) throw new DataFailure("Record check",error.code);
+export async function memoryQueue(owner: string, details = false) {
+  const { data, error } = await getDbClient().rpc("memory_queue", { p_owner: owner, p_details: details });
+  if (error) throw new DataFailure("Memory queue", error.code);
+  return memorySchema.parse(data);
+}
+
+export async function saveCheck(owner: string, id: string, items: Assessment["items"], schedule: boolean, recall: boolean) {
+  const { data, error } = await getDbClient().rpc("record_practice", {
+    p_owner: owner, p_material: id, p_schedule: schedule, p_recall: recall,
+    p_scores: items.map(({ title, result }) => ({ title, result })),
+  });
+  if (error) throw new DataFailure("Record check", error.code);
+  return z.object({ scheduled: z.number(), recallDue: z.string().nullable() }).nullable().parse(data);
 }
 
 export async function tutorContext(owner: string, id?: string) {
@@ -21,9 +31,11 @@ export async function tutorContext(owner: string, id?: string) {
   return { profession: profile.data?.profession, previousCheck: check?.data?.last_check };
 }
 
-export async function getRubric(owner: string, id: string) {
-  const { data, error } = await getDbClient().from("teach_rubrics").select("concepts")
-    .eq("visitor_id", owner).eq("material_id", id).maybeSingle();
+export async function getRubric(owner: string, id: string, recall = false) {
+  let query = getDbClient().from("teach_rubrics").select("concepts")
+    .eq("visitor_id", owner).eq("material_id", id);
+  if (recall) query = query.lte("recall_due", "now").is("recalled_at", null);
+  const { data, error } = await query.maybeSingle();
   if (error) throw new DataFailure("Read concepts", error.code);
   return data ? rubricSchema.parse(data.concepts) : null;
 }
@@ -33,13 +45,4 @@ export async function saveRubric(owner: string, id: string, concepts: Concept[])
     visitor_id: owner, material_id: id, concepts, version: TEACH_VERSION,
   });
   if (error && error.code !== "23505") throw new DataFailure("Save concepts", error.code);
-}
-
-export async function queueMissed(owner: string, id: string, missed: string[]) {
-  if (!missed.length) return 0;
-  const { data, error } = await getDbClient().rpc("queue_missed_ideas", {
-    p_owner: owner, p_material: id, p_missed: missed,
-  });
-  if (error || data !== missed.length) throw new DataFailure("Schedule ideas", error?.code);
-  return missed.length;
 }

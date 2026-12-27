@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { noteRequest } from "@/lib/note-request";
 import { learnerText, type Assessment } from "@/lib/teach";
@@ -82,6 +83,9 @@ export function TeachBack({ id }: { id: string }) {
           {item.idea !== item.quote && <p>{item.idea}</p>}
           <blockquote className="quote">{item.quote}</blockquote>
         </details>)}
+        {result.recallDue && <Link className="inline-link" href="/revise">
+          24-hour memory challenge · {new Date(result.recallDue).toLocaleString()} → Revise
+        </Link>}
         {result.scheduled > 0 && <span>{result.scheduled} missed {result.scheduled === 1 ? "idea is" : "ideas are"} in revision. First review after two days.</span>}
         {!done && (result.followUp ? <div className="subcard">
           <strong>Try this follow-up</strong><p>{result.followUp}</p>
@@ -95,7 +99,7 @@ export function TeachBack({ id }: { id: string }) {
             onChange={(e) => setAnswer(e.target.value)} />
         </label>
         <label className="schedule"><input type="checkbox" checked={schedule} disabled={busy}
-          onChange={(event) => setSchedule(event.target.checked)} /> Save missed ideas to my revision queue</label>
+          onChange={(event) => setSchedule(event.target.checked)} /> Schedule a 24-hour memory challenge and save missed ideas to Revise</label>
         {answer.length > remaining && <span role="alert">Shorten your reply to {remaining} characters.</span>}
         <div className="row-between">
           <VoiceInput disabled={busy} onBusy={setSpeaking}

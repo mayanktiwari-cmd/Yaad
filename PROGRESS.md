@@ -201,3 +201,7 @@ Highlight a short sentence for a flashcard in Sticky notes. Save a subject, filt
 ## Polish mobile study controls and document release verification — 28 Dec
 
 Check the Home map, keyboard navigation for folder and print actions and the last tutoring round, which skips an unused model call. 86 tests, lint, typecheck and production build passed. Local Chrome exercised both colour preferences, flashcards, print view, three-round recap and guest isolation. Evaluation ran with no labelled datasets. Deploy the Google preview config and verify all 12 migrations before the live walkthrough.
+
+## Add a 24-hour memory challenge alongside spaced revision — 28 Dec
+
+Check an explanation with scheduling enabled. After 24 hours open Revise, recall without hints, then compare coverage. One challenge per reading uses the initial enabled check. Atomic scoring preserves review dates and queues new misses. 87 tests, lint, typecheck, build, three SQL suites, local smoke and Chrome passed with simulated Prism and a shifted test deadline. Deploy all 13 migrations. No AWS commands run.

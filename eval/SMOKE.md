@@ -37,6 +37,10 @@ Chrome tests used a simulated microphone, local voice and provider responses. Th
 - Local production build with PostgreSQL and simulated model responses. Chrome checked comparison, subject filtering, opening an unlinked notebook from search, two teach-back rounds and the Home recap. Notes, tutor and Home fit 320, 390 and 1280 pixel widths. A second run with dark colour preference completed all three rounds. Another guest could neither move the note nor compare the private reading (both 404), and search returned zero matches. The walkthrough also exercised keyboard access to note tools, print view and flashcard save and reveal. Fixture scores test presentation only.
 - Both disposable SQL tests passed. Run `psql -X -v ON_ERROR_STOP=1 -f tests/sql/workspace.sql` on a migrated test database to verify isolation and literal search alongside the notes test.
 
+## Memory challenge
+
+Local Chrome, simulated Prism and a disposable database with an adjusted deadline. Early and repeat attempts returned 409. A comparison of 1/2 to 2/2 persisted after reload. The due badge cleared and the original review remained. SQL checks cover opt-out, exact 24-hour scheduling, owner isolation, deletion, one-time completion and preserving an existing review date. No real-day learning outcome was measured.
+
 ## Outstanding checks
 
-Deploy the release, then repeat the full flow with a real account and a physical microphone. Verify Google redirects, email delivery, private S3 access, mobile Safari, installed voices, answer accuracy and search relevance with fresh results, and all twelve applied migrations. Run the human-labelled evaluation before reporting quality scores. See [the data format](data/README.md).
+Deploy the release, then repeat the full flow with a real account and a physical microphone. Verify Google redirects, email delivery, private S3 access, mobile Safari, installed voices, answer accuracy and search relevance with fresh results, and all thirteen applied migrations. Run the human-labelled evaluation before reporting quality scores. See [the data format](data/README.md).
