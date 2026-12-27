@@ -145,3 +145,11 @@ A repeat demo reached the selection model’s token limit on four sentences. Sho
 Repeated demo visits reopen the same sample per workspace. Source-only revision cards display the sentence once. Generated headlines avoid cutting words when space permits. All 62 tests, lint, typecheck and production build passed in a clean project copy. Rechecked account isolation, repeat demo access, stale writes and browser navigation. The repository page returned 200 without authentication.
 
 The README, account guide and eval/SMOKE.md describe setup, how to try it and the limits of the evidence. The evaluation command completed. The author-labelled datasets and formal live latency dataset are missing. No labels were generated. A 52-second silent walkthrough of the local build with a generated speaker sample and the existing 15-second Document AI recording are available outside Git. The updated preview, real provider sign-in, physical microphone and submission remain separate. No AWS commands run.
+
+## Google sign-in and preview setup — 27 Dec
+
+Continue with Google now opens the validated Google URL in the original tab. On cross-origin callbacks, Home starts the same sign-in client as /login so the SDK can finish the return before Yaad verifies the session. Cancelling shows a retry message. Email and Try demo remain available when Google is disabled.
+
+All 65 tests, lint, typecheck and production build passed in an isolated copy. Chrome exercised the real SDK with a simulated provider, one resume or code exchange per callback, cancellation, invalid redirects, session checks through the production Next.js route and sign-in after reload. The preview config helper was tested with a dummy ID. No dependency changes or AWS commands.
+
+Follow ACCOUNTS.md to configure Google, use the generated preview config on each deploy and verify a real Google login. Set the Tavily runtime secret as described in README.md and check linked results at /learn. Live provider verification and the preview deployment are pending.

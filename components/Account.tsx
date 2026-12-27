@@ -1,8 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { createClient } from "@aws-amplifygen3/backend-client-js";
+import { useEffect, useRef, useState } from "react";
+import { createClient, type BackendClient } from "@aws-amplifygen3/backend-client-js";
+import { googleSignInUrl } from "@/lib/auth-redirect";
 import { noteRequest } from "@/lib/note-request";
 
 export function Account({ url, publishableKey }: { url?: string; publishableKey?: string }) {
@@ -12,11 +13,15 @@ export function Account({ url, publishableKey }: { url?: string; publishableKey?
   const [google, setGoogle] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [client] = useState(() => typeof window !== "undefined" && url && publishableKey
-    ? createClient(url, publishableKey, { auth: { sessionStore: "cookie" } }) : null);
+  const clientRef = useRef<BackendClient | null>(null);
 
   useEffect(() => {
     let active = true;
+    // Initializing the SDK can consume a one-time code. Do it once, after hydration.
+    if (url && publishableKey) {
+      clientRef.current ??= createClient(url, publishableKey, { auth: { sessionStore: "cookie" } });
+    }
+    const client = clientRef.current;
     async function check() {
       try {
         // Allow the SDK to finish a social redirect before asking the server.
@@ -24,7 +29,9 @@ export function Account({ url, publishableKey }: { url?: string; publishableKey?
         const result = await noteRequest<{ signedIn: boolean }>("/api/session", "Session unavailable.");
         if (active) {
           setSignedIn(result.signedIn);
-          if (result.signedIn && location.search.includes("continue=1")) location.replace("/welcome");
+          const query = new URLSearchParams(location.search);
+          if (query.has("error")) setMessage("Sign-in didn’t finish. Please try again.");
+          else if (result.signedIn && query.get("continue") === "1") location.replace("/welcome");
         }
       } catch {
         if (active) {
@@ -40,7 +47,7 @@ export function Account({ url, publishableKey }: { url?: string; publishableKey?
       }).catch(() => { if (active) setGoogle(false); });
     }
     return () => { active = false; };
-  }, [client]);
+  }, [url, publishableKey]);
 
   async function submit(action: "email" | "google" | "logout" | "demo", form?: FormData) {
     if (busy) return;
@@ -53,6 +60,7 @@ export function Account({ url, publishableKey }: { url?: string; publishableKey?
         router.push("/read?id=" + encodeURIComponent(materialId));
         return;
       }
+      const client = clientRef.current;
       if (!client) throw new Error("Sign-in unavailable.");
       if (action === "logout") {
         const { error } = await client.auth.signOut();
@@ -61,8 +69,9 @@ export function Account({ url, publishableKey }: { url?: string; publishableKey?
         return;
       }
       if (action === "google") {
-        const { error } = await client.auth.signIn.social({ provider: "google", callbackURL });
+        const { data, error } = await client.auth.signIn.social({ provider: "google", callbackURL });
         if (error) throw error;
+        window.location.assign(googleSignInUrl(data?.url));
         return;
       }
       const email = String(form?.get("email")).trim();
@@ -96,7 +105,7 @@ export function Account({ url, publishableKey }: { url?: string; publishableKey?
       <p>Signed in to Yaad</p>
       <button className="study-btn" disabled={busy} onClick={() => submit("logout")}>Sign out</button>
     </> : <>
-      {client ? <>
+      {url && publishableKey ? <>
         {google && <button className="study-btn" disabled={busy} onClick={() => submit("google")}>Continue with Google</button>}
         <form className="stack" onSubmit={(event) => {
           event.preventDefault();

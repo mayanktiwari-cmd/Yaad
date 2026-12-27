@@ -99,13 +99,15 @@ Connect the existing bucket once, replacing `YOUR_BUCKET` with its name.
 aws amplifygen3 integration connect s3 --name yaad-originals --id YOUR_BUCKET --env preview --region ap-south-1
 ```
 
-Keep SARVAM_API_KEY and VISITOR_SECRET in the environment's server secrets. Preserve the current visitor secret to keep existing guest cookies valid. Configure TAVILY_API_KEY in the same environment for web lessons. The following command stores an already exported Tavily key via standard input.
+Keep SARVAM_API_KEY and VISITOR_SECRET in the environment's server secrets. Preserve the current visitor secret to keep existing guest cookies valid. Paste the [Tavily key](https://app.tavily.com/) at the hidden prompt. The Next.js web lesson route reads this secret at runtime.
 
 ```sh
-printf %s "$TAVILY_API_KEY" | aws amplifygen3 var set TAVILY_API_KEY --secret --env preview --region ap-south-1
+aws amplifygen3 var set TAVILY_API_KEY --secret --scope ALL --env preview --region ap-south-1
 ```
 
-Follow [account setup](ACCOUNTS.md) for email and Google. Deploy from the project root to apply pending migrations and publish the release. Adjust the local PostgreSQL client path on other machines.
+**For Google sign-in, use the [Google preview deployment commands](ACCOUNTS.md#4-deploy-with-google-every-time) every time.** Complete the one-time [provider setup](ACCOUNTS.md) first.
+
+For an **email-only** deployment, the command below applies pending migrations and publishes the release with Google disabled. Adjust the local PostgreSQL client path on other machines.
 
 ```sh
 AWS_AMPLIFY_PSQL_BIN=/Library/PostgreSQL/19/bin/psql aws amplifygen3 deploy --env preview --region ap-south-1
