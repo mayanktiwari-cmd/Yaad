@@ -8,7 +8,8 @@ import {
 } from "@/lib/chat-db";
 import { isUuid } from "@/lib/materials";
 import { getMaterialForVisitor } from "@/lib/materials-db";
-import { askSideChat } from "@/lib/sarvam/chat";
+import { askTutor } from "@/lib/sarvam/lesson";
+import { lookupWeb } from "@/lib/tavily";
 import { SarvamError } from "@/lib/sarvam/client";
 import { checkIfUserIsStuck } from "@/lib/sarvam/prism";
 import { checkAndRecordUsage, UsageCapError } from "@/lib/usage-db";
@@ -20,6 +21,7 @@ export const dynamic = "force-dynamic";
 const chatInputSchema = z.object({
   passage: z.string().trim().max(3000).default(""),
   question: z.string().trim().min(1).max(600),
+  web: z.boolean().default(false),
 });
 
 export async function GET(
@@ -98,7 +100,8 @@ export async function POST(
           })
         : { isStuck: false, probability: 0 };
 
-    const [reply, stuckCheck] = await Promise.all([askSideChat({
+    const [reply, stuckCheck] = await Promise.all([askTutor({
+      web: parsed.data.web ? lookupWeb(parsed.data.question) : undefined,
       passage: parsed.data.passage,
       materialExcerpt: material.extractedText,
       question: parsed.data.question,
@@ -113,6 +116,7 @@ export async function POST(
       answer: reply.answer,
       passage: parsed.data.passage,
       citedSource: reply.cited_source,
+      web: reply.web,
       promptVersion: reply.promptVersion,
     });
 

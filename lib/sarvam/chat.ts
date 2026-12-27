@@ -1,4 +1,3 @@
-import { readingContext } from "../reading-context";
 import { z } from "zod";
 import {
   AI_NOTE_DRAFT_SYSTEM,
@@ -6,28 +5,18 @@ import {
   PAPER_SUMMARY_SYSTEM,
   PROMPT_VERSIONS,
   QUIZ_GEN_SYSTEM,
-  SIDE_CHAT_SYSTEM,
 } from "../prompts/versions";
-import { isMockAiEnabled, logSarvamCall, SarvamError } from "./client";
+import { isMockAiEnabled, logSarvamCall } from "./client";
 import { CHAT_MODEL, runSarvam105bJson } from "./structured";
 import {
   mockNoteDraft,
   mockPaperSummary,
   mockQuiz,
-  mockSideChat,
 } from "./mocks/chat";
 
 export { CHAT_MODEL };
 const MAX_CHAT_PASSAGE_CHARS = 3000;
 const MAX_MATERIAL_CHARS = 12_000;
-
-export const sideChatResultSchema = z.object({
-  answer: z.string().trim().min(1).max(16000).refine((text) =>
-    /[\p{L}\p{N}]/u.test(text) && !/^(?:(?:step|answer)\s*\d*[:.)]?\s*(?:\.{3}|…)\s*)+$/i.test(text)),
-  cited_source: z.string().nullable().default(null),
-  supported: z.boolean(),
-});
-export type SideChatResult = z.infer<typeof sideChatResultSchema>;
 
 export const aiNoteDraftSchema = z.object({
   title: z.string().min(1).max(160),
@@ -60,62 +49,6 @@ export const paperSummarySchema = z.object({
 export type PaperSummaryResult = z.infer<typeof paperSummarySchema>;
 
 const connectReasonSchema = z.object({ reason: z.string().min(1).max(280) });
-
-export async function askSideChat(params: {
-  passage: string;
-  materialExcerpt: string;
-  question: string;
-  history: Array<{ role: "user" | "assistant"; content: string }>;
-  pastSnippets: Array<{ title: string; excerpt: string }>;
-}): Promise<SideChatResult & { promptVersion: string }> {
-  if (isMockAiEnabled()) {
-    logSarvamCall({ service: "sarvam", model: CHAT_MODEL, latencyMs: 8, status: "mock" });
-    return { ...mockSideChat(params), promptVersion: PROMPT_VERSIONS.sideChat };
-  }
-
-  const context = readingContext(params.materialExcerpt, params.question);
-  const past = params.pastSnippets.slice(0, 3);
-  const reading = JSON.stringify({
-    ...context,
-    selection: params.passage.slice(0, MAX_CHAT_PASSAGE_CHARS),
-    earlierReadings: past.map((p) => ({ title: p.title, excerpt: p.excerpt.slice(0, 700) })),
-    history: params.history.slice(-6).map((m) => ({ role: m.role, content: m.content.slice(0, 800) })),
-  });
-  const question = params.question.slice(0, 600).trim();
-  const data = `<reading>\n${reading}\n</reading>\n\n${question}`;
-  const format = {
-    type: "json_schema",
-    json_schema: {
-      name: "reading_answer", strict: true,
-      schema: {
-        type: "object", additionalProperties: false,
-        properties: {
-          supported: { type: "boolean" },
-          cited_source: { type: ["string", "null"] },
-          answer: { type: "string" },
-        },
-        required: ["supported", "cited_source", "answer"],
-      },
-    },
-  };
-  const response = sideChatResultSchema.refine(({ answer }) =>
-    answer.toLowerCase() !== question.toLowerCase());
-  const complete = (prompt: string) => runSarvam105bJson(prompt, data, response, 1600, format, 18000);
-  const result = await complete(SIDE_CHAT_SYSTEM).catch((err: unknown) => {
-    if (!(err instanceof SarvamError) || (!err.retryable && err.status !== 502)) throw err;
-    return complete(SIDE_CHAT_SYSTEM + "\nAnswer the specific student question directly in complete sentences.");
-  });
-  const labels = [
-    context.partial && "*Based on selected sections of a long document.*",
-    !result.supported && "*Includes context beyond your reading · No web search.*",
-  ].filter(Boolean);
-  return {
-    ...result,
-    answer: [...labels, result.answer].join("\n\n"),
-    cited_source: past.find((p) => p.title === result.cited_source)?.title ?? null,
-    promptVersion: PROMPT_VERSIONS.sideChat,
-  };
-}
 
 export async function draftAiNote(params: {
   passage: string;

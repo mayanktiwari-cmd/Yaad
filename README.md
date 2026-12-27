@@ -23,7 +23,7 @@ The preview is deployed separately from Git. This README describes the release o
 |---|---|
 | Home | Resume one of three recent readings at a saved paragraph or PDF page. Start with a book, paper, PDF or open topic. |
 | Read | Scan JPEG or PNG, open a PDF up to 10 pages and 5 MB or import an arXiv paper. View the original when available, chat, summarise, take a quiz and practise recall. |
-| Learn anything | Ask a web question, listen to an explanation and inspect retrieved links and excerpts. Search is also available below reading chat. |
+| Learn anything | Ask by text or voice, read or listen to a direct explanation and check short supporting facts against their sources. |
 | Library and Notes | Find a reading, accept a quote-backed AI note, edit sticky notes or append titled notebook sections. |
 | Revise | Review on a 2, 3, 7, 14 and 30 day schedule. Partial recall repeats an interval. A miss resets it to two days. |
 | Profile | Edit name and profession, choose a theme, inspect activity and weak ideas, sign in or delete workspace data. |
@@ -45,7 +45,9 @@ The Next.js server verifies an Amplify session or a signed guest cookie before r
 
 - **Reading position.** The reader saves during scrolling and on navigation, page hide and tab visibility changes. Older updates cannot replace newer ones. The last network request is best effort if the browser or device shuts down abruptly.
 - **Evidence.** Original sentences supply the teach-back rubric. Short readings use up to five substantial sentences directly. Longer readings sample up to five ideas from the first 12,000 characters. Quiz and AI note quotes are checked against the original. Translation never changes grading inputs.
-- **Search.** Ordinary chat can add labelled model knowledge. Explicit web search sends only the typed or confirmed question to Tavily Basic. Sarvam receives excerpts and, inside Read, up to 2,000 characters of reading context. The server accepts only source numbers that map to retrieved HTTPS links. Students can inspect excerpts for accuracy.
+- Sarvam 105B answers questions in Learn Anything and Read using general knowledge and the supplied reading context. It can format steps, lists and comparisons. The answer is independent of web results, so it can still be wrong or out of date.
+- Tavily Basic receives only the typed or voice-confirmed question (3–300 characters). In Read, turn off **Include web facts** before sending a private question. The four reading shortcuts skip search. Learn Anything and the separate related-question form always request search.
+- Yaad looks for a short sentence matching a highlighted term and the question subject. Otherwise a separate 105B call can select up to two sentences by number. **From the web** shows the original quotes and HTTPS links. Check the links for context. The match does not verify the whole answer. Search failure, irrelevant results and the monthly cap leave the main answer intact. Saved reading chats retain the displayed facts with the message.
 - **Limits.** Database transactions reserve 60 study actions per workspace and 600 per deployment per UTC day. A study action may involve multiple model calls. Search also has a ceiling of 1,000 reservations per deployment per UTC calendar month. Provider use outside this deployment is separate. Failed requests can consume a reservation.
 - **Failure handling.** All Sarvam calls go through the server client with timeouts, bounded retries, validation and metadata-only logging. The UI renders formatted text without raw HTML. Notes use idempotent saves and version checks. Audio stays in memory.
 - **Private originals.** Without S3 the last uploaded original is temporary in the current tab. Its extracted text persists. With S3, the server checks the owner before returning the file. Older text-only readings and arXiv imports do not have original files.
@@ -75,7 +77,7 @@ The Next.js server verifies an Amplify session or a signed guest cookie before r
    ```bash
    aws amplifygen3 local migration apply
    ```
-   Apply all eight migrations in order. They install the study tables, atomic note saves, private file metadata, teach-back and usage reservations, profiles, positions and the search budget. For a disposable test database, run `psql -X -v ON_ERROR_STOP=1 -f tests/sql/notes.sql` with the test database selected. The SQL test rolls back its fixtures.
+   Apply all nine migrations in order. They install the study tables, atomic note saves, private file metadata, teach-back and usage reservations, profiles, positions, the search budget and supporting facts on chat messages. For a disposable test database, run `psql -X -v ON_ERROR_STOP=1 -f tests/sql/notes.sql` with the test database selected. The SQL test rolls back its fixtures.
 
 5. **Start the dev server** if Amplify has not already started it. Use the backend URL provided by the running local stack.
    ```bash
@@ -99,7 +101,7 @@ Connect the existing bucket once, replacing `YOUR_BUCKET` with its name.
 aws amplifygen3 integration connect s3 --name yaad-originals --id YOUR_BUCKET --env preview --region ap-south-1
 ```
 
-Keep SARVAM_API_KEY and VISITOR_SECRET in the environment's server secrets. Preserve the current visitor secret to keep existing guest cookies valid. Paste the [Tavily key](https://app.tavily.com/) at the hidden prompt. The Next.js web lesson route reads this secret at runtime.
+Keep SARVAM_API_KEY and VISITOR_SECRET in the environment's server secrets. Preserve the current visitor secret to keep existing guest cookies valid. Paste the [Tavily key](https://app.tavily.com/) at the hidden prompt. The lesson and reading chat routes read this secret at runtime.
 
 ```sh
 aws amplifygen3 var set TAVILY_API_KEY --secret --scope ALL --env preview --region ap-south-1

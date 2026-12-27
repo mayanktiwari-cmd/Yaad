@@ -2,6 +2,24 @@ export const MAX_SPEECH_CHARS = 800;
 export const MAX_VOICE_BYTES = 2 * 1024 * 1024;
 export const RECORD_SECONDS = 27;
 
+// Keep list numbers, labels and cell contents for speech and translation.
+export function answerText(markdown: string) {
+  const lines = markdown
+    .replace(/^ *(?:```|~~~).*$/gm, "")
+    .replace(/!?\[([^\]\n]*)\]\([^)\n]*\)/g, "$1")
+    .replace(/^ *(?:#{1,6}|>|[-*+]) +/gm, "")
+    .replace(/\*\*|__|`/g, "")
+    .replace(/\*(\S(?:[^*\n]*\S)?)\*/g, "$1")
+    .split("\n");
+  const separator = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)+\|?\s*$/;
+  let table = false;
+  return lines.flatMap((line, index) => {
+    if (table && separator.test(line)) return [];
+    table = line.includes("|") && (table || separator.test(lines[index + 1] ?? ""));
+    return table ? line.replace(/^\s*\||\|\s*$/g, "").trim().replace(/\s*\|\s*/g, ", ") : line;
+  }).join("\n").trim();
+}
+
 export function speechParts(text: string): string[] {
   const parts: string[] = [];
   let rest = text.trim();

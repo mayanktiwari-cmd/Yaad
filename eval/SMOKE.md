@@ -1,4 +1,4 @@
-# Release checks, 27 December 2026
+# Release checks, 28 December 2026
 
 These observations use invented study material and disposable workspaces. The human-labelled evaluation remains in [RESULTS.md](RESULTS.md). No accuracy, retention or production-capacity claim follows from these checks.
 
@@ -20,8 +20,9 @@ These observations use invented study material and disposable workspaces. The hu
 - The model sometimes replied with ellipses or echoed the prompt. Chat now rejects both and makes one bounded retry. In the walkthrough the second attempt returned the lesson.
 - The first idea selection undercounted a three-step explanation. A later attempt hit the output limit. Short substantial passages now use each distinct sentence directly. For other texts, generated titles refer to numbered lines in the original.
 - Mayura returned intermittent HTTP 500 errors. Each of the six targets eventually produced a translation. Language quality has no human score yet.
-- One live Tavily Basic request returned five links of mixed quality. The first lesson contained only placeholders. Validation now discards those answers and preserves the actual excerpts. The revised prompt returned two substantive explanations against fixed test excerpts with real 105B. End-to-end validation of the revised prompt on fresh web results remains open.
+- A question about carbon formation reproduced the empty lesson on a live search. Mixing search results with the answer led to inconsistent interpretations. The direct 105B call now runs independently. With recorded Tavily results, the real model named triple-alpha but also made an inaccurate claim about the stellar stage. The separate fact selector returned nothing. After the final edits, an offline replay matched the highlighted term and question subject to the original 105-character sentence. A match only establishes that the words occur in the retrieved result.
+- Chrome with simulated providers exercised Learn Anything, reading chat and related questions at phone and desktop widths. The app kept the answer on search failure, displayed tables within a scrollable region, persisted quotes and links after reload, and denied a second visitor access. The opt-out and reading shortcuts skipped web lookup.
 
 ## Outstanding checks
 
-Deploy the release, then repeat the full flow with a real account and a physical microphone. Verify Google redirects, email delivery, private S3 access, mobile Safari, search relevance, and the eight applied migrations. Run the human-labelled evaluation before reporting quality scores. See [the data format](data/README.md).
+Deploy the release, then repeat the full flow with a real account and a physical microphone. Verify Google redirects, email delivery, private S3 access, mobile Safari, answer accuracy and search relevance with fresh results, and the nine applied migrations. Run the human-labelled evaluation before reporting quality scores. See [the data format](data/README.md).

@@ -15,6 +15,7 @@ export async function runSarvam105bJson<T>(
   maxTokens: number,
   responseFormat: object = { type: "json_object" },
   timeoutMs = 22_000,
+  reasoningEffort?: "low" | null,
 ): Promise<T> {
   const apiKey = getSarvamApiKey();
   const payload = await callSarvamJson({
@@ -36,6 +37,7 @@ export async function runSarvam105bJson<T>(
           { role: "user", content: userData },
         ],
         response_format: responseFormat,
+        reasoning_effort: reasoningEffort,
         temperature: 0.2,
         max_tokens: maxTokens,
       }),

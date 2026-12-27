@@ -153,3 +153,17 @@ Continue with Google now opens the validated Google URL in the original tab. On 
 All 65 tests, lint, typecheck and production build passed in an isolated copy. Chrome exercised the real SDK with a simulated provider, one resume or code exchange per callback, cancellation, invalid redirects, session checks through the production Next.js route and sign-in after reload. The preview config helper was tested with a dummy ID. No dependency changes or AWS commands.
 
 Follow ACCOUNTS.md to configure Google, use the generated preview config on each deploy and verify a real Google login. Set the Tavily runtime secret as described in README.md and check linked results at /learn. Live provider verification and the preview deployment are pending.
+
+## Direct answers and web facts — 28 Dec
+
+Reproduced the reported question about how carbon forms. Tavily returned mixed results. The old 105B prompt allowed an empty lesson with HTTP 200 when evidence was insufficient. A combined prompt sometimes led with coal formation or carbonation.
+
+Learn Anything, the related-question form and Ask Yaad now share one 105B answer flow. Search runs separately. The answer uses the reading when relevant and supports headings, steps, lists and scrollable tables. Listen and Translate receive the text without table syntax. Web lookup is on by default for questions in Read, with a visible opt-out. Reading shortcuts skip search. Only the submitted question goes to Tavily. Search failures and limits leave the answer intact.
+
+The server keeps up to two short source sentences and their HTTPS links. It checks for an exact highlighted phrase and a separate word from the question first. Otherwise 105B can select sentence numbers in a separate call. The ninth migration stores the result on assistant messages, under the existing owner and deletion rules. No new dependencies.
+
+The last live 105B response named the triple-alpha process but misstated a stellar stage. The selector missed a useful sentence. The final wording and matching changes were tested offline. Replaying the recorded opening with the saved public results recovered the correct 105-character sentence and link. This checks matching, not general scientific accuracy.
+
+All 71 tests, lint, typecheck and production build passed in an isolated copy. Nine migrations applied to disposable PostgreSQL and the SQL notes test passed. Chrome with simulated providers checked mobile and desktop layout, links, reload, guest separation, opt-out, reading shortcuts, missing results, a search failure and the related form. No AWS commands run.
+
+After deploying with the Google preview config, ask the same question in Learn Anything and Read. Check the exact term, short quote and link, then reload Read. Turn off Include web facts and ask a private question with sample data. Live preview verification remains pending.

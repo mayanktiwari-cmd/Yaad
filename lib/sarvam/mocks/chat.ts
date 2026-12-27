@@ -2,13 +2,12 @@ import type {
   AiNoteDraftResult,
   PaperSummaryResult,
   QuizGenResult,
-  SideChatResult,
 } from "../chat";
 
 export function mockSideChat(params: {
   question: string;
   pastSnippets: Array<{ title: string; excerpt: string }>;
-}): SideChatResult {
+}) {
   const lower = params.question.toLowerCase();
   if (lower.includes("stock") || lower.includes("price") || lower.includes("weather")) {
     return {

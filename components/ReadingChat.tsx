@@ -1,8 +1,6 @@
 "use client";
 
-import { Translate } from "./Translate";
 import { WebLesson } from "./WebLesson";
-import { Listen } from "./SpeechPlayer";
 import { VoiceInput } from "./VoiceInput";
 
 import { useEffect, useRef, useState } from "react";
@@ -25,6 +23,7 @@ export function ReadingChat({ material, passage, clear }: {
   const [messages, setMessages] = useState<ChatMessageItem[]>([]);
   const [speaking, setSpeaking] = useState(false);
   const [question, setQuestion] = useState("");
+  const [web, setWeb] = useState(true);
   const [pending, setPending] = useState("");
   const [stuck, setStuck] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -46,7 +45,7 @@ export function ReadingChat({ material, passage, clear }: {
     return () => controller.abort();
   }, [url]);
 
-  async function ask(text: string) {
+  async function ask(text: string, useWeb = web) {
     const prompt = text.trim();
     if (!prompt || pending || loading || speaking || prompt.length > 600) return;
     setPending(prompt);
@@ -59,7 +58,7 @@ export function ReadingChat({ material, passage, clear }: {
         url, fallback, {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ passage, question: prompt }),
+          body: JSON.stringify({ passage, question: prompt, web: useWeb }),
         },
       );
       if (data.messages?.length !== 2) throw new Error(fallback);
@@ -87,9 +86,7 @@ export function ReadingChat({ material, passage, clear }: {
               {m.passage && <blockquote data-selectable="document">{m.passage}</blockquote>}
               <span data-selectable="question">{m.content}</span>
             </> : <>
-              <ChatAnswer text={m.content} />
-              <Listen label="Listen to answer" text={m.content.replace(/^(?:#+|>) +|\*\*|```/gm, "")} />
-              <Translate text={m.content} />
+              <ChatAnswer text={m.content} web={m.web} />
               {m.citedSource && <p className="hint">Earlier reading · {m.citedSource}</p>}
             </>}
           </div>
@@ -101,7 +98,7 @@ export function ReadingChat({ material, passage, clear }: {
       </div>
       {!pending && <div className="prompt-list">
         {prompts.map(([title, prompt]) => (
-          <button className="study-btn" key={title} disabled={loading || speaking} onClick={() => ask(prompt)}>{title}</button>
+          <button className="study-btn" key={title} disabled={loading || speaking} onClick={() => ask(prompt, false)}>{title}</button>
         ))}
       </div>}
       {error && <p className="error" role="alert">{error}</p>}
@@ -121,6 +118,13 @@ export function ReadingChat({ material, passage, clear }: {
             }} />
         </div>
         {question.length > 600 && <p className="error">Shorten your draft to 600 characters before sending.</p>}
+        <label className="web-choice">
+          <input type="checkbox" checked={web} disabled={!!pending}
+            onChange={(event) => setWeb(event.target.checked)} />
+          <span>Include web facts
+            <small>{web ? "Only your question goes to Tavily. Turn off for private questions." : "Your question stays out of web search."}</small>
+          </span>
+        </label>
         <div className="row-between">
           <VoiceInput disabled={loading || !!pending} onBusy={setSpeaking}
             onText={(text) => {

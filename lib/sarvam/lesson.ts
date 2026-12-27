@@ -1,28 +1,109 @@
 import { z } from "zod";
-import { LESSON_PROMPT_V3 } from "../prompts/lesson";
-import { citedSteps, type Source } from "../search";
-import { runSarvam105bJson } from "./structured";
+import { ANSWER_STYLE, WEB_EVIDENCE } from "../prompts/lesson";
+import { PROMPT_VERSIONS, SIDE_CHAT_SYSTEM } from "../prompts/versions";
+import { readingContext } from "../reading-context";
+import { candidateFacts, matchingFact, selectedFacts, type Lookup, type WebContext } from "../search";
+import { reportFailure } from "../server-failure";
+import { isMockAiEnabled, logSarvamCall, SarvamError } from "./client";
+import { mockSideChat } from "./mocks/chat";
+import { CHAT_MODEL, runSarvam105bJson } from "./structured";
 
-export async function teachTopic(topic: string, sources: Source[], reading?: string) {
-  const results = sources.map(({ title, excerpt, url }, i) => ({
-    index: i + 1, host: new URL(url).hostname, title, excerpt,
-  }));
-  const { supported, ideas } = await runSarvam105bJson(LESSON_PROMPT_V3,
-    JSON.stringify({ topic, results, reading: reading?.slice(0, 2000) }),
-    z.object({ supported: z.boolean(), ideas: z.object({
-      source: z.number().int(), explanation: z.string().trim().max(1000),
-    }).array().max(6) }), 1300,
-    { type: "json_schema", json_schema: { name: "lesson", strict: true, schema: {
-      type: "object", additionalProperties: false, required: ["supported", "ideas"], properties: {
-        supported: { type: "boolean" },
-        ideas: { type: "array", items: { type: "object", additionalProperties: false,
-          required: ["source", "explanation"], properties: {
-            source: { type: "integer" }, explanation: { type: "string" },
-          },
-        } },
-      },
-    } } }, 18000);
-  if (!supported) return [];
-  const steps = ideas.map(({ explanation, source }) => ({ text: explanation, source }));
-  return citedSteps({ steps, sources });
+type Question = {
+  question: string;
+  materialExcerpt?: string;
+  passage?: string;
+  history?: Array<{ role: "user" | "assistant"; content: string }>;
+  pastSnippets?: Array<{ title: string; excerpt: string }>;
+  web?: Promise<Lookup>;
+};
+
+const resultSchema = z.object({
+  answer: z.string().trim().min(1).max(16000).refine((text) =>
+    /[\p{L}\p{N}]/u.test(text) && !/^(?:(?:step|answer)\s*\d*[:.)]?\s*(?:\.{3}|…)\s*)+$/i.test(text)),
+  cited_source: z.string().nullable().catch(null),
+  supported: z.boolean().catch(false),
+});
+
+function responseFormat(name: string, properties: Record<string, object>) {
+  return {
+    type: "json_schema",
+    json_schema: {
+      name, strict: true,
+      schema: { type: "object", additionalProperties: false, properties, required: Object.keys(properties) },
+    },
+  };
+}
+
+// Search runs alongside the tutor. Only this separate selection step can see
+// untrusted search results, and its output cannot change the tutor's answer.
+async function supportingFacts(question: string, answer: string, lookup: Lookup): Promise<WebContext> {
+  if ("reason" in lookup) return lookup;
+  const candidates = candidateFacts(lookup.sources);
+  if (!candidates.length) return { reason: "no_match" };
+  const exact = matchingFact(question, answer, candidates);
+  if (exact) return { facts: [exact] };
+  const data = JSON.stringify({
+    question, answer: answer.slice(0, 1600),
+    candidates: candidates.map(({ text, url }, i) => ({ id: i + 1, host: new URL(url).hostname, text })),
+  });
+  const format = responseFormat("web_evidence", { facts: { type: "array", items: { type: "integer" } } });
+  try {
+    const result = await runSarvam105bJson(WEB_EVIDENCE, data,
+      z.object({ facts: z.unknown().array().max(6) }), 120, format, 8_000, null);
+    return selectedFacts(candidates, result.facts);
+  } catch (err) {
+    reportFailure("web evidence", err, "Web evidence unavailable.");
+    return { reason: "unavailable" };
+  }
+}
+
+export async function askTutor(params: Question) {
+  const past = params.pastSnippets?.slice(0, 3) ?? [];
+  const question = params.question.slice(0, 600).trim();
+  const promptVersion = PROMPT_VERSIONS.sideChat;
+  if (isMockAiEnabled()) {
+    logSarvamCall({ service: "sarvam", model: CHAT_MODEL, latencyMs: 4, status: "mock" });
+    return { ...mockSideChat({ question, pastSnippets: past }), promptVersion, web: undefined };
+  }
+
+  const reading = params.materialExcerpt ? readingContext(params.materialExcerpt, question) : null;
+  const context = JSON.stringify({
+    ...reading,
+    selection: params.passage?.slice(0, 3000),
+    earlierReadings: past.map((p) => ({ title: p.title, excerpt: p.excerpt.slice(0, 700) })),
+    history: params.history?.slice(-6).map((m) => ({ role: m.role, content: m.content.slice(0, 800) })),
+  }).replaceAll("<", "\\u003c");
+  const data = `<context>\n${context}\n</context>\n\nStudent question: ${question}`;
+  const prompt = [
+    "You are Yaad, a tutor. Answer the student question after </context>.",
+    ANSWER_STYLE,
+    reading && SIDE_CHAT_SYSTEM,
+    "Use the provided context and general knowledge. Explain uncertainty when needed. Never claim to have searched the web.",
+  ].filter(Boolean).join("\n");
+
+  const format = responseFormat("tutor_answer", {
+    ...(reading ? { supported: { type: "boolean" }, cited_source: { type: ["string", "null"] } } : {}),
+    answer: { type: "string" },
+  });
+  const schema = resultSchema.refine(({ answer }) => answer.toLowerCase() !== question.toLowerCase());
+  const complete = (system: string) => runSarvam105bJson(system, data, schema, 1800, format, 18_000, null);
+  const result = await complete(prompt).catch((err: unknown) => {
+    if (!(err instanceof SarvamError) || (!err.retryable && err.status !== 502)) throw err;
+    return complete(prompt + "\nGive a concise, direct answer in the answer field.");
+  });
+  const web = params.web && await supportingFacts(question, result.answer, await params.web);
+  const labels = [
+    reading?.partial && "*Based on selected sections of a long document.*",
+    reading && !result.supported && (web
+      ? "*Includes information beyond your reading.*"
+      : "*Includes context beyond your reading · No web search.*"),
+  ].filter(Boolean);
+
+  return {
+    answer: [result.answer, ...labels].join("\n\n"),
+    supported: result.supported,
+    cited_source: past.find((p) => p.title === result.cited_source)?.title ?? null,
+    promptVersion,
+    web,
+  };
 }

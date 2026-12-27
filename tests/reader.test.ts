@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { readingContext } from "../lib/reading-context";
 import { originalKey } from "../lib/originals";
-import { askSideChat } from "../lib/sarvam/chat";
+import { askTutor } from "../lib/sarvam/lesson";
 import { clearTemporaryOriginal, saveReading, temporaryOriginal } from "../lib/open-reading";
 
 test("original storage separates visitors and rejects path segments", () => {
@@ -39,7 +39,7 @@ test("chat separates extra context, drops invented reading titles and preserves 
     const content = JSON.stringify({ answer, supported: false, cited_source: "Unknown title" });
     return Response.json({ choices: [{ message: { content } }] });
   });
-  const result = await askSideChat({
+  const result = await askTutor({
     question: "Explain a related idea", passage: "", history: [], pastSnippets: [],
     materialExcerpt: "A".repeat(19_000) + " Last sentence",
   });
@@ -50,7 +50,7 @@ test("chat separates extra context, drops invented reading titles and preserves 
   assert.deepEqual(format.json_schema.schema.required, ["supported", "cited_source", "answer"]);
   assert.match(result.answer, /selected sections/);
   assert.match(result.answer, /No web search/);
-  assert.ok(result.answer.endsWith(answer));
+  assert.ok(result.answer.startsWith(answer));
   assert.equal(result.cited_source, null);
 });
 
@@ -76,7 +76,7 @@ test("a placeholder chat answer is rejected and retried once", async (t) => {
     const content = JSON.stringify({ answer, supported: true, cited_source: null });
     return Response.json({ choices: [{ message: { content } }] });
   });
-  const result = await askSideChat({ question: "Teach simply", passage: "", history: [],
+  const result = await askTutor({ question: "Teach simply", passage: "", history: [],
     pastSnippets: [], materialExcerpt: "Water evaporates as the lake warms." });
   assert.equal(attempts, 2);
   assert.match(result.answer, /evaporates/);
@@ -89,7 +89,7 @@ test("a repeated prompt echo is never returned as a chat answer", async (t) => {
   const question = "Teach me this in simple language.";
   const content = JSON.stringify({ answer: question, supported: true, cited_source: null });
   const calls = t.mock.method(globalThis, "fetch", async () => Response.json({ choices: [{ message: { content } }] }));
-  await assert.rejects(askSideChat({ question, passage: "", history: [], pastSnippets: [],
+  await assert.rejects(askTutor({ question, passage: "", history: [], pastSnippets: [],
     materialExcerpt: "Water evaporates as the lake warms." }), /required fields/);
   assert.equal(calls.mock.callCount(), 2);
 });
