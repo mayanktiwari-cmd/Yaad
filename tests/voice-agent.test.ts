@@ -20,11 +20,15 @@ test("a call uses our agent, keeps the key on the server and accepts only Sarvam
   const agent = voiceAgent();
   assert.ok(agent);
   let url = "wss://apps.sarvam.ai/ws?signature=once";
+  let expectedKey = "offline-placeholder";
   const calls = t.mock.method(globalThis, "fetch", async (target: string, init: RequestInit) => {
     assert.equal(target, "https://apps.sarvam.ai/api/app-runtime/orgs/org-1/workspaces/space_1/apps/app-1/url?interaction_type=call");
-    assert.equal(new Headers(init.headers).get("x-api-key"), "offline-placeholder");
+    assert.equal(new Headers(init.headers).get("x-api-key"), expectedKey);
     return Response.json({ url, reference_id: "call-1", extra: "dropped" });
   });
+  assert.deepEqual(await openCall(agent), { url, reference_id: "call-1" });
+  process.env.SARVAM_AGENT_API_KEY = " agent-key ";
+  expectedKey = "agent-key";
   assert.deepEqual(await openCall(agent), { url, reference_id: "call-1" });
   for (url of ["wss://sarvam.ai.example.com/ws", "ws://apps.sarvam.ai/ws", "https://apps.sarvam.ai", "nonsense"]) {
     await assert.rejects(openCall(agent), /unexpected response/);

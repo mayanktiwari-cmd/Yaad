@@ -1,6 +1,6 @@
 # Live tutor setup
 
-**Talk it through live** in Teach it back uses a Sarvam Voice Agent. It stays hidden until the three ids below are set. A call costs [₹3 to ₹3.50 a minute](https://docs.sarvam.ai/voice-agents/pricing), stops after five minutes and counts towards the daily limit.
+**Talk it through live** in Teach it back uses a Sarvam Voice Agent. It stays hidden until the three ids below are set, and needs its own key. A call costs [₹3 to ₹3.50 a minute](https://docs.sarvam.ai/voice-agents/pricing), stops after five minutes and counts towards the daily limit.
 
 ## 1. Create the agent
 
@@ -55,6 +55,8 @@ Open [Deploy with Code](https://indus.sarvam.ai/samvaad/deploy/with-code), choos
 
 Do not paste the snippet into the site. Its `api-key` attribute would show your key to every visitor. Yaad keeps the key on the server and gives the browser a single-use address instead.
 
+Then open **Settings → API Key** in the Voice Agents dashboard and create a key. [Voice Agents keys](https://docs.sarvam.ai/voice-agents/settings/api-key) are managed separately from the key used for the other Sarvam models. If the call button says the study service isn't configured, this key is missing or belongs to another workspace.
+
 ## 3. Save them and deploy
 
 Paste each value at the hidden prompt, then deploy as in [ACCOUNTS.md](ACCOUNTS.md#4-deploy-with-google-every-time).
@@ -69,6 +71,10 @@ aws amplifygen3 var set SARVAM_AGENT_WORKSPACE_ID --secret --scope ALL --env pre
 
 ```sh
 aws amplifygen3 var set SARVAM_AGENT_APP_ID --secret --scope ALL --env preview --region ap-south-1
+```
+
+```sh
+aws amplifygen3 var set SARVAM_AGENT_API_KEY --secret --scope ALL --env preview --region ap-south-1
 ```
 
 ## 4. Check it

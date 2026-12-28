@@ -293,3 +293,9 @@ Fresh npm ci, full and production audits (zero findings), 104 tests, typecheck, 
 ## Discover related readings once per upload with verified private excerpts — 28 Dec
 
 First open of a new non-demo upload claims a check. Earlier material without notes can match, as can past ideas. Strong matches display quotes, a reason and a link back. Feedback updates the Home map. Try two related readings then reload. All 17 migrations and five SQL suites passed on a clean local database. 106 tests, lint, typecheck, build, smoke and mobile Chrome checks passed. Simulated Prism and 105B verified five concurrent opens claim only one check, a second visitor is denied, and dismissed connections leave the map. No live model quality claim.
+
+## Separate key for the voice agent — 28 Dec
+
+The agent ids are saved on the preview, but Sarvam refused the first call request with a key error. Voice Agents issues its own keys, so the server now uses `SARVAM_AGENT_API_KEY` when it is set and falls back to `SARVAM_API_KEY`. VOICE_AGENT.md has the steps.
+
+On the live site the quiz, Revise, AI notes, chat, Stop and speed checks passed (first words at a 410 ms median). Automatic related readings are on main but not on the preview yet. Locally a related pair linked at 63% with a reason. 106 tests, lint, typecheck, build, 17 migrations and five SQL suites passed on the combined code, and Chrome completed a simulated call with the repackaged SDK. A real call still needs the agent key.

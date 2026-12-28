@@ -23,7 +23,8 @@ const sarvamSocket = z.string().refine((value) => {
 
 // Swap the secret key for a single-use address the browser can connect to.
 export function openCall({ org_id, workspace_id, app_id }: VoiceAgent) {
-  const key = getSarvamApiKey();
+  // Voice Agents issues its own keys, separate from the model API key.
+  const key = process.env.SARVAM_AGENT_API_KEY?.trim() || getSarvamApiKey();
   return callSarvamJson({
     model: "voice-agent",
     url: `https://apps.sarvam.ai/api/app-runtime/orgs/${org_id}/workspaces/${workspace_id}/apps/${app_id}/url?interaction_type=call`,
