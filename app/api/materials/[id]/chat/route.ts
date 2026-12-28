@@ -125,7 +125,7 @@ export async function POST(
         : { isStuck: false };
       const [reply, { isStuck }] = await Promise.all([
         askTutor({
-          learner, language, spoken, passage, question, pastSnippets,
+          affinity: material.id, learner, language, spoken, passage, question, pastSnippets,
           web: web ? lookupWeb(question) : undefined,
           materialExcerpt: material.extractedText,
           history: turns,

@@ -1,3 +1,4 @@
+import { stream105b } from "../lib/sarvam/stream";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { answerResponse, type Progress } from "../lib/answer-stream";
@@ -53,4 +54,26 @@ test("event data survives characters and lines split across reads", async () => 
   const seen: string[] = [];
   for await (const data of eventData(body)) seen.push(data);
   assert.deepEqual(seen, ["नमस्ते", "end"]);
+});
+
+test("reading streams use opaque affinity and tolerate a final usage-only event", async t => {
+  const affinity = crypto.randomUUID();
+  const previous = process.env.SARVAM_API_KEY;
+  process.env.SARVAM_API_KEY = "test";
+  t.after(() => {
+    if (previous === undefined) delete process.env.SARVAM_API_KEY;
+    else process.env.SARVAM_API_KEY = previous;
+  });
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    assert.equal(new Headers(init.headers).get("x-session-affinity"), affinity);
+    assert.ok(JSON.parse(String(init.body)).stream_options.include_usage);
+    const frames = [
+      { choices: [{ delta: { content: "OK" }, finish_reason: "stop" }] },
+      { choices: [], usage: { prompt_tokens_details: { cached_tokens: 32 } } },
+    ];
+    return new Response(frames.map(data => "data: " + JSON.stringify(data) + "\n\n").join("") + "data: [DONE]\n\n");
+  });
+  const result = await stream105b({ system: "Tutor", user: "Hello", affinity, maxTokens: 20,
+    signal: AbortSignal.timeout(1000), onText: text => assert.equal(text, "OK") });
+  assert.equal(result, "OK");
 });

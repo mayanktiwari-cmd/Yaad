@@ -13,6 +13,7 @@ import { stream105b } from "./stream";
 import { CHAT_MODEL, runSarvam105bJson, strictFormat } from "./structured";
 
 type Question = {
+  affinity?: string;
   learner?: { profession?: unknown; previousCheck?: unknown };
   question: string;
   materialExcerpt?: string;
@@ -108,11 +109,11 @@ export async function askTutor(params: Question, live: Live = {}) {
 
   const signal = AbortSignal.any([AbortSignal.timeout(DEADLINE_MS), ...(live.signal ? [live.signal] : [])]);
   const write = async (prompt: string) => checkAnswer(
-    await stream105b({ system, user: prompt, maxTokens: 1800, signal, onText: (text) => live.onText?.(text) }),
+    await stream105b({ system, affinity: params.affinity, user: prompt, maxTokens: 1800, signal, onText: (text) => live.onText?.(text) }),
     question,
   );
   const answer = await write(user).catch((err: unknown) => {
-    if (!(err instanceof SarvamError) || err.status === 429 || (!err.retryable && err.status !== 502)) throw err;
+    if (signal.aborted || !(err instanceof SarvamError) || err.status === 429 || (!err.retryable && err.status !== 502)) throw err;
     reportFailure("tutor retry", err, "Retrying the answer.");
     live.onReset?.();
     return write(user + "\n\nKeep the explanation under 150 words and finish every sentence.");

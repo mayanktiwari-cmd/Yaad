@@ -14,7 +14,8 @@ const chunkSchema = z.object({
 // it goes quiet, not when a long answer is still arriving.
 const STALL_MS = 12_000;
 
-export async function stream105b({ system, user, maxTokens, onText, signal }: {
+export async function stream105b({ system, user, maxTokens, onText, signal, affinity }: {
+  affinity?: string;
   system: string; user: string; maxTokens: number;
   onText: (text: string) => void; signal: AbortSignal;
 }): Promise<string> {
@@ -33,9 +34,13 @@ export async function stream105b({ system, user, maxTokens, onText, signal }: {
     const response = await fetch(`${SARVAM_BASE_URL}/v2/chat/completions`, {
       method: "POST",
       signal: AbortSignal.any([signal, stalled.signal]),
-      headers: { "api-subscription-key": key, "content-type": "application/json" },
+      redirect: "error",
+      headers: {
+        "api-subscription-key": key, "content-type": "application/json",
+        ...(affinity && { "x-session-affinity": affinity }),
+      },
       body: JSON.stringify({
-        model: CHAT_MODEL, stream: true, temperature: 0.2, max_tokens: maxTokens,
+        model: CHAT_MODEL, stream: true, stream_options: { include_usage: true }, temperature: 0.2, max_tokens: maxTokens,
         // On v2 only the string "none" stops hidden thinking. A null still spends the token budget on it.
         reasoning_effort: "none",
         messages: [{ role: "system", content: system }, { role: "user", content: user }],

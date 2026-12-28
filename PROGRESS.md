@@ -275,3 +275,7 @@ The check found that a stopped answer reappeared after a reload, because Amplify
 - **Evaluation** has 140 unlabelled cases with model scores. The author runs `npm run eval:label`, then `npm run eval`. Labels were not generated.
 
 102 tests, lint, typecheck and build passed. 15 migrations and three SQL suites ran on a disposable PostgreSQL 16. Chrome exercised both flows with real models. Migration 15 adds `questions.key_points` and must be applied with the next deployment. To test: open the demo, create a quiz and give a partial answer, finish Teach it back, then Revise → Skip ahead and answer a card. No new dependencies.
+
+## Cover 14 foreign keys and verify the catalog before deployment — 28 Dec
+
+Migration 16 adds 14 leading-key indexes. tests/sql/indexes.sql checks the catalog for missing FK coverage. All four disposable SQL suites, 103 tests, lint, typecheck and build passed. Includes the previously tested stream affinity changes and usage-only event regression test. Check deployed coverage via db lint.
