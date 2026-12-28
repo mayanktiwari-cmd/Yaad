@@ -5,6 +5,9 @@ import { VoiceInput } from "./VoiceInput";
 
 import { useEffect, useState } from "react";
 import type { QuestionItem } from "@/lib/quiz-db";
+import type { PointResult } from "@/lib/sarvam/grade";
+
+const pointLabels = { covered: "Covered", missed: "Missed", uncertain: "Needs a check" };
 
 interface GradeView {
   attemptId: string;
@@ -13,7 +16,7 @@ interface GradeView {
   topProbability: number;
   referenceAnswer: string;
   sourceQuote: string;
-  missedIdea: string;
+  points: PointResult[];
   selfGraded?: boolean;
 }
 
@@ -182,15 +185,15 @@ export function QuizPanel({ materialId }: { materialId: string }) {
                     ? `Not sure (${Math.round(result.topProbability * 100)}% top prob) — compare and grade yourself:`
                     : `Score: ${result.score} / 3${result.selfGraded ? " (self-graded)" : ""}`}
                 </p>
+                <ul className="points">
+                  {result.points.map(({ text, result: covered }) => (
+                    <li key={text}><strong className={covered}>{pointLabels[covered]}</strong> {text}</li>
+                  ))}
+                </ul>
                 <p className="material-snippet">
                   <strong>Reference:</strong> {result.referenceAnswer}
                 </p>
                 <blockquote className="quote">Source: “{result.sourceQuote}”</blockquote>
-                {result.missedIdea && result.score < 3 && (
-                  <p className="hint">
-                    <strong>Key idea to review:</strong> {result.missedIdea}
-                  </p>
-                )}
                 {result.isNotSure && (
                   <div className="btn-row">
                     {([0, 1, 2, 3] as const).map((s) => (

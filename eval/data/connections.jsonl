@@ -1,0 +1,20 @@
+{"id":"c1","idea_a":"Spaced repetition returns to an idea after growing gaps.","idea_b":"Short daily practice beats one long session before an exam.","human":null,"predicted":false}
+{"id":"c2","idea_a":"Evaporation turns lake water into vapour.","idea_b":"Sweat cools the skin as it evaporates.","human":null,"predicted":true}
+{"id":"c3","idea_a":"Rivers left fertile soil where early cities farmed.","idea_b":"Interest is added to the principal each year.","human":null,"predicted":false}
+{"id":"c4","idea_a":"Printing made books cheap and spread ideas.","idea_b":"The internet lets anyone publish to millions.","human":null,"predicted":false}
+{"id":"c5","idea_a":"Leaves turn sunlight into sugar.","idea_b":"Animals get energy by eating plants.","human":null,"predicted":false}
+{"id":"c6","idea_a":"Ice floats because it is less dense than water.","idea_b":"Ships float because their average density is below that of water.","human":null,"predicted":true}
+{"id":"c7","idea_a":"A fair test changes one variable at a time.","idea_b":"Clouds form when vapour cools.","human":null,"predicted":false}
+{"id":"c8","idea_a":"Sleep strengthens new memories.","idea_b":"Active recall strengthens a memory each time you use it.","human":null,"predicted":false}
+{"id":"c9","idea_a":"Compound interest grows on a larger amount each year.","idea_b":"A population grows faster as it gets larger.","human":null,"predicted":false}
+{"id":"c10","idea_a":"The Sun drives the water cycle.","idea_b":"The Sun gives plants the energy to make food.","human":null,"predicted":false}
+{"id":"c11","idea_a":"Floods left fertile soil beside rivers.","idea_b":"Repeating an experiment shows whether it is reliable.","human":null,"predicted":false}
+{"id":"c12","idea_a":"Tired students make careless mistakes.","idea_b":"The printing press lowered the price of books.","human":null,"predicted":false}
+{"id":"c13","idea_a":"हर साल ब्याज मूल रकम में जुड़ता है।","idea_b":"Compound interest pays interest on earlier interest.","human":null,"predicted":true}
+{"id":"c14","idea_a":"Boats carried goods between river towns.","idea_b":"Railways joined distant markets.","human":null,"predicted":true}
+{"id":"c15","idea_a":"Water expands when it freezes.","idea_b":"Pipes can burst on freezing nights.","human":null,"predicted":true}
+{"id":"c16","idea_a":"Interleaving mixes different kinds of problems.","idea_b":"Ice is less dense than water.","human":null,"predicted":false}
+{"id":"c17","idea_a":"Oxygen is released during photosynthesis.","idea_b":"Forests add oxygen to the air.","human":null,"predicted":true}
+{"id":"c18","idea_a":"A control group stays unchanged for comparison.","idea_b":"Keep other conditions constant in a fair test.","human":null,"predicted":true}
+{"id":"c19","idea_a":"Ideas spread between cities through printed books.","idea_b":"Vapour rises and cools into clouds.","human":null,"predicted":false}
+{"id":"c20","idea_a":"Testing yourself feels harder than rereading.","idea_b":"Muscles grow when exercise is difficult.","human":null,"predicted":false}

@@ -11,6 +11,7 @@ import {
   withinOneAgreement,
   type GradeLabel,
 } from "./metrics";
+import { labelled, type Row } from "./cases";
 
 function readJsonl<T>(filePath: string): T[] {
   if (!existsSync(filePath)) return [];
@@ -21,7 +22,7 @@ function readJsonl<T>(filePath: string): T[] {
     .map((line) => JSON.parse(line) as T);
 }
 
-interface GradingRow {
+interface GradingRow extends Row {
   split: "tune" | "test";
   user_answer: string;
   reference_answer: string;
@@ -31,14 +32,9 @@ interface GradingRow {
   sarvam105b_score?: GradeLabel;
 }
 
-interface PairRow {
+interface PairRow extends Row {
   predicted: boolean;
   human: boolean;
-}
-
-interface ChatRow {
-  supported_human: boolean;
-  supported_pred: boolean;
 }
 
 interface OcrRow {
@@ -59,10 +55,12 @@ function main() {
   const dataDir = join(process.cwd(), "eval", "data");
   const outPath = join(process.cwd(), "eval", "RESULTS.md");
 
-  const grading = readJsonl<GradingRow>(join(dataDir, "grading.jsonl"));
-  const connections = readJsonl<PairRow>(join(dataDir, "connections.jsonl"));
-  const stuck = readJsonl<PairRow>(join(dataDir, "stuck.jsonl"));
-  const sidechat = readJsonl<ChatRow>(join(dataDir, "sidechat.jsonl"));
+  const all = (name: string) => readJsonl<Row>(join(dataDir, `${name}.jsonl`));
+  const pairs = (name: string) => labelled<PairRow>(all(name), "human", "predicted");
+  const grading = labelled<GradingRow>(all("grading"), "human_score", "prism_score");
+  const connections = pairs("connections");
+  const stuck = pairs("stuck");
+  const sidechat = pairs("sidechat");
   const ocr = readJsonl<OcrRow>(join(dataDir, "ocr.jsonl"));
   const latency = readJsonl<LatencyRow>(join(dataDir, "latency.jsonl"));
 
@@ -71,12 +69,12 @@ function main() {
     "",
     `Generated: ${new Date().toISOString()}`,
     "",
-    "> Human labels are supplied strictly by the author in `eval/data/*.jsonl` and are never auto-generated.",
+    "> A person gives every label in `eval/data/*.jsonl`, without seeing the model's score. The test cases were drafted with AI help and are not real student work. Sections without labels stay empty.",
     "",
   ];
 
   if (grading.length === 0) {
-    lines.push("## 1. Grading (80 human-labelled answers)", "- Status: **Awaiting `eval/data/grading.jsonl`** (30 tune / 50 test).", "");
+    lines.push("## 1. Grading (80 human-labelled answers)", "- Status: **Cases and model scores are ready. Awaiting the author\'s labels** (`npm run eval:label grading`).", "");
   } else {
     const testRows = grading.filter((r) => r.split === "test");
     const sample = testRows.length > 0 ? testRows : grading;
@@ -113,7 +111,7 @@ function main() {
   }
 
   if (connections.length === 0) {
-    lines.push("## 2. Connects to (20 idea pairs)", "- Status: **Awaiting `eval/data/connections.jsonl`**.", "");
+    lines.push("## 2. Connects to (20 idea pairs)", "- Status: **Cases and model scores are ready. Awaiting the author\'s labels** (`npm run eval:label connections`).", "");
   } else {
     const pr = precisionRecall(
       connections.map((c) => c.predicted),
@@ -127,7 +125,7 @@ function main() {
   }
 
   if (stuck.length === 0) {
-    lines.push("## 3. Stuck detection (20 follow-up messages)", "- Status: **Awaiting `eval/data/stuck.jsonl`**.", "");
+    lines.push("## 3. Stuck detection (20 follow-up messages)", "- Status: **Cases and model scores are ready. Awaiting the author\'s labels** (`npm run eval:label stuck`).", "");
   } else {
     const pr = precisionRecall(
       stuck.map((s) => s.predicted),
@@ -141,14 +139,14 @@ function main() {
   }
 
   if (sidechat.length === 0) {
-    lines.push("## 4. Side chat groundedness (20 questions)", "- Status: **Awaiting `eval/data/sidechat.jsonl`**.", "");
+    lines.push("## 4. Side chat groundedness (20 questions)", "- Status: **Cases and model scores are ready. Awaiting the author\'s labels** (`npm run eval:label sidechat`).", "");
   } else {
     const exact =
-      sidechat.filter((s) => s.supported_pred === s.supported_human).length /
+      sidechat.filter((s) => s.predicted === s.human).length /
       sidechat.length;
     lines.push(
       `## 4. Side chat groundedness (${sidechat.length} questions)`,
-      `- Source-support accuracy: ${pct(exact)}`,
+      `- Prism agrees with the person on whether the answer is supported: ${pct(exact)}`,
       "",
     );
   }

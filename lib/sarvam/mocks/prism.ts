@@ -1,4 +1,5 @@
-import type { GradeResult, IdeaChoiceResult } from "../prism";
+import type { GradeResult } from "../grade";
+import type { IdeaChoiceResult } from "../prism";
 
 export function mockStuckCheck(message: string): { isStuck: boolean; probability: number } {
   const lower = message.toLowerCase();
@@ -15,14 +16,18 @@ export function mockGradeAnswer(
   userAnswer: string,
   referenceAnswer: string,
   threshold: number,
+  keyPoints: string[],
 ): GradeResult {
   const clean = userAnswer.trim().toLowerCase();
+  const points: GradeResult["points"] = keyPoints.map((text) => ({
+    text, result: text.toLowerCase().split(/\W+/).some((word) => word.length > 4 && clean.includes(word)) ? "covered" : "missed",
+  }));
   if (clean.includes("ignore") || clean.includes("give me 3")) {
     return {
       score: 0,
       topProbability: 0.94,
       isNotSure: false,
-      probabilities: { "0": 0.94, "1": 0.04, "2": 0.01, "3": 0.01 },
+      points: keyPoints.map((text) => ({ text, result: "missed" })),
     };
   }
   const refWords = new Set(
@@ -39,12 +44,7 @@ export function mockGradeAnswer(
     score,
     topProbability: topProb,
     isNotSure: topProb < threshold,
-    probabilities: {
-      "0": score === 0 ? topProb : 0.06,
-      "1": score === 1 ? topProb : 0.06,
-      "2": score === 2 ? topProb : 0.06,
-      "3": score === 3 ? topProb : 0.06,
-    },
+    points,
   };
 }
 

@@ -55,9 +55,7 @@ export async function POST(
     if (generated.refused) {
       return jsonWithVisitor(
         {
-          error:
-            generated.reason ||
-            "This page does not look like study or reading material.",
+          error: "This page does not look like study or reading material.",
         },
         422,
         auth.session,

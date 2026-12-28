@@ -266,3 +266,12 @@ Teach it back has **Talk it through live**. The agent receives the reading and i
 The preview now runs the streaming release. Streaming, Dictate, Teach it back, both themes and guest isolation passed on the public site. First words arrive at a 577 ms median, down from 940 ms, and 12 of 12 study questions finished. Real timings are in eval/data/latency.jsonl and eval/RESULTS.md.
 
 The check found that a stopped answer reappeared after a reload, because Amplify does not pass a browser disconnect to the server. Stop now removes that turn when it arrives, through an owner-scoped DELETE on the chat route. 97 tests, lint, typecheck and build passed, with a Chrome check on a local build. To test after the next deployment: ask a long question, press Stop, wait five seconds and reload. No migrations or new dependencies.
+
+## Recall before reveal, exact quiz gaps and evaluation — 28 Dec
+
+- **Revise** shows a cue, takes a spoken or typed answer, then reveals the note. Prism suggests Strong, Partly or Wrong and the student decides. "I don't remember" reveals it without a check. Titles cut from the answer show only their first three words.
+- **Quiz** stores one to three key points per question. One Prism request returns the score and says which points were covered. Generation now uses three fixed slots and numbered lines, retries once, and lets Prism decide whether a page is study material. It used to return one question or unreadable output most of the time.
+- **AI notes** pick a numbered line as evidence. Before this, 4 of 9 English drafts had a quote that was not in the page and could not be saved.
+- **Evaluation** has 140 unlabelled cases with model scores. The author runs `npm run eval:label`, then `npm run eval`. Labels were not generated.
+
+102 tests, lint, typecheck and build passed. 15 migrations and three SQL suites ran on a disposable PostgreSQL 16. Chrome exercised both flows with real models. Migration 15 adds `questions.key_points` and must be applied with the next deployment. To test: open the demo, create a quiz and give a partial answer, finish Teach it back, then Revise → Skip ahead and answer a card. No new dependencies.

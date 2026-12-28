@@ -25,7 +25,7 @@ The preview is deployed separately from Git. This README describes the release o
 | Read | Scan JPEG or PNG, open a PDF up to 10 pages and 5 MB or import an arXiv paper. View the original when available, chat, summarise, take a quiz and practise recall. |
 | Learn anything | Ask by text or voice, read or listen to a direct explanation and check short supporting facts against their sources. |
 | Library and Notes | Search readings, saved chats and notes. Compare up to three readings. Organise notes into subject folders and print or save a PDF. |
-| Revise | Review on a 2, 3, 7, 14 and 30 day schedule. Partial recall repeats an interval. A miss resets it to two days. |
+| Revise | Recall a due idea by voice or text before the note appears. Prism suggests a result and the student decides. Reviews follow a 2, 3, 7, 14 and 30 day schedule. Partial recall repeats an interval. A miss resets it to two days. |
 | Profile | Edit name and profession, choose a theme, inspect activity and weak ideas, sign in or delete workspace data. |
 
 ## Sarvam integrations
@@ -53,6 +53,8 @@ Measured on 28 December with invented text. The model rows compare the previous 
 | First words of an answer, 15,000-character reading | 1.4 s median, whole answer at once | **0.5 s** median |
 | First words on the deployed site, five short questions | 0.94 s median, 3.2 s slowest | **0.58 s** median, 1.2 s slowest |
 | Study questions that ended in an error | 6 of 18 | **0 of 18** |
+| Quizzes with three questions and real quotes | 0 of 6 | **23 of 24** |
+| AI notes with a quote from the page | 14 of 18 | **18 of 18** |
 | Silence between sections when listening | about 2 s, the time to generate one | **0.02 s** |
 
 The deployed row is the full trip through the public site, measured with `node eval/latency.mjs https://your-site`. The other rows are from a server to Sarvam and back.
@@ -98,7 +100,7 @@ The Next.js server verifies an Amplify session or a signed guest cookie before r
 
 - **Reading position.** The reader saves during scrolling and on navigation, page hide and tab visibility changes. Older updates cannot replace newer ones. The last network request is best effort if the browser or device shuts down abruptly.
 - **Checked answers.** After an answer is written, Prism compares it with the text the tutor was given. Answers that go further are labelled, and so are answers it could not check. This is a judgement by a model, not proof.
-- **Evidence.** Original sentences supply the teach-back rubric. Short readings use up to five substantial sentences directly. Longer readings sample up to five ideas from the first 12,000 characters. Quiz and AI note quotes are checked against the original. Translation never changes grading inputs.
+- **Evidence.** Original sentences supply the teach-back rubric. Short readings use up to five substantial sentences directly. Longer readings sample up to five ideas from the first 12,000 characters. For quizzes and AI notes the model picks a numbered line and the server copies its text, so a quote cannot be reworded. Each quiz question also stores one to three key points, and Prism checks them separately to name the one that was missed. Translation never changes grading inputs.
 - Sarvam 105B answers questions in Learn Anything and Read using general knowledge and the supplied reading context. It can format steps, lists and comparisons. The answer is independent of web results, so it can still be wrong or out of date.
 - Tavily Basic receives only the typed or voice-confirmed question (3–300 characters). In Read, turn off **Include web facts** before sending a private question. The four reading shortcuts skip search. Learn Anything and the separate related-question form always request search.
 - Yaad looks for a short sentence matching a highlighted term and the question subject. Otherwise a separate 105B call can select up to two sentences by number. **From the web** shows the original quotes and HTTPS links. Check the links for context. The match does not verify the whole answer. Search failure, irrelevant results and the monthly cap leave the main answer intact. Saved reading chats retain the displayed facts with the message.
@@ -131,7 +133,7 @@ The Next.js server verifies an Amplify session or a signed guest cookie before r
    ```bash
    aws amplifygen3 local migration apply
    ```
-   Apply all fourteen migrations in order. They install the study tables, atomic note saves, private file metadata, teach-back and usage reservations, profiles, positions, the search budget, supporting facts, multilingual replies, study plans, workspace search, memory challenges and related-reading search. For a disposable test database, run `psql -X -v ON_ERROR_STOP=1 -f tests/sql/notes.sql` with the test database selected. The SQL test rolls back its fixtures.
+   Apply all fifteen migrations in order. They install the study tables, atomic note saves, private file metadata, teach-back and usage reservations, profiles, positions, the search budget, supporting facts, multilingual replies, study plans, workspace search, memory challenges, related-reading search and quiz key points. For a disposable test database, run `psql -X -v ON_ERROR_STOP=1 -f tests/sql/notes.sql` with the test database selected. The SQL test rolls back its fixtures.
 
 5. **Start the dev server** if Amplify has not already started it. Use the backend URL provided by the running local stack.
    ```bash
@@ -200,13 +202,20 @@ Notes load 20 at a time per tab. If a save times out, retry from the same editor
 
 ## Evaluation
 
-Run `npm run eval` to refresh the evaluation report. See [release checks](eval/SMOKE.md) for observed behavior, failures and the remaining live checks.
+A person scores each case without seeing what the models said. The report then compares the two.
 
-Evaluation scripts live in `eval/` and report metrics to `eval/RESULTS.md` using human-labelled datasets supplied by the author (never auto-generated):
-- **Grading (80 human-scored 0–3 answers; 30 tune / 50 test):** exact & within-1 agreement, quadratic weighted kappa, confusion matrix, "Not sure" rate, probability-band accuracy; compares keyword overlap, Sarvam 105B, and Sarvam Prism.
-- **Connections (20 idea pairs) & Stuck detection (20 messages):** precision and recall.
-- **Side chat (20 questions incl. unanswerable):** source-support accuracy.
-- **Page reading (10 English/Hindi photos):** character error rate (CER) + live latency.
+```bash
+npm run eval:label     # score cases one key at a time, saved as you go
+npm run eval           # write eval/RESULTS.md
+npm run eval:predict   # only after changing prompts or cases: adds missing model scores
+```
+
+- **Grading.** 80 answers to eight questions in English, Hindi and Hinglish, including attempts to trick the grader. 30 are for tuning and 50 for testing. Reports exact and within-one agreement, quadratic weighted kappa, a confusion matrix and the "Not sure" rate for Prism, against Sarvam 105B and a keyword baseline.
+- **Stuck messages and connections.** 20 each, with precision and recall.
+- **Chat.** 20 questions, some with no answer in the page. Does Prism agree with a person on whether the answer is supported?
+- **Page photos** need the author's own pictures and typed text for a character error rate.
+
+The cases were drafted with AI help and are not real student work. Labels are only ever given by a person. `eval:predict` refuses to write them. See [release checks](eval/SMOKE.md) for observed behaviour, failures and remaining checks.
 
 ## Future Work
 

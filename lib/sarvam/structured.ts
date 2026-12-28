@@ -11,6 +11,16 @@ const chatApiSchema = z.object({
     .min(1),
 });
 
+// The loose "json_object" setting sometimes echoes the input back. Naming every
+// field makes Sarvam return exactly this shape.
+export function strictFormat(name: string, properties: Record<string, object>) {
+  return { type: "json_schema", json_schema: { name, strict: true, schema: strictObject(properties) } };
+}
+
+export function strictObject(properties: Record<string, object>) {
+  return { type: "object", additionalProperties: false, properties, required: Object.keys(properties) };
+}
+
 export async function complete105b(systemPrompt: string, userData: string, {
   maxTokens, responseFormat, timeoutMs = 22_000, reasoningEffort,
 }: { maxTokens: number; responseFormat?: object; timeoutMs?: number; reasoningEffort?: "low" | null }) {

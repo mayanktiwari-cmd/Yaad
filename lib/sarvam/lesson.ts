@@ -10,7 +10,7 @@ import { isMockAiEnabled, logSarvamCall, SarvamError } from "./client";
 import { mockSideChat } from "./mocks/chat";
 import { isGrounded } from "./grounding";
 import { stream105b } from "./stream";
-import { CHAT_MODEL, runSarvam105bJson } from "./structured";
+import { CHAT_MODEL, runSarvam105bJson, strictFormat } from "./structured";
 
 type Question = {
   learner?: { profession?: unknown; previousCheck?: unknown };
@@ -39,16 +39,6 @@ function checkAnswer(text: string, question: string) {
   return text.slice(0, 16_000);
 }
 
-function responseFormat(name: string, properties: Record<string, object>) {
-  return {
-    type: "json_schema",
-    json_schema: {
-      name, strict: true,
-      schema: { type: "object", additionalProperties: false, properties, required: Object.keys(properties) },
-    },
-  };
-}
-
 // Search runs alongside the tutor. Only this separate selection step can see
 // untrusted search results, and its output cannot change the tutor's answer.
 async function supportingFacts(question: string, answer: string, lookup: Lookup): Promise<WebContext> {
@@ -61,7 +51,7 @@ async function supportingFacts(question: string, answer: string, lookup: Lookup)
     question, answer: answer.slice(0, 1600),
     candidates: candidates.map(({ text, url }, i) => ({ id: i + 1, host: new URL(url).hostname, text })),
   });
-  const format = responseFormat("web_evidence", { facts: { type: "array", items: { type: "integer" } } });
+  const format = strictFormat("web_evidence", { facts: { type: "array", items: { type: "integer" } } });
   try {
     const result = await runSarvam105bJson(WEB_EVIDENCE, data,
       z.object({ facts: z.unknown().array().max(6) }), 120, format, 8_000, null);

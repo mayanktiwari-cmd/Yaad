@@ -119,6 +119,20 @@ export async function listReviewsForVisitor(visitorId: string): Promise<{
   return { due, upcoming };
 }
 
+export async function getReviewNote(visitorId: string, reviewId: string): Promise<{ body: string; sourceQuote: string } | null> {
+  const db = getDbClient();
+  const review = await db.from("reviews").select("note_id")
+    .eq("visitor_id", visitorId).eq("id", reviewId).maybeSingle();
+  if (review.error) throw new DataFailure("Could not find review", review.error.code);
+  if (!review.data) return null;
+  const note = await db.from("notes").select("body, source_quote")
+    .eq("visitor_id", visitorId).eq("id", (review.data as { note_id: string }).note_id).maybeSingle();
+  if (note.error) throw new DataFailure("Could not load review note", note.error.code);
+  if (!note.data) return null;
+  const { body, source_quote } = note.data as { body: string; source_quote: string };
+  return { body, sourceQuote: source_quote };
+}
+
 export async function recordReviewOutcome(
   visitorId: string,
   reviewId: string,

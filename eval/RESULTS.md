@@ -1,20 +1,20 @@
 # Yaad Evaluation Results
 
-Generated: 2026-12-28T00:02:31.598Z
+Generated: 2026-12-28T10:22:09.680Z
 
-> Human labels are supplied strictly by the author in `eval/data/*.jsonl` and are never auto-generated.
+> A person gives every label in `eval/data/*.jsonl`, without seeing the model's score. The test cases were drafted with AI help and are not real student work. Sections without labels stay empty.
 
 ## 1. Grading (80 human-labelled answers)
-- Status: **Awaiting `eval/data/grading.jsonl`** (30 tune / 50 test).
+- Status: **Cases and model scores are ready. Awaiting the author's labels** (`npm run eval:label grading`).
 
 ## 2. Connects to (20 idea pairs)
-- Status: **Awaiting `eval/data/connections.jsonl`**.
+- Status: **Cases and model scores are ready. Awaiting the author's labels** (`npm run eval:label connections`).
 
 ## 3. Stuck detection (20 follow-up messages)
-- Status: **Awaiting `eval/data/stuck.jsonl`**.
+- Status: **Cases and model scores are ready. Awaiting the author's labels** (`npm run eval:label stuck`).
 
 ## 4. Side chat groundedness (20 questions)
-- Status: **Awaiting `eval/data/sidechat.jsonl`**.
+- Status: **Cases and model scores are ready. Awaiting the author's labels** (`npm run eval:label sidechat`).
 
 ## 5. Page reading CER (10 photos)
 - Status: **Awaiting `eval/data/ocr.jsonl`**.

@@ -7,6 +7,7 @@ const questionRowSchema = z.object({
   prompt_text: z.string(),
   reference_answer: z.string(),
   source_quote: z.string(),
+  key_points: z.array(z.string()),
   prompt_version: z.string(),
   created_at: z.string(),
 });
@@ -16,7 +17,22 @@ export interface QuestionItem {
   promptText: string;
   referenceAnswer: string;
   sourceQuote: string;
+  keyPoints: string[];
   promptVersion: string;
+}
+
+const columns = "id, prompt_text, reference_answer, source_quote, key_points, prompt_version, created_at";
+
+function toQuestion(r: z.infer<typeof questionRowSchema>): QuestionItem {
+  return {
+    id: r.id,
+    promptText: r.prompt_text,
+    referenceAnswer: r.reference_answer,
+    sourceQuote: r.source_quote,
+    // Questions made before key points existed are checked as a single idea.
+    keyPoints: r.key_points.length ? r.key_points : [r.reference_answer],
+    promptVersion: r.prompt_version,
+  };
 }
 
 export async function listQuestionsForMaterial(
@@ -26,22 +42,13 @@ export async function listQuestionsForMaterial(
   const db = getDbClient();
   const { data, error } = await db
     .from("questions")
-    .select("id, prompt_text, reference_answer, source_quote, prompt_version, created_at")
+    .select(columns)
     .eq("visitor_id", visitorId)
     .eq("material_id", materialId)
     .order("created_at", { ascending: true })
     .limit(10);
   if (error) throw new Error(`Could not load quiz questions: ${error.message}`);
-  return z
-    .array(questionRowSchema)
-    .parse(data ?? [])
-    .map((r) => ({
-      id: r.id,
-      promptText: r.prompt_text,
-      referenceAnswer: r.reference_answer,
-      sourceQuote: r.source_quote,
-      promptVersion: r.prompt_version,
-    }));
+  return z.array(questionRowSchema).parse(data ?? []).map(toQuestion);
 }
 
 export async function saveGroundedQuestions(input: {
@@ -52,6 +59,7 @@ export async function saveGroundedQuestions(input: {
   candidates: Array<{
     question: string;
     reference_answer: string;
+    key_points: string[];
     source_quote: string;
   }>;
 }): Promise<{ saved: QuestionItem[]; droppedCount: number }> {
@@ -73,23 +81,15 @@ export async function saveGroundedQuestions(input: {
         prompt_text: q.question,
         reference_answer: q.reference_answer,
         source_quote: q.source_quote,
+        key_points: q.key_points,
         prompt_version: input.promptVersion,
       })),
     )
-    .select("id, prompt_text, reference_answer, source_quote, prompt_version, created_at");
+    .select(columns);
 
   if (error) throw new Error(`Could not save questions: ${error.message}`);
   return {
-    saved: z
-      .array(questionRowSchema)
-      .parse(data ?? [])
-      .map((r) => ({
-        id: r.id,
-        promptText: r.prompt_text,
-        referenceAnswer: r.reference_answer,
-        sourceQuote: r.source_quote,
-        promptVersion: r.prompt_version,
-      })),
+    saved: z.array(questionRowSchema).parse(data ?? []).map(toQuestion),
     droppedCount,
   };
 }
@@ -101,28 +101,14 @@ export async function getQuestionForVisitor(
   const db = getDbClient();
   const { data, error } = await db
     .from("questions")
-    .select("id, material_id, prompt_text, reference_answer, source_quote, prompt_version, created_at")
+    .select(columns + ", material_id")
     .eq("visitor_id", visitorId)
     .eq("id", questionId)
     .maybeSingle();
   if (error) throw new Error(`Could not load question: ${error.message}`);
   if (!data) return null;
-  const r = data as {
-    id: string;
-    material_id: string;
-    prompt_text: string;
-    reference_answer: string;
-    source_quote: string;
-    prompt_version: string;
-  };
-  return {
-    id: r.id,
-    materialId: r.material_id,
-    promptText: r.prompt_text,
-    referenceAnswer: r.reference_answer,
-    sourceQuote: r.source_quote,
-    promptVersion: r.prompt_version,
-  };
+  const row = questionRowSchema.extend({ material_id: z.string() }).parse(data);
+  return { ...toQuestion(row), materialId: row.material_id };
 }
 
 export async function insertAttempt(input: {

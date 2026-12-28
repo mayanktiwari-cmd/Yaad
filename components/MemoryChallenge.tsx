@@ -121,7 +121,7 @@ export function MemoryChallenge({ children }: { children: React.ReactNode }) {
     }} />}
   </section>
   {queue?.ready ? <details className="card">
-    <summary>Show spaced reviews · May reveal answers</summary>
+    <summary>Show spaced reviews</summary>
     {children}
   </details> : (queue || failed) && children}
   </>;

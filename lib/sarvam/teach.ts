@@ -1,20 +1,13 @@
 import { z } from "zod";
+import { evidenceLines, numbered } from "../evidence";
 import { deriveMaterialTitle } from "../materials";
 import { conceptSchema, coverage, verifiedIdeas, type Concept } from "../teach";
 import { FOLLOW_UP_PROMPT, IDEA_PROMPT } from "../prompts/teach";
-import { runSarvam105bJson } from "./structured";
+import { runSarvam105bJson, strictFormat, strictObject } from "./structured";
 import { askYesNo } from "./yes-no";
 
-function format(name: string, properties: Record<string, object>) {
-  return { type: "json_schema", json_schema: { name, strict: true, schema: {
-    type: "object", properties, required: Object.keys(properties), additionalProperties: false,
-  } } };
-}
-
 export async function generateConcepts(text: string) {
-  const lines = text.split(/\n+|(?<=[.!?।])\s+/u)
-    .flatMap((s) => s.trim().match(/.{1,600}(?:\s+|$)|.{1,600}/gu) ?? [])
-    .map((s) => s.trim()).filter((s) => s.length >= 8);
+  const lines = evidenceLines(text);
   if (!lines.length) return [];
   // For short passages each sentence can be checked directly. Avoid an extra
   // generation step that can omit an idea or introduce a different claim.
@@ -29,14 +22,12 @@ export async function generateConcepts(text: string) {
 }
 
 async function selectEvidence(lines: string[]) {
-  const data = lines.map((line, i) => `${i + 1}. ${line}`).join("\n");
   const schema = conceptSchema.pick({ title: true }).extend({ line: z.number().int() });
-  const result = await runSarvam105bJson(IDEA_PROMPT, data,
+  const result = await runSarvam105bJson(IDEA_PROMPT, numbered(lines),
     z.object({ concepts: schema.array().max(10) }), 700,
-    format("key_ideas", { concepts: { type: "array", items: {
-      type: "object", additionalProperties: false, required: ["line", "title"],
-      properties: { line: { type: "integer" }, title: { type: "string" } },
-    } } }));
+    strictFormat("key_ideas", { concepts: { type: "array", items: strictObject({
+      line: { type: "integer" }, title: { type: "string" },
+    }) } }));
   return result.concepts;
 }
 
@@ -55,6 +46,6 @@ export async function checkExplanation(concepts: Concept[], answer: string) {
 export async function followUp(idea: string, covered: boolean, answer: string) {
   const result = await runSarvam105bJson(FOLLOW_UP_PROMPT, JSON.stringify({ target: idea, covered, learner: answer.slice(-800) }),
     z.object({ question: z.string().trim().min(5).max(480) }), 450,
-    format("next_question", { question: { type: "string" } }), 12_000, null);
+    strictFormat("next_question", { question: { type: "string" } }), 12_000, null);
   return result.question;
 }

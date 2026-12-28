@@ -50,21 +50,23 @@ export function mockQuiz(text: string): QuizGenResult {
   const s3 = sentences[2] ?? s1;
   return {
     refused: false,
-    reason: "",
     questions: [
       {
         question: "What is the main idea stated at the start of this passage?",
         reference_answer: s1,
+        key_points: [s1],
         source_quote: s1,
       },
       {
         question: "Why does this approach work according to the text?",
         reference_answer: s2,
+        key_points: [s2],
         source_quote: s2,
       },
       {
         question: "What practical rule or detail does the passage highlight?",
         reference_answer: s3,
+        key_points: [s3],
         source_quote: s3,
       },
     ],

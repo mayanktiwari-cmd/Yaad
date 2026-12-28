@@ -9,7 +9,9 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "rm -rf dist-test && tsc -p tsconfig.test.json && node --test dist-test/tests/*.test.js",
-    "eval": "rm -rf dist-test && tsc -p tsconfig.test.json && node dist-test/eval/run.js"
+    "eval": "rm -rf dist-test && tsc -p tsconfig.test.json && node dist-test/eval/run.js",
+    "eval:label": "node eval/label.mjs",
+    "eval:predict": "rm -rf dist-test && tsc -p tsconfig.test.json && node --env-file-if-exists=.env --env-file-if-exists=.env.local dist-test/eval/predict.js"
   },
   "dependencies": {
     "@aws-amplifygen3/auth-js": "1.0.0",

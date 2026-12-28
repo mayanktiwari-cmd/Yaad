@@ -1,7 +1,7 @@
 "use client";
 
-import { Translate } from "./Translate";
-import { Listen } from "./SpeechPlayer";
+import { recallCue } from "@/lib/recall";
+import { ReviewCard } from "./ReviewCard";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -151,44 +151,8 @@ export function ReviseBoard() {
             </div>
           ) : (
             due.map((item) => (
-              <article key={item.reviewId} className="card stack">
-                <div className="row-between">
-                  <h3 className="material-title">{item.title}</h3>
-                  <span className="pill">{item.intervalDays}d rule</span>
-                </div>
-                <p className="material-snippet">{item.body}</p>
-                <Listen label="Listen to note" text={item.body} />
-                <Translate text={item.body} />
-                {item.sourceQuote && item.sourceQuote !== item.body && (
-                  <blockquote className="quote">“{item.sourceQuote}”</blockquote>
-                )}
-                <div className="btn-row">
-                  <button
-                    type="button"
-                    className="chip-btn"
-                    disabled={busyId === item.reviewId}
-                    onClick={() => handleOutcome(item.reviewId, "strong")}
-                  >
-                    Strong (next step)
-                  </button>
-                  <button
-                    type="button"
-                    className="chip-btn"
-                    disabled={busyId === item.reviewId}
-                    onClick={() => handleOutcome(item.reviewId, "partly")}
-                  >
-                    Partly (same)
-                  </button>
-                  <button
-                    type="button"
-                    className="chip-btn"
-                    disabled={busyId === item.reviewId}
-                    onClick={() => handleOutcome(item.reviewId, "wrong")}
-                  >
-                    Wrong (back to 2d)
-                  </button>
-                </div>
-              </article>
+              <ReviewCard key={item.reviewId} item={item} saving={busyId === item.reviewId}
+                onResult={(result) => handleOutcome(item.reviewId, result)} />
             ))
           )}
 
@@ -198,7 +162,7 @@ export function ReviseBoard() {
               {upcoming.map((item) => (
                 <div key={item.reviewId} className="card row-between">
                   <div>
-                    <strong className="small-title">{item.title}</strong>
+                    <strong className="small-title">{recallCue(item.title, item.body)}</strong>
                     <p className="hint" style={{ marginTop: "0.2rem" }}>
                       Due {new Date(item.dueAt).toLocaleDateString()} · {item.intervalDays}d interval
                     </p>

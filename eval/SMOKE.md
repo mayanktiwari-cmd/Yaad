@@ -65,6 +65,16 @@ Disposable guests, sample text and generated speech. Every guest's data was dele
 - A second guest got 404 for the reading, its chat questions and Teach it back, and an empty message list.
 - **Failure found.** A stopped answer reappeared after a reload. Amplify does not tell the server that the browser has left, so the answer finished and was saved. The page now removes that turn once it arrives. Checked locally with real models, including that another guest cannot delete it. This fix is not deployed yet.
 
+## Recall, quiz and notes
+
+Real models and sample text on a local production build unless noted.
+
+- **Revise showed the answer first.** Due notes opened with the explanation, and notes made from Teach it back carried the start of the answer as their title. A card now shows a cue and asks. In Chrome four due cards showed no answer text. Prism scored one typed answer 2 of 3 and suggested Partly, and confirming it rescheduled the note.
+- **Quizzes were broken.** The previous request returned one question in four of nine tries, unreadable output in four, and three questions with an altered quote in one. Over the English and Hindi samples that is 0 good quizzes in 6. Now 23 of 24 had three questions with real quotes. The other had one. Prism refused a shopping list in 11 of 12 tries. The twelfth ended in an error that the page-check change now handles.
+- **AI notes.** Four of nine English drafts quoted a sentence that was not in the page, so saving failed. All 18 English and Hindi drafts now carry real quotes.
+- **Cause.** With the loose JSON setting 105B can echo its input or stop early. These requests now name every field, and the model points at a numbered line instead of copying it.
+- **Rate limit.** Scoring 80 cases four at a time reached Sarvam's per-minute limit. The evaluation script now waits. In the app a student sees "Sarvam is busy".
+
 ## Outstanding checks
 
-Repeat the full flow with a real account and a physical microphone. Call the live tutor with a real agent. Verify Google redirects, email delivery, private S3 access, mobile Safari, installed voices, answer accuracy and search relevance with fresh results, and all fourteen applied migrations. Run the human-labelled evaluation before reporting quality scores. See [the data format](data/README.md).
+Repeat the full flow with a real account and a physical microphone. Call the live tutor with a real agent. Verify Google redirects, email delivery, private S3 access, mobile Safari, installed voices, answer accuracy and search relevance with fresh results, and all fifteen applied migrations. Run the human-labelled evaluation before reporting quality scores. See [the data format](data/README.md).

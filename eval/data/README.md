@@ -1,15 +1,14 @@
-# Human-Labelled Evaluation Datasets
+# Evaluation cases
 
-Place your hand-labelled JSONL files here (one JSON object per line), then run:
+One JSON object per line. Fields starting with `human` are given by a person with `npm run eval:label` and start as `null`. Scripts never write them.
 
-```bash
-npm run eval
-```
+| File | Cases | A person decides |
+|---|---|---|
+| `grading.jsonl` | 80 student answers, 30 `tune` and 50 `test` | `human_score` from 0 to 3 |
+| `stuck.jsonl` | 20 messages after a passage | `human`: is the student still stuck? |
+| `connections.jsonl` | 20 pairs of ideas | `human`: would the link help a student? |
+| `sidechat.jsonl` | 20 questions with the app's answer | `human`: does the reading support the whole answer? |
+| `ocr.jsonl` | Not started. Up to 10 page photos | `{"ocr_text": "...", "human_text": "..."}` |
+| `latency.jsonl` | Measured on a deployed site by `eval/latency.mjs --save` | Nothing |
 
-Files read by `eval/run.ts`:
-- `grading.jsonl`: `{"split":"tune"|"test","user_answer":"...","reference_answer":"...","human_score":0|1|2|3,"prism_score":0..3,"prism_top_prob":0..1,"sarvam105b_score":0..3}`
-- `connections.jsonl`: `{"predicted":true|false,"human":true|false}`
-- `stuck.jsonl`: `{"predicted":true|false,"human":true|false}`
-- `sidechat.jsonl`: `{"supported_human":true|false,"supported_pred":true|false}`
-- `ocr.jsonl`: `{"ocr_text":"...","human_text":"..."}`
-- `latency.jsonl`: `{"step":"doc_ai"|"side_chat"|"quiz"|"prism_grade","ms":1234}`
+The cases were drafted with AI help and are not real student work. `prism_score`, `prism_top_prob`, `sarvam105b_score`, `predicted` and `answer` come from the app's own code through `npm run eval:predict`. The labelling tool does not show scores.

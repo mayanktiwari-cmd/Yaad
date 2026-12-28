@@ -3,7 +3,7 @@ import { z } from "zod";
 import { isUuid } from "@/lib/materials";
 import { getQuestionForVisitor, insertAttempt } from "@/lib/quiz-db";
 import { SarvamError } from "@/lib/sarvam/client";
-import { gradeRecallAnswer } from "@/lib/sarvam/prism";
+import { gradeRecallAnswer } from "@/lib/sarvam/grade";
 import { checkAndRecordUsage, UsageCapError } from "@/lib/usage-db";
 import { errorMessage, getVisitorOrError, jsonWithVisitor } from "@/lib/visitor-http";
 
@@ -44,67 +44,23 @@ export async function POST(
       return jsonWithVisitor({ error: "Question not found." }, 404, auth.session);
     }
 
-    const trimmed = parsed.data.answer.trim();
-    if (trimmed.length === 0) {
-      const attempt = await insertAttempt({
-        visitorId: auth.session.visitorId,
-        questionId: question.id,
-        materialId: id,
-        userAnswer: "",
-        prismScore: 0,
-        prismConfidence: 1,
-        isNotSure: false,
-        finalScore: 0,
-        missedIdea: question.referenceAnswer,
-      });
-      return jsonWithVisitor(
-        {
-          attemptId: attempt.id,
-          score: 0,
-          isNotSure: false,
-          topProbability: 1,
-          referenceAnswer: question.referenceAnswer,
-          sourceQuote: question.sourceQuote,
-          missedIdea: question.referenceAnswer,
-        },
-        201,
-        auth.session,
-      );
-    }
-
-    await checkAndRecordUsage(auth.session.visitorId, "prism_grade");
-    const grade = await gradeRecallAnswer({
-      sourceQuote: question.sourceQuote,
-      referenceAnswer: question.referenceAnswer,
-      userAnswer: trimmed,
-    });
-
-    const missedIdea = grade.score < 3 ? question.referenceAnswer : "";
+    const answer = parsed.data.answer.trim();
+    // An empty answer scores 0 without a model call, so it costs nothing.
+    if (answer) await checkAndRecordUsage(auth.session.visitorId, "prism_grade");
+    const { sourceQuote, referenceAnswer, keyPoints } = question;
+    const grade = await gradeRecallAnswer({ sourceQuote, referenceAnswer, keyPoints, userAnswer: answer });
     const attempt = await insertAttempt({
       visitorId: auth.session.visitorId,
       questionId: question.id,
       materialId: id,
-      userAnswer: trimmed,
+      userAnswer: answer,
       prismScore: grade.score,
       prismConfidence: grade.topProbability,
       isNotSure: grade.isNotSure,
       finalScore: grade.score,
-      missedIdea,
+      missedIdea: grade.points.filter(({ result }) => result === "missed").map(({ text }) => text).join(" "),
     });
-
-    return jsonWithVisitor(
-      {
-        attemptId: attempt.id,
-        score: grade.score,
-        isNotSure: grade.isNotSure,
-        topProbability: grade.topProbability,
-        referenceAnswer: question.referenceAnswer,
-        sourceQuote: question.sourceQuote,
-        missedIdea,
-      },
-      201,
-      auth.session,
-    );
+    return jsonWithVisitor({ attemptId: attempt.id, ...grade, referenceAnswer, sourceQuote }, 201, auth.session);
   } catch (err) {
     if (err instanceof UsageCapError) {
       return jsonWithVisitor({ error: err.message }, 429, auth.session);
