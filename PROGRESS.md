@@ -276,6 +276,12 @@ The check found that a stopped answer reappeared after a reload, because Amplify
 
 102 tests, lint, typecheck and build passed. 15 migrations and three SQL suites ran on a disposable PostgreSQL 16. Chrome exercised both flows with real models. Migration 15 adds `questions.key_points` and must be applied with the next deployment. To test: open the demo, create a quiz and give a partial answer, finish Teach it back, then Revise → Skip ahead and answer a card. No new dependencies.
 
+## Quizzes and notes in plain text — 28 Dec
+
+The live check after deployment made a full quiz in only 5 of 8 tries. In JSON mode 105B sometimes writes blank lines until it reaches the limit. Quizzes and AI notes now use plain labelled lines, parsed in `lib/labelled.ts`. Every 105B call sends `reasoning_effort: "none"`. Through the app's own code 104 of 104 generated quizzes, notes, key ideas, follow-ups, summaries and connection reasons succeeded without a retry. AI notes and Stop passed on the live site before this change.
+
+103 tests, lint, typecheck and build passed, with Chrome checks on a local build. To test after deployment: create quizzes on two readings and draft a note with Still don't get it. No migrations.
+
 ## Cover 14 foreign keys and verify the catalog before deployment — 28 Dec
 
 Migration 16 adds 14 leading-key indexes. tests/sql/indexes.sql checks the catalog for missing FK coverage. All four disposable SQL suites, 103 tests, lint, typecheck and build passed. Includes the previously tested stream affinity changes and usage-only event regression test. Check deployed coverage via db lint.

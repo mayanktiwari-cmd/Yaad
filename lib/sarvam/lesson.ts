@@ -55,7 +55,7 @@ async function supportingFacts(question: string, answer: string, lookup: Lookup)
   const format = strictFormat("web_evidence", { facts: { type: "array", items: { type: "integer" } } });
   try {
     const result = await runSarvam105bJson(WEB_EVIDENCE, data,
-      z.object({ facts: z.unknown().array().max(6) }), 120, format, 8_000, null);
+      z.object({ facts: z.unknown().array().max(6) }), 120, format, 8_000);
     return selectedFacts(candidates, result.facts);
   } catch (err) {
     reportFailure("web evidence", err, "Web evidence unavailable.");
