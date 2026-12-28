@@ -32,9 +32,9 @@ export function AnswerLanguage({ choice, disabled, label = "Answer language" }: 
   choice: AnswerChoice; disabled: boolean; label?: string;
 }) {
   const { language, choose, failed } = choice;
-  return <label className="reply-language">Answer in
+  return <label className="reply-language"><span>Answer in</span>
     <LanguageSelect label={label} value={language ?? ""} disabled={disabled} onChange={choose}
-      auto={{ label: language === undefined ? "Profile default" : "Match my question", reset: () => choose(null) }} />
+      auto={{ label: language === undefined ? "Profile default" : "Match input", reset: () => choose(null) }} />
     {failed && language === undefined && <small role="status">Couldn’t load your preference. Choose a language here.</small>}
   </label>;
 }

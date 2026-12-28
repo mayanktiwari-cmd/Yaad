@@ -1,6 +1,7 @@
 "use client";
 
 import { WebLesson } from "./WebLesson";
+import { QuestionField } from "./QuestionField";
 import { VoiceInput } from "./VoiceInput";
 
 import { useEffect, useRef, useState } from "react";
@@ -36,6 +37,7 @@ export function ReadingChat({ material, passage, clear }: {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const latest = useRef<HTMLDivElement>(null);
+  const hasTurn = messages.length > 0 || !!pending;
   const url = `/api/materials/${material.id}/chat`;
 
   useEffect(() => {
@@ -86,7 +88,10 @@ export function ReadingChat({ material, passage, clear }: {
 
   return (
     <section className="reading-chat" aria-label="Chat with Yaad">
-      <h2>Ask Yaad</h2>
+      {hasTurn && <div className="chat-heading">
+        <h2>Ask Yaad</h2>
+        {!pending && <a className="inline-link" href="#doubt-input">Ask a question ↓</a>}
+      </div>}
       {loading && <p role="status">Loading conversation…</p>}
       {messages.length === 50 && <p className="hint">Showing the latest 50 messages.</p>}
       <div role="log" aria-label="Conversation">
@@ -107,43 +112,22 @@ export function ReadingChat({ material, passage, clear }: {
           <DraftAnswer draft={draft} />
         </div>}
       </div>
-      <AnswerLanguage choice={choice} disabled={!!pending || speaking} />
-      {!pending && <div className="prompt-list">
-        {prompts.map(([title, prompt]) => (
-          <button className="study-btn" key={title} disabled={loading || speaking} onClick={() => ask(prompt, false)}>{title}</button>
-        ))}
-        <button className="study-btn" disabled={loading || speaking}
-          onClick={() => ask(language ? "Explain the main points in simple words with an example." : "इसे सरल हिंदी में उदाहरण के साथ समझाइए।", false)}>
-          {language ? "Explain in " + names[language] : "हिंदी में समझाएँ"}
-        </button>
-      </div>}
       {error && <p className="error" role="alert">{error}</p>}
       <form className="composer" onSubmit={(event) => { event.preventDefault(); void ask(question); }}>
-        {passage && <div className="context-chip"><span>{passage}</span>
-          <button type="button" className="study-btn" aria-label="Clear selection" onClick={clear}>×</button>
-        </div>}
-        <div className="composer-row">
-          <textarea id="doubt-input" aria-label="Ask Yaad" rows={2} maxLength={600} dir="auto"
-            placeholder={passage ? "Ask about the selection…" : "Ask about this reading or a related idea…"}
-            value={question} onChange={(e) => {
-              setQuestion(e.target.value);
-              if (!e.target.value) setSpoken(undefined);
-            }} disabled={!!pending || speaking}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault();
-                void ask(question);
-              }
-            }} />
+        <div className="chat-heading">
+          {!hasTurn && <h2><label htmlFor="doubt-input">Ask Yaad</label></h2>}
+          <AnswerLanguage choice={choice} disabled={!!pending || speaking} />
         </div>
-        {question.length > 600 && <p className="error">Shorten your draft to 600 characters before sending.</p>}
-        <label className="web-choice">
-          <input type="checkbox" checked={web} disabled={!!pending}
-            onChange={(event) => setWeb(event.target.checked)} />
-          <span>Include web facts
-            <small>{web ? "Only your question goes to Tavily. Turn off for private questions." : "Your question stays out of web search."}</small>
-          </span>
-        </label>
+        <QuestionField id="doubt-input" label="Ask Yaad" limit={600} value={question}
+          placeholder={passage ? "Type a question about this selection…" : "Type your question here…"}
+          disabled={!!pending || speaking} onChange={text => {
+            setQuestion(text);
+            if (!text) setSpoken(undefined);
+          }}>
+          {passage && <div className="context-chip"><span>{passage}</span>
+            <button type="button" className="study-btn" aria-label="Clear selection" onClick={clear}>×</button>
+          </div>}
+        </QuestionField>
         <div className="row-between">
           <VoiceInput disabled={loading || !!pending} onBusy={setSpeaking}
             onText={(text, code) => {
@@ -158,13 +142,29 @@ export function ReadingChat({ material, passage, clear }: {
               Send ↑
             </button>}
         </div>
+        <label className="web-choice">
+          <input type="checkbox" checked={web} disabled={!!pending}
+            onChange={(event) => setWeb(event.target.checked)} />
+          <span>Include web facts
+            <small>{web ? "Only your question goes to Tavily." : "Web search is off."}</small>
+          </span>
+        </label>
       </form>
+      {!pending && <div className="prompt-list">
+        {prompts.map(([title, prompt]) => (
+          <button className="study-btn" key={title} disabled={loading || speaking} onClick={() => ask(prompt, false)}>{title}</button>
+        ))}
+        <button className="study-btn" disabled={loading || speaking}
+          onClick={() => ask(language ? "Explain the main points in simple words with an example." : "इसे सरल हिंदी में उदाहरण के साथ समझाइए।", false)}>
+          {language ? "Explain in " + names[language] : "हिंदी में समझाएँ"}
+        </button>
+      </div>}
+      {(messages.length > 0 || passage) && <DraftNoteForm materialId={material.id}
+        passage={passage || material.extractedText.slice(0, 3000)} stuck={stuck} />}
       <details className="search-more">
         <summary>Search the web for a related question</summary>
         <WebLesson materialId={material.id} choice={choice} />
       </details>
-      <DraftNoteForm materialId={material.id} passage={passage || material.extractedText.slice(0, 3000)}
-        stuck={stuck} />
     </section>
   );
 }

@@ -66,9 +66,18 @@ export function SavedMaterialView({ id }: { id: string }) {
     <SpeechPlayer>
     <div className="study-reader">
       <DocumentViewer initial={position} material={material} expanded={expanded} setExpanded={setExpanded} />
-      <ReadingChat material={material} passage={selectedPassage} clear={() => setSelectedPassage("")} />
-      <ConnectsStrip materialId={material.id} automatic={!!material.discoveryPending} />
-      <TeachBack key={material.id} id={material.id} />
+      <div className="study-panel">
+        <ReadingChat material={material} passage={selectedPassage} clear={() => setSelectedPassage("")} />
+        <TeachBack key={material.id} id={material.id} />
+        <ConnectsStrip materialId={material.id} automatic={!!material.discoveryPending} />
+        <details className="study-tools">
+          <summary>Study tools · Summary and quiz</summary>
+          <div className="stack" data-selectable="tools">
+            <PaperSummaryCard material={material} onUpdated={setMaterial} />
+            <QuizPanel materialId={material.id} />
+          </div>
+        </details>
+      </div>
       <SelectionMenu materialId={material.id} language={material.language} onAsk={(text) => {
         setExpanded(false);
         setSelectedPassage(text);
@@ -78,14 +87,7 @@ export function SavedMaterialView({ id }: { id: string }) {
           input?.scrollIntoView({ block: "center" });
         });
       }} />
-      <details className="study-tools">
-        <summary>Study tools · Summary and quiz</summary>
-        <div className="stack" data-selectable="tools">
-          <PaperSummaryCard material={material} onUpdated={setMaterial} />
-          <QuizPanel materialId={material.id} />
-        </div>
-      </details>
-      <Link href="/read" className="clear-btn">Add another page or paper</Link>
+      <Link href="/read" className="inline-link another-page">+ Add another page or paper</Link>
     </div>
     </SpeechPlayer>
   );

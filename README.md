@@ -12,7 +12,7 @@ The preview is deployed separately from Git. This README describes the release o
 ## Try it in a minute
 
 1. Choose **Try demo** on Home. The sample uses original text about remembering what you read.
-2. Choose **Listen to reading** or **Teach simply**. Tap a paragraph in Text and highlight a passage to ask about it, translate it or save it to an existing notebook.
+2. Choose **Listen** or **Teach simply**. In Text, highlight a passage to ask about it, translate it or save it to an existing notebook.
 3. Open **Teach it back** and choose **Start practice**. If the live tutor is set up, choose **Start call** and talk it through instead. Close the text. Explain active recall in your own words, then check the editable transcript.
 4. Choose **Check explanation**. Expand a missed idea to compare it with the exact sentence. Listen to the follow-up and add one missing detail. Choose **Finish session** to compare rounds.
 5. With revision enabled, clear misses appear in Notes and become due in two days. Uncertain results are marked **Needs a check**. Revisiting the same missed idea does not create another scheduled note.
@@ -182,7 +182,9 @@ Upload a two-page PDF. Switch pages, zoom, toggle Text, select a passage, save i
 
 ## Listening and speaking
 
-Choose the document language when uploading. Tap **Listen to reading** to hear the extracted text. On scanned pages choose **Text** to highlight a shorter passage. Long texts play in sections of up to 800 characters. Each Sarvam speech section, transcription or manual translation request counts against the daily usage cap.
+In **Read → Photo**, use **Take photo** for the camera or **Choose from gallery** for an existing image. Review the photo and select the language printed on the page. **Read photo and ask** sends it for reading. Below the original, type in the outlined **Ask Yaad** field or tap **Speak** and edit the transcript before sending. Enter sends the question and Shift+Enter starts another line.
+
+Tap **Listen** to hear the extracted text. On scanned pages choose **Text** to highlight a shorter passage. Long texts play in sections of up to 800 characters. Each Sarvam speech section, transcription or manual translation request counts against the daily usage cap.
 
 Set **Profile → Preferred answer language** for Read and Learn anything, or leave it on **Match my question**. Use **Answer in** to change the language for the current conversation. Reopening the page restores the profile preference. The microphone and document languages are independent. For languages that use translation, Yaad asks 105B for a short English answer and uses Sarvam Translate. **Original answer** keeps the English response available. If translation fails or the answer exceeds 2,000 characters, use **Translate** on the original.
 

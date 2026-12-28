@@ -61,17 +61,23 @@ export function DocumentViewer({ initial, material, expanded, setExpanded }: {
           <span className="doc-label">{material.isDemo ? "Sample reading" : isPdf ? "PDF" : material.sourceType === "arxiv" ? "Research paper" : "Book page"}</span>
           <h1>{material.title}</h1>
         </div>
-        <Listen label="Listen to reading" text={material.extractedText} language={material.language} />
-        {!expanded && <button className="study-btn" aria-expanded={!collapsed}
-          onClick={() => setCollapsed(!collapsed)}>{collapsed ? "Show document" : "Collapse"}</button>}
+        {!expanded && <button className="doc-toggle" aria-expanded={!collapsed}
+          aria-label={collapsed ? "Show document" : "Collapse"} title={collapsed ? "Show document" : "Collapse"}
+          onClick={() => setCollapsed(!collapsed)}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d={collapsed ? "m5 9 7 7 7-7" : "m5 15 7-7 7 7"} />
+          </svg>
+        </button>}
       </div>
       <div hidden={collapsed}>
         <div className="doc-controls">
+          <Listen label="Listen to reading" shortLabel="Listen" text={material.extractedText} language={material.language} />
           {src && <div className="doc-switch">
             <button aria-pressed={!text} onClick={() => setText(false)}>Original</button>
             <button aria-pressed={text} onClick={() => setText(true)}>Text</button>
           </div>}
-          {isPdf && !text && <div className="doc-group">
+          {isPdf && !text && <div className="doc-group page-controls">
             <button aria-label="Previous page" disabled={page <= 1} onClick={() => move(-1)}>‹</button>
             <span>{page} / {pages}</span>
             <button aria-label="Next page" disabled={page >= pages} onClick={() => move(1)}>›</button>
@@ -81,7 +87,13 @@ export function DocumentViewer({ initial, material, expanded, setExpanded }: {
             <button aria-label="Reset zoom" onClick={() => setZoom(100)}>{zoom}%</button>
             <button aria-label="Zoom in" disabled={zoom >= 200} onClick={() => setZoom(zoom + 25)}>+</button>
           </div>
-          <button className="study-btn" onClick={() => setExpanded(!expanded)}>{expanded ? "Exit full screen" : "Expand"}</button>
+          <button className="doc-expand" aria-label={expanded ? "Exit full screen" : "Expand"}
+            title={expanded ? "Exit full screen" : "Expand"} onClick={() => setExpanded(!expanded)}>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d={expanded ? "M9 3v6H3m18 0h-6V3M3 15h6v6m6 0v-6h6" : "M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"} />
+            </svg>
+          </button>
         </div>
         <div ref={frame} className="doc-scroll" tabIndex={0} data-selectable="document">
           {text || !src ? (
@@ -100,8 +112,8 @@ export function DocumentViewer({ initial, material, expanded, setExpanded }: {
           )}
         </div>
         {progress.failed && <p role="status" className="doc-help">Reading position unavailable. Reload to retry.</p>}
-        <p className="doc-help">{src && !material.originalMime && "Only text was saved. The original is temporary in this tab. "}
-          {text ? "Select text to ask about it or save it to Notes." : "For scanned pages, switch to Text to select a passage."}</p>
+        <p className="doc-help">{src && !material.originalMime && "Original available in this tab only. "}
+          {text ? "Select a passage to ask about it or save it." : "Switch to Text to select a passage."}</p>
       </div>
     </section>
   );

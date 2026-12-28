@@ -23,22 +23,19 @@ export function usePlayback() {
   return controls;
 }
 
-export function Listen({ text, label, language, onStart }: {
-  language?: Language; text: string; label: string; onStart?: () => void;
-}) {
+type ListenProps = { language?: Language; text: string; label: string; shortLabel?: string; onStart?: () => void };
+export function Listen({ text, label, shortLabel, language, onStart }: ListenProps) {
   const { listen } = usePlayback();
   const [choice, setChoice] = useState<Language>();
   const selected = language ?? choice ?? speechLanguage(text);
   return <div className="voice-row">
-    <button type="button" className="voice-button" disabled={!text.trim()} onClick={() => {
-      listen(text, label, selected);
-      onStart?.();
-    }}>
+    <button type="button" className="voice-button" aria-label={label} disabled={!text.trim()}
+      onClick={() => { listen(text, label, selected); onStart?.(); }}>
       <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" stroke="currentColor"
         strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" fill="none">
         <path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14" />
       </svg>
-      {label}
+      {shortLabel ?? label}
     </button>
     {!language && <LanguageSelect value={selected} onChange={setChoice} label={"Text language for " + label} />}
   </div>;

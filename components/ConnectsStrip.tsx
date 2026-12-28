@@ -8,6 +8,7 @@ export function ConnectsStrip({ materialId, automatic }: { materialId: string; a
   const [links, setLinks] = useState<ConnectionView[]>([]);
   const [loading, setLoading] = useState(true);
   const [checking, setChecking] = useState(false);
+  const [checked, setChecked] = useState(automatic);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -42,6 +43,7 @@ export function ConnectsStrip({ materialId, automatic }: { materialId: string; a
       const data = (await res.json()) as { links?: ConnectionView[]; error?: string };
       if (!res.ok) throw new Error(data.error ?? "Could not find past links.");
       setLinks(data.links ?? []);
+      setChecked(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not find past links.");
     } finally {
@@ -66,12 +68,13 @@ export function ConnectsStrip({ materialId, automatic }: { materialId: string; a
   }
 
   return (
-    <section className="card stack" aria-label="Connects to past reading">
+    <section className="connections stack" aria-label="Connects to past reading">
       <div className="row-between">
         <div>
-          <h2 className="result-title">Connects to</h2>
+          <h2 className="result-title">Related readings</h2>
           <p className="hint" style={{ marginTop: "0.2rem" }}>
-            {loading && automatic ? "Looking for related readings…" : "From your earlier readings and study notes"}
+            {loading && automatic ? "Looking for related readings…" : links.length
+              ? "From your earlier readings and study notes" : "Find links to other pages in your library."}
           </p>
         </div>
         {!links.length && <button
@@ -90,10 +93,8 @@ export function ConnectsStrip({ materialId, automatic }: { materialId: string; a
         </p>
       )}
 
-      {!error && !loading && links.length === 0 && (
-        <p className="material-snippet">
-          No strong links yet. Add another reading or try Find connections later.
-        </p>
+      {!error && !loading && links.length === 0 && checked && (
+        <p className="material-snippet" role="status">No strong matches yet. Try adding another reading.</p>
       )}
 
       {links.map((link) => (

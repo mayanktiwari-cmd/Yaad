@@ -56,11 +56,11 @@ export function TeachBack({ id }: { id: string }) {
   }
 
   return (
-    <section id="teach" className="card stack teach" aria-label="Teach it back">
+    <section id="teach" className="stack teach" aria-label="Teach it back">
       <div className="row-between">
         <div>
           <h2 className="result-title">Teach it back</h2>
-          <p>Close the text and explain the main ideas as if you were teaching a friend.</p>
+          <p>Explain the main ideas from memory and see what you missed.</p>
         </div>
         {!ready && <button className="send-btn" disabled={busy} onClick={submit}>
           {busy ? "Finding key ideas…" : "Start practice"}

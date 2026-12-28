@@ -5,6 +5,7 @@ import type { WebContext } from "@/lib/search";
 import { ChatAnswer, DraftAnswer } from "./ChatAnswer";
 import { useAnswerStream } from "./useAnswerStream";
 import { VoiceInput } from "./VoiceInput";
+import { QuestionField } from "./QuestionField";
 import type { Language } from "@/lib/languages";
 import type { ReplyLocale } from "@/lib/reply-language";
 import { AnswerLanguage, useAnswerLanguage, type AnswerChoice } from "./AnswerLanguage";
@@ -46,15 +47,15 @@ export function WebLesson({ materialId, choice }: { materialId?: string; choice:
 
   return <div className="stack web-lesson">
     <form className="composer" onSubmit={(e) => { e.preventDefault(); void search(); }}>
-      <div className="composer-row">
-        <textarea aria-label="Search topic" rows={2} value={topic} maxLength={300} disabled={busy || recording} dir="auto"
-          placeholder="Why does the sky turn orange at sunset?"
-          onChange={(event) => {
-            setTopic(event.target.value);
-            if (!event.target.value) setSpoken(undefined);
-          }} />
+      <div className="chat-heading">
+        <h2><label htmlFor="lesson-input">{materialId ? "Related question" : "Ask Yaad"}</label></h2>
+        <AnswerLanguage choice={choice} label="Lesson language" disabled={busy || recording} />
       </div>
-      <AnswerLanguage choice={choice} label="Lesson language" disabled={busy || recording} />
+      <QuestionField id="lesson-input" label="Search topic" value={topic} limit={300} disabled={busy || recording}
+        placeholder="Type your question here…" onChange={text => {
+          setTopic(text);
+          if (!text) setSpoken(undefined);
+        }} />
       <div className="row-between">
         <VoiceInput disabled={busy} onBusy={setRecording} onText={(text, code) => {
           setSpoken(code);
@@ -66,9 +67,8 @@ export function WebLesson({ materialId, choice }: { materialId?: string; choice:
             Search and teach
           </button>}
       </div>
+      <small>Only your question goes to Tavily. Avoid private details. {materialId && "Sarvam also sees the beginning of your reading to relate the answer to it."}</small>
     </form>
-    <small>Only this question goes to Tavily. Avoid private details. {materialId && "Sarvam also sees the beginning of your reading to relate the answer to it."}</small>
-    {topic.length > 300 && <span role="alert">Shorten your question to 300 characters.</span>}
     {error && <span className="error" role="alert">{error}</span>}
     {busy && <div className="card"><DraftAnswer draft={draft} /></div>}
     {result && <div className="card stack" ref={output} tabIndex={-1}>

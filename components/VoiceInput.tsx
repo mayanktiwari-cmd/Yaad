@@ -123,7 +123,7 @@ export function VoiceInput({ onText, disabled, onBusy, note }: {
 
   return (
     <div className="voice-row">
-      {phase === "ready" && <label className="mic-choice">Mic
+      {phase === "ready" && <label className="mic-choice" title="Spoken language"><span>Mic</span>
         <LanguageSelect label="Spoken language" value={language}
           onChange={setLanguage} auto={{ label: "Auto", reset: () => setLanguage("") }} disabled={disabled} />
       </label>}
