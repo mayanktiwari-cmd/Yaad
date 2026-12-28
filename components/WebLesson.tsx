@@ -7,13 +7,17 @@ import { useAnswerStream } from "./useAnswerStream";
 import { VoiceInput } from "./VoiceInput";
 import type { Language } from "@/lib/languages";
 import type { ReplyLocale } from "@/lib/reply-language";
-import { LanguageSelect } from "./LanguageSelect";
+import { AnswerLanguage, useAnswerLanguage, type AnswerChoice } from "./AnswerLanguage";
 
 type Lesson = { answer: string; web?: WebContext; locale?: ReplyLocale };
 
-export function WebLesson({ materialId }: { materialId?: string }) {
+export function LearnAnything() {
+  const choice = useAnswerLanguage();
+  return <WebLesson choice={choice} />;
+}
+
+export function WebLesson({ materialId, choice }: { materialId?: string; choice: AnswerChoice }) {
   const [topic, setTopic] = useState("");
-  const [language, setLanguage] = useState<Language | "">("");
   const [spoken, setSpoken] = useState<Language>();
   const [result, setResult] = useState<Lesson | null>(null);
   const { draft, stream, stop } = useAnswerStream();
@@ -29,7 +33,7 @@ export function WebLesson({ materialId }: { materialId?: string }) {
     setError("");
     try {
       const data = await stream<Lesson>("/api/learn", "Couldn’t answer just now. Please try again.",
-        { topic, materialId, language: language || undefined, spoken });
+        { topic, materialId, language: choice.language, spoken });
       if (!data) return;
       setResult(data);
       requestAnimationFrame(() => output.current?.focus());
@@ -50,14 +54,10 @@ export function WebLesson({ materialId }: { materialId?: string }) {
             if (!event.target.value) setSpoken(undefined);
           }} />
       </div>
-      <label className="reply-language">Answer in
-        <LanguageSelect label="Lesson language" value={language} disabled={busy || recording} onChange={setLanguage}
-          auto={{ label: "Match my question", reset: () => setLanguage("") }} />
-      </label>
+      <AnswerLanguage choice={choice} label="Lesson language" disabled={busy || recording} />
       <div className="row-between">
         <VoiceInput disabled={busy} onBusy={setRecording} onText={(text, code) => {
           setSpoken(code);
-          if (code && (!language || language === spoken)) setLanguage(code);
           setTopic((old) => [old, text].filter(Boolean).join(" "));
         }} />
         {busy && !draft.checking

@@ -9,7 +9,7 @@ export async function GET(request: Request) {
   const { session } = auth;
   try {
     const { data, error } = await getDbClient().from("study_profiles")
-      .select("name, profession").eq("visitor_id", session.visitorId).maybeSingle();
+      .select("name, profession, answer_language").eq("visitor_id", session.visitorId).maybeSingle();
     if (error) throw new DataFailure("Read profile", error.code);
     const identity = profileFields.nullable().parse(data);
     return jsonWithVisitor({ identity, signedIn: !!session.signedIn }, 200, session);
@@ -23,7 +23,7 @@ export async function PUT(request: Request) {
   if (!auth.ok) return auth.response;
   const { session } = auth;
   const fields = profileFields.safeParse(await request.json().catch(() => null));
-  if (!fields.success) return jsonWithVisitor({ error: "Check your name and profession." }, 400, session);
+  if (!fields.success) return jsonWithVisitor({ error: "Check your name, profession and answer language." }, 400, session);
   try {
     const { error } = await getDbClient().from("study_profiles")
       .upsert({ visitor_id: session.visitorId, ...fields.data }, { onConflict: "visitor_id" });

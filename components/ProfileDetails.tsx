@@ -5,8 +5,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { Identity } from "@/lib/identity";
 import { noteRequest } from "@/lib/note-request";
+import { LanguageSelect } from "./LanguageSelect";
+import type { Language } from "@/lib/languages";
 
-const blank = { name: "", profession: "" };
+const blank = { name: "", profession: "", answer_language: null };
 type Details = { identity: Identity | null; signedIn: boolean };
 
 export function ProfileDetails({ welcome = false }: { welcome?: boolean }) {
@@ -52,6 +54,11 @@ export function ProfileDetails({ welcome = false }: { welcome?: boolean }) {
     }
   }
 
+  function changeLanguage(language: Language | null) {
+    setMessage("");
+    setFields(current => current && { ...current, answer_language: language });
+  }
+
   return <section className="card stack">
     <div className="row-between">
       <h2 className="result-title">{welcome ? "Tell us about yourself" : "About you"}</h2>
@@ -63,6 +70,13 @@ export function ProfileDetails({ welcome = false }: { welcome?: boolean }) {
         onChange={(e) => { setMessage(""); setFields({ ...fields, name: e.target.value }); }} /></label>
       <label>Profession<input className="text-input" placeholder="Student, teacher…" value={fields.profession} maxLength={80}
         onChange={(e) => { setMessage(""); setFields({ ...fields, profession: e.target.value }); }} /></label>
+      <div className="preferred-language">
+        <label htmlFor="preferred-language">Preferred answer language</label>
+        <LanguageSelect id="preferred-language" label="Preferred answer language" value={fields.answer_language ?? ""}
+          onChange={changeLanguage} disabled={busy}
+          auto={{ label: "Match my question", reset: () => changeLanguage(null) }} />
+        <small>Used in Read and Learn anything. You can switch languages in each chat.</small>
+      </div>
       <div className="row-between">
         <button type="submit" className="send-btn" disabled={busy}>{welcome ? "Continue" : "Save profile"}</button>
         {welcome && <button type="button" className="study-btn" disabled={busy} onClick={() => save(blank)}>Skip for now</button>}

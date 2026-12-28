@@ -26,7 +26,7 @@ const chatInputSchema = z.object({
   passage: z.string().trim().max(3000).default(""),
   question: z.string().trim().min(1).max(600),
   web: z.boolean().default(false),
-  language: replyLanguage.optional(),
+  language: replyLanguage.nullish(),
   spoken: replyLanguage.optional(),
 });
 

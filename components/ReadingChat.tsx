@@ -10,7 +10,7 @@ import { noteRequest } from "@/lib/note-request";
 import { ChatAnswer, DraftAnswer } from "./ChatAnswer";
 import { useAnswerStream } from "./useAnswerStream";
 import { names, type Language } from "@/lib/languages";
-import { LanguageSelect } from "./LanguageSelect";
+import { AnswerLanguage, useAnswerLanguage } from "./AnswerLanguage";
 import { DraftNoteForm } from "./DraftNoteForm";
 
 const prompts = [
@@ -26,7 +26,8 @@ export function ReadingChat({ material, passage, clear }: {
   const [speaking, setSpeaking] = useState(false);
   const [question, setQuestion] = useState("");
   const [web, setWeb] = useState(true);
-  const [language, setLanguage] = useState<Language | "">("");
+  const choice = useAnswerLanguage();
+  const { language } = choice;
   const [spoken, setSpoken] = useState<Language>();
   const [pending, setPending] = useState("");
   const { draft, stream, stop } = useAnswerStream();
@@ -62,7 +63,7 @@ export function ReadingChat({ material, passage, clear }: {
     const fallback = "Couldn’t answer your question. Please try again.";
     try {
       const data = await stream<{ messages: ChatMessageItem[]; isStuck: boolean }>(url, fallback, {
-        passage, question: prompt, web: useWeb, language: language || undefined,
+        passage, question: prompt, web: useWeb, language,
         spoken: text === question ? spoken : undefined,
       }, ({ messages }) => {
         noteRequest(url, "Couldn’t remove the stopped answer. It may reappear when you reopen this reading.", {
@@ -106,10 +107,7 @@ export function ReadingChat({ material, passage, clear }: {
           <DraftAnswer draft={draft} />
         </div>}
       </div>
-      <label className="reply-language">Answer in
-        <LanguageSelect label="Answer language" value={language} disabled={!!pending || speaking} onChange={setLanguage}
-          auto={{ label: "Match my question", reset: () => setLanguage("") }} />
-      </label>
+      <AnswerLanguage choice={choice} disabled={!!pending || speaking} />
       {!pending && <div className="prompt-list">
         {prompts.map(([title, prompt]) => (
           <button className="study-btn" key={title} disabled={loading || speaking} onClick={() => ask(prompt, false)}>{title}</button>
@@ -150,7 +148,6 @@ export function ReadingChat({ material, passage, clear }: {
           <VoiceInput disabled={loading || !!pending} onBusy={setSpeaking}
             onText={(text, code) => {
               setSpoken(code);
-              if (code && (!language || language === spoken)) setLanguage(code);
               setQuestion((prev) => [prev, text].filter(Boolean).join(" "));
               requestAnimationFrame(() => document.getElementById("doubt-input")?.focus());
             }} />
@@ -164,7 +161,7 @@ export function ReadingChat({ material, passage, clear }: {
       </form>
       <details className="search-more">
         <summary>Search the web for a related question</summary>
-        <WebLesson materialId={material.id} />
+        <WebLesson materialId={material.id} choice={choice} />
       </details>
       <DraftNoteForm materialId={material.id} passage={passage || material.extractedText.slice(0, 3000)}
         stuck={stuck} />

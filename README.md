@@ -140,7 +140,7 @@ The Next.js server verifies an Amplify session or a signed guest cookie before r
    ```bash
    aws amplifygen3 local migration apply
    ```
-   Apply all seventeen migrations in order. They install the study tables, atomic note saves, private file metadata, teach-back and usage reservations, profiles, positions, the search budget, supporting facts, multilingual replies, study plans, workspace search, memory challenges, related-reading search, quiz key points, foreign-key indexes and automatic connections. For a disposable test database, run `psql -X -v ON_ERROR_STOP=1 -f tests/sql/notes.sql` with the test database selected. The SQL test rolls back its fixtures.
+   Apply all eighteen migrations in order. They install the study tables, atomic note saves, private file metadata, teach-back and usage reservations, profiles, positions, the search budget, supporting facts, multilingual replies, study plans, workspace search, memory challenges, related-reading search, quiz key points, foreign-key indexes and automatic connections. Migration 18 adds a nullable answer language to each existing profile. For a disposable test database, run `psql -X -v ON_ERROR_STOP=1 -f tests/sql/notes.sql` with the test database selected. The SQL test rolls back its fixtures.
 
 5. **Start the dev server** if Amplify has not already started it. Use the backend URL provided by the running local stack.
    ```bash
@@ -184,7 +184,7 @@ Upload a two-page PDF. Switch pages, zoom, toggle Text, select a passage, save i
 
 Choose the document language when uploading. Tap **Listen to reading** to hear the extracted text. On scanned pages choose **Text** to highlight a shorter passage. Long texts play in sections of up to 800 characters. Each Sarvam speech section, transcription or manual translation request counts against the daily usage cap.
 
-**Answer in** chooses the response language in Read and Learn Anything. When a language uses the translation path, Yaad asks 105B for a short English answer and uses Sarvam Translate to translate it. **Original answer** keeps the English response available. If translation fails or the answer exceeds 2,000 characters, use **Translate** on the original. Correct the detected language if two languages share a script.
+Set **Profile → Preferred answer language** for Read and Learn anything, or leave it on **Match my question**. Use **Answer in** to change the language for the current conversation. Reopening the page restores the profile preference. The microphone and document languages are independent. For languages that use translation, Yaad asks 105B for a short English answer and uses Sarvam Translate. **Original answer** keeps the English response available. If translation fails or the answer exceeds 2,000 characters, use **Translate** on the original.
 
 | Language group | How listening works |
 |---|---|

@@ -17,6 +17,16 @@ const a = account(process.env.TEST_COOKIE_A);
 const b = account(process.env.TEST_COOKIE_B);
 for (const user of [a, b]) assert.equal((await user("session")).body.signedIn, true);
 
+const profile = { name: "Learner", profession: "Student" };
+assert.equal((await b("identity", "PUT", { ...profile, answer_language: "ta-IN" })).status, 200);
+assert.equal((await a("identity", "PUT", { ...profile, answer_language: "kn-IN" })).status, 200);
+assert.equal((await a("identity")).body.identity.answer_language, "kn-IN");
+assert.equal((await b("identity")).body.identity.answer_language, "ta-IN");
+assert.equal((await a("identity", "PUT", { ...profile, answer_language: "xx-IN" })).status, 400);
+assert.equal((await a("identity", "PUT", { ...profile, answer_language: null })).status, 200);
+assert.equal((await a("identity")).body.identity.answer_language, null);
+assert.equal((await b("identity")).body.identity.answer_language, "ta-IN");
+
 const created = await b("materials", "POST", { title: "Private", extractedText: "Water becomes vapour." });
 assert.equal(created.status, 201);
 const materialId = created.body.material.id;

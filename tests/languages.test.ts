@@ -8,7 +8,21 @@ import { readAloud, transcribe } from "../lib/sarvam/speech";
 import { translate, localizeAnswer } from "../lib/sarvam/translate";
 import { askTutor } from "../lib/sarvam/lesson";
 import { topicInput } from "../lib/search";
-import { streamed } from "./sarvam-mock";
+import { mockSarvam, streamed } from "./sarvam-mock";
+
+test("chat selection overrides the saved language, which takes priority over microphone detection", async (t) => {
+  const seen = mockSarvam(t, { answers: ["A useful explanation."] });
+  const input = { question: "Explain rain", spoken: "en-IN", learner: { answerLanguage: "ta-IN" } } as const;
+  assert.equal((await askTutor(input)).locale?.language, "ta-IN");
+  assert.equal((await askTutor({ ...input, language: "mr-IN" })).locale?.language, "mr-IN");
+  assert.equal((await askTutor({ ...input, language: null })).locale?.language, "en-IN");
+  assert.equal((await askTutor({ ...input, spoken: undefined, language: null })).locale, undefined);
+  assert.equal((await askTutor(input)).locale?.language, "ta-IN");
+  assert.match(seen.tutor[0].messages[1].content, /Write the answer in Tamil/);
+  assert.match(seen.tutor[1].messages[1].content, /Write the answer in Marathi/);
+  assert.ok(!seen.tutor[1].messages[1].content.includes("ta-IN"));
+  assert.equal(topicInput.parse({ topic: "rain", language: null }).language, null);
+});
 
 test("document, storage and reply validation share all 23 REST codes", () => {
   assert.equal(new Set(languages).size, 23);
@@ -120,7 +134,7 @@ test("an unsupported direct reply uses translation and preserves the original if
     }
     return streamed("Light");
   });
-  const input = { question: "What does the sun give?", language: "ur-IN" } as const;
+  const input = { question: "What does the sun give?", learner: { answerLanguage: "ur-IN" } } as const;
   const result = await askTutor(input);
   assert.equal(result.answer, "Light");
   assert.deepEqual(result.locale, { kind: "translated", language: "ur-IN", text: "روشنی" });

@@ -230,6 +230,10 @@
   width: 100%;
 }
 
+.preferred-language { display: grid; min-width: 0; gap: .25rem; }
+.preferred-language select { width: 100%; min-width: 0; font-size: 1rem; }
+.preferred-language small { color: var(--muted); }
+
 .file-label,
 .action-btn {
   display: inline-flex;

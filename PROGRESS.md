@@ -299,3 +299,9 @@ First open of a new non-demo upload claims a check. Earlier material without not
 Read → Photo now has separate Take photo and Choose from gallery buttons. Camera access starts on tap, prefers the back camera, requests no microphone and stops on capture, cancel, navigation or hiding the tab. Review, retake or remove the photo before choosing Read photo and ask. Both paths use the existing image validation, Document AI and private reading flow. Learn anything links to the same picker.
 
 In an isolated Chrome build with a simulated camera, capture, cancel during permission, permission denial, the device camera fallback and gallery selection passed. The JPEG was sent only on confirmation. A simulated OCR response led to a real local PostgreSQL save and the original photo opened above the chat. A physical phone still needs checking. 106 tests, lint, typecheck and build passed. No new dependencies or migrations.
+
+## Preferred answer language — 29 Dec
+
+Migration 18 adds an optional answer language to the existing owner-scoped profile. Set it when joining or under Profile, then use Answer in to change replies in Read or Learn anything for this visit. Match my question also works when the profile has a saved language. The microphone and document language stay independent. The server uses the existing tutor context lookup when a request arrives before the profile loads. Deleting the profile clears the preference.
+
+108 tests, lint, typecheck and production build passed. Applied all 18 migrations on a disposable database, including an existing profile before migration 18, and ran five SQL suites. Two test users with a local identity service kept independent preferences. Chrome checked guest persistence, typed and simulated voice inputs, switching, a delayed preference response, Learn anything, reload and profile deletion. Sarvam responses were simulated. No new dependencies.

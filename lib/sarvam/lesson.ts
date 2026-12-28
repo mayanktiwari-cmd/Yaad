@@ -14,14 +14,14 @@ import { CHAT_MODEL, runSarvam105bJson, strictFormat } from "./structured";
 
 type Question = {
   affinity?: string;
-  learner?: { profession?: unknown; previousCheck?: unknown };
+  learner?: { profession?: unknown; previousCheck?: unknown; answerLanguage?: Language };
   question: string;
   materialExcerpt?: string;
   passage?: string;
   history?: Array<{ role: "user" | "assistant"; content: string }>;
   pastSnippets?: Array<{ title: string; excerpt: string }>;
   web?: Promise<Lookup>;
-  language?: Language;
+  language?: Language | null;
   spoken?: Language;
 };
 
@@ -76,7 +76,9 @@ export async function askTutor(params: Question, live: Live = {}) {
 
   const reading = params.materialExcerpt ? readingContext(params.materialExcerpt, question) : null;
   const detected = params.spoken ?? speechLanguage(question);
-  const language = params.language ?? (hasBulbul(detected) ? undefined : detected);
+  // Omission uses the profile. Explicit null asks to match this question instead.
+  const chosen = params.language === undefined ? params.learner?.answerLanguage : params.language;
+  const language = chosen ?? params.spoken ?? (hasBulbul(detected) ? undefined : detected);
   const preference = !language ? "Match the student's requested language."
     : hasBulbul(language) ? `Write the answer in ${names[language]}, in its native script.`
     : "Write in English for subsequent translation. Keep the answer under 150 words.";
@@ -97,7 +99,7 @@ export async function askTutor(params: Question, live: Live = {}) {
     `<context>\n${json({
       partialReading: reading?.partial || undefined,
       relevantSections: reading?.matches.length ? reading.matches : undefined,
-      learner: params.learner,
+      learner: params.learner && { profession: params.learner.profession, previousCheck: params.learner.previousCheck },
       history: params.history?.slice(-6).map((m) => ({ role: m.role, content: m.content.slice(0, 800) })),
       earlierReadings,
       selection,

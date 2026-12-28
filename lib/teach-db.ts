@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isLanguage } from "./languages";
 import { memorySchema } from "./memory";
 import { getDbClient } from "./db";
 import { rubricSchema, type Concept } from "./teach";
@@ -24,11 +25,15 @@ export async function saveCheck(owner: string, id: string, items: Assessment["it
 export async function tutorContext(owner: string, id?: string) {
   const db = getDbClient();
   const [profile, check] = await Promise.all([
-    db.from("study_profiles").select("profession").eq("visitor_id",owner).maybeSingle(),
+    db.from("study_profiles").select("profession, answer_language").eq("visitor_id",owner).maybeSingle(),
     id ? db.from("teach_rubrics").select("last_check").eq("visitor_id",owner).eq("material_id",id).maybeSingle() : null,
   ]);
   if (profile.error || check?.error) throw new DataFailure("Tutor preferences");
-  return { profession: profile.data?.profession, previousCheck: check?.data?.last_check };
+  const preferred = profile.data?.answer_language;
+  return {
+    profession: profile.data?.profession, previousCheck: check?.data?.last_check,
+    answerLanguage: isLanguage(preferred) ? preferred : undefined,
+  };
 }
 
 export async function getRubric(owner: string, id: string, recall = false) {

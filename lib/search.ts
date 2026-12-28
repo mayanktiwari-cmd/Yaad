@@ -4,7 +4,7 @@ import { replyLanguage } from "./reply-language";
 
 export const topicInput = z.object({
   topic: z.string().trim().min(3).max(300), materialId: z.uuid().optional(),
-  language: replyLanguage.optional(),
+  language: replyLanguage.nullish(),
   spoken: replyLanguage.optional(),
 }).strict();
 
