@@ -3,6 +3,7 @@ import { studyFailure } from "@/lib/sarvam/failure";
 import { reportFailure } from "@/lib/server-failure";
 import { z } from "zod";
 import {
+  deleteMessages,
   findRelevantPastSnippets,
   insertChatTurn,
   listMessagesForMaterial,
@@ -47,6 +48,25 @@ export async function GET(
       500,
       auth.session,
     );
+  }
+}
+
+// Remove one question and answer after the student pressed Stop.
+export async function DELETE(
+  request: Request,
+  context: { params: Promise<{ id: string }> },
+) {
+  const { id } = await context.params;
+  if (!isUuid(id)) return Response.json({ error: "Invalid material id." }, { status: 400 });
+  const auth = await getVisitorOrError(request);
+  if (!auth.ok) return auth.response;
+  const parsed = z.object({ ids: z.array(z.uuid()).length(2) }).safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return jsonWithVisitor({ error: "Choose one question and its answer." }, 400, auth.session);
+  try {
+    await deleteMessages(auth.session.visitorId, id, parsed.data.ids);
+    return jsonWithVisitor({ ok: true }, 200, auth.session);
+  } catch (err) {
+    return jsonWithVisitor({ error: reportFailure("DELETE materials/[id]/chat", err, "Couldn’t remove that answer.") }, 500, auth.session);
   }
 }
 

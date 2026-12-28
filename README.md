@@ -51,12 +51,13 @@ Measured on 28 December with invented text. The model rows compare the previous 
 |---|---|---|
 | First words of an answer, short reading | 1.2 s median, whole answer at once | **0.4 s** median |
 | First words of an answer, 15,000-character reading | 1.4 s median, whole answer at once | **0.5 s** median |
+| First words on the deployed site, five short questions | 0.94 s median, 3.2 s slowest | **0.58 s** median, 1.2 s slowest |
 | Study questions that ended in an error | 6 of 18 | **0 of 18** |
 | Silence between sections when listening | about 2 s, the time to generate one | **0.02 s** |
 
-These times are from the server to Sarvam and back. Run `node eval/latency.mjs https://your-site` for the full trip on a deployed site.
+The deployed row is the full trip through the public site, measured with `node eval/latency.mjs https://your-site`. The other rows are from a server to Sarvam and back.
 
-- **Streaming.** Sarvam's stream passes through the server to the page piece by piece. Leaving the page or pressing **Stop** cancels the model call, so nobody pays for words that no one reads. The Amplify bundle, run locally, delivered one answer in 132 pieces.
+- **Streaming.** Sarvam's stream passes through the server to the page piece by piece. **Stop** frees the page at once and removes the unfinished turn from the chat. Amplify does not tell the server that a browser has left, so the model still finishes that answer in the background. On the deployed site one answer arrived in 146 pieces.
 - **Prompt cache.** Sarvam keeps the KV cache on its servers and reuses the matching start of a recent prompt. Yaad puts the rules and the reading first and the question last. Follow-up questions reused about 85 to 99% of their input tokens, including new questions about a long document. Each log line records `cachedTokens` and `firstTokenMs`.
 - **No hidden thinking.** `reasoning_effort: null` still spent 600 to 700 tokens on hidden reasoning in our tests. The string `"none"` stops it.
 - **Database.** Every query is limited to its owner, and lists use indexes that start with the owner. Notes load by cursor. Related readings are matched inside PostgreSQL and return at most three short excerpts. Chat runs its four reads together.

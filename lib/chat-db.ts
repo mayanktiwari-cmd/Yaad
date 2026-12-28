@@ -89,6 +89,12 @@ export async function insertChatTurn(input: {
   return parseMessages(data).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 
+export async function deleteMessages(visitorId: string, materialId: string, ids: string[]) {
+  const { error } = await getDbClient().from("messages").delete()
+    .eq("visitor_id", visitorId).eq("material_id", materialId).in("id", ids);
+  if (error) throw new DataFailure("Could not delete chat turn", error.code);
+}
+
 export async function findRelevantPastSnippets(
   visitorId: string,
   currentMaterialId: string,

@@ -212,7 +212,7 @@ Migration 14 returns up to three matching excerpts from the 20 latest other read
 
 ## Streaming answers — 28 Dec
 
-Read chat, Learn anything and Compare readings now show the answer as Sarvam 105B writes it, with a Stop button. A stopped answer is not saved and the question stays in the box.
+Read chat, Learn anything and Compare readings now show the answer as Sarvam 105B writes it, with a Stop button. A stopped answer is removed and the question stays in the box.
 
 - 105B streams plain Markdown. The old JSON wrapper sometimes spent its token budget inside `cited_source` and invented links. Notes, quizzes and other structured tasks still use validated JSON.
 - On v2 raw HTTP, `reasoning_effort: null` still spends tokens on hidden thinking. The string `"none"` stops it. In one probe with a 600-token limit, null returned no visible text and none started in 0.5 s.
@@ -260,3 +260,9 @@ Teach it back has **Talk it through live**. The agent receives the reading and i
 - README has a Speed and scale section with measured results and their limits. eval/SMOKE.md has the details.
 
 97 tests, lint, typecheck and build passed. Next: deploy with all 14 migrations, run the latency script on the preview, set up the voice agent from VOICE_AGENT.md, and add the author's labelled evaluation data. No AWS commands run.
+
+## Live check of the release — 28 Dec
+
+The preview now runs the streaming release. Streaming, Dictate, Teach it back, both themes and guest isolation passed on the public site. First words arrive at a 577 ms median, down from 940 ms, and 12 of 12 study questions finished. Real timings are in eval/data/latency.jsonl and eval/RESULTS.md.
+
+The check found that a stopped answer reappeared after a reload, because Amplify does not pass a browser disconnect to the server. Stop now removes that turn when it arrives, through an owner-scoped DELETE on the chat route. 97 tests, lint, typecheck and build passed, with a Chrome check on a local build. To test after the next deployment: ask a long question, press Stop, wait five seconds and reload. No migrations or new dependencies.

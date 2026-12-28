@@ -55,6 +55,16 @@ All of these used invented text and generated speech. Model calls were real unle
 - **Live tutor.** The real SDK talked to a simulated Sarvam voice server through four turns and a hang-up. Real Prism then marked two of four ideas covered. No real agent has been called.
 - **Load.** One development machine, PostgreSQL 16 and 15 ms added to each database call. 100 guests made 500 reads with no failures, median 377 ms and p95 598 ms. Twelve simultaneous answers all finished, with first words at a 1,289 ms median.
 
+## Deployed preview after this release
+
+Disposable guests, sample text and generated speech. Every guest's data was deleted afterwards.
+
+- Five short questions: first words at a 577 ms median and 1,206 ms at slowest. Answers were checked and saved at a 975 ms median. The previous build showed nothing until a 940 ms median and 3,213 ms at slowest.
+- Twelve study questions, including the kinds that failed before, all finished. Text arrived in 27 to 146 pieces, so the CDN does not hold it back.
+- Chrome completed streaming chat, Dictate with a fake microphone (note ready 3.6 seconds after stopping), and Teach it back on a phone-sized screen, where Prism marked two of four ideas covered. No browser errors or sideways scrolling.
+- A second guest got 404 for the reading, its chat questions and Teach it back, and an empty message list.
+- **Failure found.** A stopped answer reappeared after a reload. Amplify does not tell the server that the browser has left, so the answer finished and was saved. The page now removes that turn once it arrives. Checked locally with real models, including that another guest cannot delete it. This fix is not deployed yet.
+
 ## Outstanding checks
 
-Deploy the release and run `node eval/latency.mjs https://your-site --save`, then repeat the full flow with a real account and a physical microphone. Call the live tutor with a real agent. Verify Google redirects, email delivery, private S3 access, mobile Safari, installed voices, answer accuracy and search relevance with fresh results, and all fourteen applied migrations. Run the human-labelled evaluation before reporting quality scores. See [the data format](data/README.md).
+Repeat the full flow with a real account and a physical microphone. Call the live tutor with a real agent. Verify Google redirects, email delivery, private S3 access, mobile Safari, installed voices, answer accuracy and search relevance with fresh results, and all fourteen applied migrations. Run the human-labelled evaluation before reporting quality scores. See [the data format](data/README.md).

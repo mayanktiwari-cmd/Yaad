@@ -64,6 +64,11 @@ export function ReadingChat({ material, passage, clear }: {
       const data = await stream<{ messages: ChatMessageItem[]; isStuck: boolean }>(url, fallback, {
         passage, question: prompt, web: useWeb, language: language || undefined,
         spoken: text === question ? spoken : undefined,
+      }, ({ messages }) => {
+        noteRequest(url, "Couldn’t remove the stopped answer. It may reappear when you reopen this reading.", {
+          method: "DELETE", headers: { "content-type": "application/json" },
+          body: JSON.stringify({ ids: messages.map(({ id }) => id) }),
+        }).catch((err: unknown) => setError(err instanceof Error ? err.message : fallback));
       });
       if (!data) return;
       if (data.messages?.length !== 2) throw new Error(fallback);

@@ -1,6 +1,6 @@
 # Yaad Evaluation Results
 
-Generated: 2026-12-27T22:04:01.248Z
+Generated: 2026-12-28T00:02:31.598Z
 
 > Human labels are supplied strictly by the author in `eval/data/*.jsonl` and are never auto-generated.
 
@@ -20,5 +20,6 @@ Generated: 2026-12-27T22:04:01.248Z
 - Status: **Awaiting `eval/data/ocr.jsonl`**.
 
 ## 6. Live latency
-- Status: **Awaiting `eval/data/latency.jsonl`**.
+- First words of an answer (n=5): median 577 ms, slowest 1206 ms
+- Answer checked and saved (n=5): median 975 ms, slowest 1427 ms
 
