@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { evidenceLines, numbered } from "../evidence";
+import { labelledBlocks, type Block } from "../labelled";
 import {
   AI_NOTE_DRAFT_SYSTEM,
   CONNECT_REASON_SYSTEM,
@@ -10,7 +11,7 @@ import {
 } from "../prompts/versions";
 import { reportFailure } from "../server-failure";
 import { isMockAiEnabled, logSarvamCall, SarvamError } from "./client";
-import { CHAT_MODEL, runSarvam105bJson, strictFormat, strictObject } from "./structured";
+import { CHAT_MODEL, complete105b, runSarvam105bJson } from "./structured";
 import { askYesNo } from "./yes-no";
 import {
   mockNoteDraft,
@@ -22,34 +23,12 @@ export { CHAT_MODEL };
 const MAX_CHAT_PASSAGE_CHARS = 3000;
 const MAX_MATERIAL_CHARS = 12_000;
 
-export const aiNoteDraftSchema = z.object({
-  title: z.string().min(1).max(160),
-  explanation: z.string().min(1).max(2000),
-  source_quote: z.string().min(1).max(1000),
-});
-export type AiNoteDraftResult = z.infer<typeof aiNoteDraftSchema>;
+export type AiNoteDraftResult = { title: string; explanation: string; source_quote: string };
 
-const quizItem = z.object({
-  question: z.string().trim().min(1),
-  reference_answer: z.string().trim().min(1),
-  key_points: z.array(z.string()).transform((points) =>
-    points.map((point) => point.trim().slice(0, 240)).filter((point) => point.length >= 3).slice(0, 3)),
-  line: z.number().int(),
-});
-// The model can leave a slot blank. Drop that one and keep the rest.
-const slot = quizItem.nullable().catch(null);
-const quizGenSchema = z.object({ first: slot, second: slot, third: slot });
 export interface QuizGenResult {
   refused: boolean;
-  questions: Array<Omit<z.infer<typeof quizItem>, "line"> & { source_quote: string }>;
+  questions: Array<{ question: string; reference_answer: string; key_points: string[]; source_quote: string }>;
 }
-
-const quizItemFormat = strictObject({
-  question: { type: "string" }, reference_answer: { type: "string" },
-  key_points: { type: "array", minItems: 1, maxItems: 3, items: { type: "string" } }, line: { type: "integer" },
-});
-// Three named slots. With a plain list the model often stopped after one question.
-const quizFormat = strictFormat("recall_quiz", { first: quizItemFormat, second: quizItemFormat, third: quizItemFormat });
 
 export const paperSummarySchema = z.object({
   problem: z.string().min(1),
@@ -71,13 +50,18 @@ export async function draftAiNote(params: {
   }
   const lines = evidenceLines(params.passage.slice(0, MAX_CHAT_PASSAGE_CHARS));
   const data = `<PASSAGE>\n${numbered(lines)}\n</PASSAGE>\n\n<CHAT>\n${params.chatSummary.slice(0, 2000)}\n</CHAT>`;
-  const { title, explanation, line } = await runSarvam105bJson(AI_NOTE_DRAFT_SYSTEM, data,
-    aiNoteDraftSchema.omit({ source_quote: true }).extend({ line: z.number().int() }), 700,
-    strictFormat("study_note", { title: { type: "string" }, explanation: { type: "string" }, line: { type: "integer" } }),
-    undefined, null);
-  const source_quote = lines[line - 1];
-  if (!source_quote) throw new SarvamError("The note named no line.", 502, false, "invalid_answer");
+  const reply = await complete105b(AI_NOTE_DRAFT_SYSTEM, data, { maxTokens: 700 });
+  const [note] = labelledBlocks(reply, ["TITLE", "LINE", "NOTE"]);
+  const title = note?.("TITLE")[0]?.slice(0, 160);
+  const explanation = note?.("NOTE")[0]?.slice(0, 2000);
+  const source_quote = note && quotedLine(note, lines);
+  if (!title || !explanation || !source_quote) throw new SarvamError("Incomplete note.", 502, false, "invalid_answer");
   return { title, explanation, source_quote, promptVersion: PROMPT_VERSIONS.aiNoteDraft };
+}
+
+// The model names a line number. The text always comes from the page itself.
+function quotedLine(block: Block, lines: string[]): string | undefined {
+  return lines[Number(/\d+/.exec(block("LINE")[0] ?? "")?.[0]) - 1];
 }
 
 export async function generateGroundedQuiz(
@@ -115,15 +99,17 @@ async function writeQuiz(lines: string[]): Promise<QuizGenResult["questions"]> {
 }
 
 async function quizAttempt(lines: string[]): Promise<QuizGenResult["questions"]> {
-  const slots = await runSarvam105bJson(QUIZ_GEN_SYSTEM, numbered(lines), quizGenSchema, 1600, quizFormat, undefined, null);
+  const reply = await complete105b(QUIZ_GEN_SYSTEM, numbered(lines), { maxTokens: 1200 });
   const asked = new Set<string>();
-  return [slots.first, slots.second, slots.third].flatMap((item) => {
-    const source_quote = item && lines[item.line - 1];
-    if (!item || !source_quote || asked.has(item.question.toLowerCase())) return [];
-    asked.add(item.question.toLowerCase());
-    const { question, reference_answer, key_points } = item;
+  return labelledBlocks(reply, ["QUESTION", "LINE", "ANSWER", "POINT"]).flatMap((block) => {
+    const [question] = block("QUESTION");
+    const [reference_answer] = block("ANSWER");
+    const source_quote = quotedLine(block, lines);
+    if (!question || !reference_answer || !source_quote || asked.has(question.toLowerCase())) return [];
+    asked.add(question.toLowerCase());
+    const key_points = block("POINT").map((point) => point.slice(0, 240)).slice(0, 3);
     return [{ question, reference_answer, key_points, source_quote }];
-  });
+  }).slice(0, 3);
 }
 
 export async function summarizePaperText(text: string): Promise<{

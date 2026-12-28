@@ -53,14 +53,15 @@ Measured on 28 December with invented text. The model rows compare the previous 
 | First words of an answer, 15,000-character reading | 1.4 s median, whole answer at once | **0.5 s** median |
 | First words on the deployed site, five short questions | 0.94 s median, 3.2 s slowest | **0.58 s** median, 1.2 s slowest |
 | Study questions that ended in an error | 6 of 18 | **0 of 18** |
-| Quizzes with three questions and real quotes | 0 of 6 | **23 of 24** |
-| AI notes with a quote from the page | 14 of 18 | **18 of 18** |
+| Quizzes with three questions and real quotes | 0 of 6 | **24 of 24** |
+| AI notes with a quote from the page | 14 of 18 | **24 of 24** |
 | Silence between sections when listening | about 2 s, the time to generate one | **0.02 s** |
 
 The deployed row is the full trip through the public site, measured with `node eval/latency.mjs https://your-site`. The other rows are from a server to Sarvam and back.
 
 - **Streaming.** Sarvam's stream passes through the server to the page piece by piece. **Stop** frees the page at once and removes the unfinished turn from the chat. Amplify does not tell the server that a browser has left, so the model still finishes that answer in the background. On the deployed site one answer arrived in 146 pieces.
 - **Prompt cache.** Sarvam keeps the KV cache on its servers and reuses the matching start of a recent prompt. Yaad puts the rules and the reading first and the question last. Follow-up questions reused about 85 to 99% of their input tokens, including new questions about a long document. Each log line records `cachedTokens` and `firstTokenMs`.
+- **Plain text over JSON.** In JSON mode 105B sometimes padded a reply with blank lines until it hit the limit. Chat, quizzes and AI notes now ask for plain text that the server parses and checks. Quiz writing went from 15 of 24 good replies to 24 of 24, and the slowest from 6.1 to 1.9 seconds.
 - **No hidden thinking.** `reasoning_effort: null` still spent 600 to 700 tokens on hidden reasoning in our tests. The string `"none"` stops it.
 - **Database.** Every query is limited to its owner, and lists use indexes that start with the owner. Notes load by cursor. Related readings are matched inside PostgreSQL and return at most three short excerpts. Chat runs its four reads together.
 - **Many users.** The server keeps no session in memory, so any copy can answer any request. Daily caps are reserved in one database transaction, so simultaneous requests cannot overspend. On one development machine with 15 ms added to each database call, 100 guests made 500 reads at once with no failures and a 598 ms p95. Twelve answers streamed at once with real models, also with no failures. This is not a production capacity figure.

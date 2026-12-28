@@ -22,8 +22,8 @@ export function strictObject(properties: Record<string, object>) {
 }
 
 export async function complete105b(systemPrompt: string, userData: string, {
-  maxTokens, responseFormat, timeoutMs = 22_000, reasoningEffort,
-}: { maxTokens: number; responseFormat?: object; timeoutMs?: number; reasoningEffort?: "low" | null }) {
+  maxTokens, responseFormat, timeoutMs = 22_000,
+}: { maxTokens: number; responseFormat?: object; timeoutMs?: number }) {
   const apiKey = getSarvamApiKey();
   const payload = await callSarvamJson({
     model: CHAT_MODEL,
@@ -44,7 +44,7 @@ export async function complete105b(systemPrompt: string, userData: string, {
           { role: "user", content: userData },
         ],
         response_format: responseFormat,
-        reasoning_effort: reasoningEffort,
+        reasoning_effort: "none",
         temperature: 0.2,
         max_tokens: maxTokens,
       }),
@@ -67,9 +67,8 @@ export async function runSarvam105bJson<T>(
   maxTokens: number,
   responseFormat: object = { type: "json_object" },
   timeoutMs = 22_000,
-  reasoningEffort?: "low" | null,
 ): Promise<T> {
-  const rawText = await complete105b(systemPrompt, userData, { maxTokens, responseFormat, timeoutMs, reasoningEffort });
+  const rawText = await complete105b(systemPrompt, userData, { maxTokens, responseFormat, timeoutMs });
   let parsedJson: unknown;
   try {
     parsedJson = JSON.parse(rawText);

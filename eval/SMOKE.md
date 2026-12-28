@@ -70,9 +70,10 @@ Disposable guests, sample text and generated speech. Every guest's data was dele
 Real models and sample text on a local production build unless noted.
 
 - **Revise showed the answer first.** Due notes opened with the explanation, and notes made from Teach it back carried the start of the answer as their title. A card now shows a cue and asks. In Chrome four due cards showed no answer text. Prism scored one typed answer 2 of 3 and suggested Partly, and confirming it rescheduled the note.
-- **Quizzes were broken.** The previous request returned one question in four of nine tries, unreadable output in four, and three questions with an altered quote in one. Over the English and Hindi samples that is 0 good quizzes in 6. Now 23 of 24 had three questions with real quotes. The other had one. Prism refused a shopping list in 11 of 12 tries. The twelfth ended in an error that the page-check change now handles.
-- **AI notes.** Four of nine English drafts quoted a sentence that was not in the page, so saving failed. All 18 English and Hindi drafts now carry real quotes.
-- **Cause.** With the loose JSON setting 105B can echo its input or stop early. These requests now name every field, and the model points at a numbered line instead of copying it.
+- **Quizzes were broken.** The original request returned one question in four of nine tries, unreadable output in four, and three questions with an altered quote in one. Over the English and Hindi samples that is 0 good quizzes in 6.
+- **The first fix was not enough.** It scored 23 of 24 in one run here, but only 5 of 8 on the deployed site. In a side-by-side test its JSON request gave 15 good replies in 24. Four were cut off after the model filled the space with blank lines. Asking for plain labelled text gave 24 of 24.
+- **AI notes.** Four of nine English drafts quoted a sentence that was not in the page, so saving failed. Now the model names a line number and the server copies the text.
+- **Final run through the app's own code, no retries needed.** Quizzes 24 of 24, AI notes 24 of 24, key ideas 16 of 16, follow-up questions 16 of 16, summaries 12 of 12 and connection reasons 12 of 12. English and Hindi for quizzes and notes, one sample text each. Prism refused a shopping list in 11 of 12 tries. The other ended in a writing error that no longer matters once Prism refuses.
 - **Rate limit.** Scoring 80 cases four at a time reached Sarvam's per-minute limit. The evaluation script now waits. In the app a student sees "Sarvam is busy".
 
 ## Outstanding checks

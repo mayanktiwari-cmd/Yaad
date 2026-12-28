@@ -24,7 +24,7 @@ const tasks: Record<string, { needs: string; run: (row: Row) => Promise<Row> }> 
       gradeRecallAnswer({ sourceQuote: text(row, "source_quote"), referenceAnswer, userAnswer }),
       runSarvam105bJson(GRADER, JSON.stringify({ reference: referenceAnswer, student_answer: userAnswer }),
         z.object({ score: z.number().int().min(0).max(3) }), 60,
-        strictFormat("grade", { score: { type: "integer", enum: [0, 1, 2, 3] } }), undefined, null),
+        strictFormat("grade", { score: { type: "integer", enum: [0, 1, 2, 3] } })),
     ]);
     return { prism_score: prism.score, prism_top_prob: prism.topProbability, sarvam105b_score: model.score };
   } },
