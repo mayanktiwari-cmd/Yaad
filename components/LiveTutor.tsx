@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { ConversationAgent } from "@sarvam/voice-agents-sdk/browser";
+import type { ConversationAgent } from "@yaad/sarvam-browser";
 import { noteRequest } from "@/lib/note-request";
 import type { VoiceAgent } from "@/lib/sarvam/voice-agent";
 import { usePlayback } from "./SpeechPlayer";
@@ -65,7 +65,7 @@ export function LiveTutor({ materialId, disabled, onBusy, onDone }: {
       onDone(heard.filter(({ mine }) => mine).map(({ text }) => text).join(" "));
     };
     try {
-      const { BrowserAudioInterface, ConversationAgent, InteractionType } = await import("@sarvam/voice-agents-sdk/browser");
+      const { BrowserAudioInterface, ConversationAgent, InteractionType } = await import("@yaad/sarvam-browser");
       const live = new ConversationAgent({
         apiKey: "", baseUrl: "/api/live/",
         audioInterface: new BrowserAudioInterface(),

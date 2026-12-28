@@ -74,3 +74,11 @@ aws amplifygen3 var set SARVAM_AGENT_APP_ID --secret --scope ALL --env preview -
 ## 4. Check it
 
 Open a reading, choose **Start practice**, then **Start call**. Explain one idea, tap **End call** and confirm that your words appear in the answer box. Choose **Check explanation**. If the call does not start, check that the agent has a committed version and that the ids match.
+
+## Browser SDK maintenance
+
+Yaad uses Sarvam's MIT-licensed browser entry point from version 0.0.42. The full npm package installs optional Node audio drivers, including [speaker](https://github.com/advisories/GHSA-w5fc-gj3h-26rx). Our browser uses Web Audio. The checked-in distribution keeps the upstream browser code, types and licence and omits Node and React Native entry points and their dependencies. It needs no network access at runtime to load SDK code.
+
+To reproduce the local npm archive, run `node scripts/package-voice-browser.mjs`. It verifies the upstream SHA-512 digest before extracting files. For upgrades, review the browser dependency graph and licence again, change the pinned version and checksum, rebuild the archive, update the package path and regenerate the lockfile. Recheck the call and transcript in Chrome.
+
+The Amplify auth client pins Better Auth 1.7.7. A scoped npm override installs 1.7.32 with [the phone verification fix](https://github.com/advisories/GHSA-q747-mqgr-4gh7). Revisit the override when upgrading Amplify. Run `npm ci`, `npm audit` and `npm audit --omit=dev` to check both the installed graph and production dependencies.

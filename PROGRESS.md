@@ -285,3 +285,7 @@ The live check after deployment made a full quiz in only 5 of 8 tries. In JSON m
 ## Cover 14 foreign keys and verify the catalog before deployment — 28 Dec
 
 Migration 16 adds 14 leading-key indexes. tests/sql/indexes.sql checks the catalog for missing FK coverage. All four disposable SQL suites, 103 tests, lint, typecheck and build passed. Includes the previously tested stream affinity changes and usage-only event regression test. Check deployed coverage via db lint.
+
+## Patch Better Auth and ship the pinned browser-only Sarvam SDK — 28 Dec
+
+Fresh npm ci, full and production audits (zero findings), 104 tests, typecheck, lint and build passed. Chrome ran the official browser code with fake microphone and an isolated test WebSocket, verifying Start call, End call and student-only transcript handoff. Real agent and Google sign-in still need live verification. See VOICE_AGENT.md for SDK provenance and update steps.
