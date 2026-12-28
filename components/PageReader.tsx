@@ -128,19 +128,17 @@ export function PageReader({
     <div className="reader-wrap">
       <div className="row">
         <label className="lang-label" htmlFor="page-language">
-          Language
+          Page language
         </label>
         <LanguageSelect id="page-language" label="Document language" value={language}
           onChange={onLanguageChange} disabled={reading || disabled || !!extractedText} />
       </div>
 
-      {uploadBlob && (
-        <label className="field-label">
-          Title (optional)
-          <input className="text-input" maxLength={160} value={title} disabled={reading}
-            onChange={(event) => setTitle(event.target.value)} placeholder="Use the first line" />
-        </label>
-      )}
+      {uploadBlob && <details className="upload-title">
+        <summary>{title.trim() || "Add a title (optional)"}</summary>
+        <input className="text-input" aria-label="Document title" maxLength={160} value={title} disabled={reading}
+          onChange={(event) => setTitle(event.target.value)} placeholder="Use the first line" />
+      </details>}
       {uploadBlob && (
         <button
           type="button"
@@ -148,7 +146,7 @@ export function PageReader({
           onClick={handleReadPage}
           disabled={reading || disabled}
         >
-          {reading ? "Working…" : extractedText ? "Retry save" : sourceType === "pdf" ? "Read PDF text" : "Read page text"}
+          {reading ? "Working…" : extractedText ? "Retry save" : sourceType === "pdf" ? "Read PDF text" : "Read photo and ask"}
         </button>
       )}
 

@@ -318,6 +318,24 @@
   border: 1px solid var(--border);
 }
 
+.photo-actions { display: flex; gap: .75rem; flex-wrap: wrap; }
+.photo-actions button {
+  flex: 1 1 13rem; display: inline-flex; align-items: center; justify-content: center; gap: .55rem;
+}
+.photo-actions svg {
+  width: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round;
+}
+.photo-picker video, .photo-picker .preview-img {
+  width: 100%; max-height: 46dvh; object-fit: contain; background: var(--raised); border-radius: 14px;
+}
+.photo-picker .preview-img { max-height: 30dvh; scroll-margin-top: 5rem; }
+.reader-wrap .lang-select { min-width: 0; max-width: 65%; font-size: 1rem; }
+.reader-wrap .row { margin-bottom: 0; }
+.upload-title summary {
+  cursor: pointer; color: var(--muted); font-size: .92rem; padding: .65rem 0; overflow-wrap: anywhere;
+}
+.reader-wrap .action-btn { margin-top: .35rem; }
+
 .meta {
   margin: 0.75rem 0 0;
   font-size: 0.85rem;

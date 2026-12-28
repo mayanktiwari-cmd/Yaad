@@ -293,3 +293,9 @@ Fresh npm ci, full and production audits (zero findings), 104 tests, typecheck, 
 ## Discover related readings once per upload with verified private excerpts — 28 Dec
 
 First open of a new non-demo upload claims a check. Earlier material without notes can match, as can past ideas. Strong matches display quotes, a reason and a link back. Feedback updates the Home map. Try two related readings then reload. All 17 migrations and five SQL suites passed on a clean local database. 106 tests, lint, typecheck, build, smoke and mobile Chrome checks passed. Simulated Prism and 105B verified five concurrent opens claim only one check, a second visitor is denied, and dismissed connections leave the map. No live model quality claim.
+
+## Ask about a photo — 29 Dec
+
+Read → Photo now has separate Take photo and Choose from gallery buttons. Camera access starts on tap, prefers the back camera, requests no microphone and stops on capture, cancel, navigation or hiding the tab. Review, retake or remove the photo before choosing Read photo and ask. Both paths use the existing image validation, Document AI and private reading flow. Learn anything links to the same picker.
+
+In an isolated Chrome build with a simulated camera, capture, cancel during permission, permission denial, the device camera fallback and gallery selection passed. The JPEG was sent only on confirmation. A simulated OCR response led to a real local PostgreSQL save and the original photo opened above the chat. A physical phone still needs checking. 106 tests, lint, typecheck and build passed. No new dependencies or migrations.

@@ -15,7 +15,7 @@ export default async function ReadPage({ searchParams }: {
   const [title, hint, initial] = modes[mode === "research" || mode === "pdf" ? mode : "book"];
   return <section className="page-narrow">
     <h1 className="page-title">{mode ? title : "Read"}</h1>
-    <p className="tagline">{mode ? hint : "Add a page, a PDF or a paper to start learning."}</p>
+    <p className="tagline">{mode ? hint : "Take a photo or open a document, then ask Yaad about it."}</p>
     <SourcePicker initial={initial} key={initial} />
   </section>;
 }

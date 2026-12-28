@@ -90,8 +90,8 @@ export function SourcePicker({ initial = "photo" }: { initial?: SourceTab }) {
       <div className="tabs" role="tablist" aria-label="Material source">
         {(
           [
-            ["photo", "Book page"],
-            ["pdf", "PDF (max 10p)"],
+            ["photo", "Photo"],
+            ["pdf", "PDF"],
             ["arxiv", "arXiv paper"],
           ] as const
         ).map(([key, label]) => (
@@ -174,13 +174,8 @@ export function SourcePicker({ initial = "photo" }: { initial?: SourceTab }) {
         </form>
       )}
 
-      <div className="card row-between">
-        <div>
-          <strong className="small-title">Want to try without a photo?</strong>
-          <p className="hint" style={{ marginTop: "0.2rem" }}>
-            Sample demo uses our own study text (never copyrighted books).
-          </p>
-        </div>
+      <div className="row-between">
+        <span>No document handy?</span>
         <button
           type="button"
           className="secondary-btn"
