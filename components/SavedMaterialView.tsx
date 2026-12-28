@@ -67,6 +67,7 @@ export function SavedMaterialView({ id }: { id: string }) {
     <div className="study-reader">
       <DocumentViewer initial={position} material={material} expanded={expanded} setExpanded={setExpanded} />
       <ReadingChat material={material} passage={selectedPassage} clear={() => setSelectedPassage("")} />
+      <ConnectsStrip materialId={material.id} automatic={!!material.discoveryPending} />
       <TeachBack key={material.id} id={material.id} />
       <SelectionMenu materialId={material.id} language={material.language} onAsk={(text) => {
         setExpanded(false);
@@ -78,10 +79,9 @@ export function SavedMaterialView({ id }: { id: string }) {
         });
       }} />
       <details className="study-tools">
-        <summary>Study tools · Summary, connections and quiz</summary>
+        <summary>Study tools · Summary and quiz</summary>
         <div className="stack" data-selectable="tools">
           <PaperSummaryCard material={material} onUpdated={setMaterial} />
-          <ConnectsStrip materialId={material.id} />
           <QuizPanel materialId={material.id} />
         </div>
       </details>

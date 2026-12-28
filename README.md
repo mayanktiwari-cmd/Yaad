@@ -82,6 +82,12 @@ After 24 hours open **Revise → Start challenge**. Explain the reading from mem
 
 Confirmed misses enter the regular spaced queue. Existing reviews keep their dates and intervals. Revise shows the next 50 challenges and the latest ten comparisons. Deleting the reading removes its challenge. The test in `tests/sql/memory.sql` uses a disposable database and rolls back its fixtures.
 
+## Automatic connections
+
+Open a newly saved scan, PDF or imported paper. **Connects to** checks for related ideas while you read. Open the previous reading to revisit it, or choose **Not related** to remove that connection from the Home map. Older readings retain a manual **Find connections** action.
+
+The database claims one automatic attempt per new non-demo reading. With no earlier candidates it uses no model credits. Otherwise it reserves one study action. It samples up to 100 prior ideas and reading openings in the same workspace, finds an overlapping passage anywhere in the new document and asks Prism to select a match or none. A score of at least 0.45 triggers a short 105B explanation. The database checks ownership and both exact excerpts again before saving. The explanation is model-generated. If the request fails, the original reading stays available and the reader can retry manually.
+
 ## How it works
 
 ```mermaid
@@ -134,7 +140,7 @@ The Next.js server verifies an Amplify session or a signed guest cookie before r
    ```bash
    aws amplifygen3 local migration apply
    ```
-   Apply all fifteen migrations in order. They install the study tables, atomic note saves, private file metadata, teach-back and usage reservations, profiles, positions, the search budget, supporting facts, multilingual replies, study plans, workspace search, memory challenges, related-reading search and quiz key points. For a disposable test database, run `psql -X -v ON_ERROR_STOP=1 -f tests/sql/notes.sql` with the test database selected. The SQL test rolls back its fixtures.
+   Apply all seventeen migrations in order. They install the study tables, atomic note saves, private file metadata, teach-back and usage reservations, profiles, positions, the search budget, supporting facts, multilingual replies, study plans, workspace search, memory challenges, related-reading search, quiz key points, foreign-key indexes and automatic connections. For a disposable test database, run `psql -X -v ON_ERROR_STOP=1 -f tests/sql/notes.sql` with the test database selected. The SQL test rolls back its fixtures.
 
 5. **Start the dev server** if Amplify has not already started it. Use the backend URL provided by the running local stack.
    ```bash

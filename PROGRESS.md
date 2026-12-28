@@ -289,3 +289,7 @@ Migration 16 adds 14 leading-key indexes. tests/sql/indexes.sql checks the catal
 ## Patch Better Auth and ship the pinned browser-only Sarvam SDK — 28 Dec
 
 Fresh npm ci, full and production audits (zero findings), 104 tests, typecheck, lint and build passed. Chrome ran the official browser code with fake microphone and an isolated test WebSocket, verifying Start call, End call and student-only transcript handoff. Real agent and Google sign-in still need live verification. See VOICE_AGENT.md for SDK provenance and update steps.
+
+## Discover related readings once per upload with verified private excerpts — 28 Dec
+
+First open of a new non-demo upload claims a check. Earlier material without notes can match, as can past ideas. Strong matches display quotes, a reason and a link back. Feedback updates the Home map. Try two related readings then reload. All 17 migrations and five SQL suites passed on a clean local database. 106 tests, lint, typecheck, build, smoke and mobile Chrome checks passed. Simulated Prism and 105B verified five concurrent opens claim only one check, a second visitor is denied, and dismissed connections leave the map. No live model quality claim.

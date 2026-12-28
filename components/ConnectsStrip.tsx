@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { ConnectionView } from "@/lib/links-db";
 
-export function ConnectsStrip({ materialId }: { materialId: string }) {
+export function ConnectsStrip({ materialId, automatic }: { materialId: string; automatic: boolean }) {
   const [links, setLinks] = useState<ConnectionView[]>([]);
   const [loading, setLoading] = useState(true);
   const [checking, setChecking] = useState(false);
@@ -12,21 +12,25 @@ export function ConnectsStrip({ materialId }: { materialId: string }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch(`/api/materials/${encodeURIComponent(materialId)}/links`, {
-      signal: controller.signal,
-    })
-      .then(async (res) => {
-        const data = (await res.json()) as { links?: ConnectionView[]; error?: string };
-        if (!res.ok) throw new Error(data.error ?? "Could not load connections.");
-        setLinks(data.links ?? []);
+    // Delay one task so a discarded Strict Mode mount never claims a paid check.
+    const timer = setTimeout(() => {
+      fetch(`/api/materials/${encodeURIComponent(materialId)}/links${automatic ? "?auto=1" : ""}`, {
+        method: automatic ? "POST" : "GET",
+        signal: controller.signal,
       })
-      .catch((err: unknown) => {
-        if (err instanceof Error && err.name === "AbortError") return;
-        setError(err instanceof Error ? err.message : "Could not load connections.");
-      })
-      .finally(() => setLoading(false));
-    return () => controller.abort();
-  }, [materialId]);
+        .then(async (res) => {
+          const data = (await res.json()) as { links?: ConnectionView[]; error?: string };
+          if (!res.ok) throw new Error(data.error ?? "Could not load connections.");
+          if (!controller.signal.aborted) setLinks(data.links ?? []);
+        })
+        .catch((err: unknown) => {
+          if (err instanceof Error && err.name === "AbortError") return;
+          setError(err instanceof Error ? err.message : "Could not load connections.");
+        })
+        .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    }, 0);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [materialId, automatic]);
 
   async function handleFindLinks() {
     setChecking(true);
@@ -52,7 +56,7 @@ export function ConnectsStrip({ materialId }: { materialId: string }) {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ feedback }),
       });
-      if (!res.ok) return;
+      if (!res.ok) throw new Error("Feedback unavailable.");
       setLinks((prev) =>
         prev.map((l) => (l.id === linkId ? { ...l, feedback } : l)),
       );
@@ -67,17 +71,17 @@ export function ConnectsStrip({ materialId }: { materialId: string }) {
         <div>
           <h2 className="result-title">Connects to</h2>
           <p className="hint" style={{ marginTop: "0.2rem" }}>
-            Links from your last 100 past ideas (via Sarvam Prism).
+            {loading && automatic ? "Looking for related readings…" : "From your earlier readings and study notes"}
           </p>
         </div>
-        <button
+        {!links.length && <button
           type="button"
           className="secondary-btn"
           onClick={handleFindLinks}
           disabled={checking || loading}
         >
-          {checking ? "Checking..." : links.length > 0 ? "Refresh links" : "Find connections"}
-        </button>
+          {checking ? "Checking…" : "Find connections"}
+        </button>}
       </div>
 
       {error && (
@@ -86,9 +90,9 @@ export function ConnectsStrip({ materialId }: { materialId: string }) {
         </p>
       )}
 
-      {!loading && links.length === 0 && (
+      {!error && !loading && links.length === 0 && (
         <p className="material-snippet">
-          No strong links yet. Save another page or click Find connections once you have past ideas.
+          No strong links yet. Add another reading or try Find connections later.
         </p>
       )}
 
@@ -100,6 +104,9 @@ export function ConnectsStrip({ materialId }: { materialId: string }) {
             </Link>
             <span className="pill">{Math.round(link.probability * 100)}%</span>
           </div>
+          {link.needsReview && <Link className="inline-link" href={`/read?id=${link.targetMaterialId}#teach`}>
+            You missed an idea in this reading · Practise again
+          </Link>}
           <p className="material-snippet">{link.reason}</p>
           <blockquote className="quote">New: “{link.sourceQuote}”</blockquote>
           <blockquote className="quote">Past: “{link.targetQuote}”</blockquote>

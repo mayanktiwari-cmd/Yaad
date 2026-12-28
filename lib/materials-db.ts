@@ -12,7 +12,7 @@ import {
 } from "./materials";
 
 const MATERIAL_COLUMNS =
-  "id, visitor_id, title, source_type, language, extracted_text, summary_json, summary_partial, arxiv_id, is_demo, page_count, original_mime, created_at";
+  "id, visitor_id, title, source_type, language, extracted_text, summary_json, summary_partial, arxiv_id, is_demo, page_count, original_mime, discovery_pending, created_at";
 
 export async function listMaterialOptions(visitorId: string): Promise<MaterialOption[]> {
   const { data, error } = await getDbClient()

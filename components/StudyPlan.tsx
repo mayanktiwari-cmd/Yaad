@@ -32,7 +32,7 @@ export function StudyPlan() {
       </div>)}
     </details>}
     <h3>Knowledge map</h3>
-    {!plan.links.length && <p>Use Find connections in a reading to link ideas from your library.</p>}
+    {!plan.links.length && <p>New readings are checked for connections automatically. You can also choose Find connections on an older reading.</p>}
     {plan.links.map(link => <div key={link.id} className="card">
       <div className="map-pair"><Link href={"/read?id="+link.source}>{link.first}</Link>
         <span aria-hidden="true">↔</span><Link href={"/read?id="+link.target}>{link.second}</Link></div>

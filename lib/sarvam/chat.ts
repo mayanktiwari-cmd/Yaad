@@ -11,7 +11,7 @@ import {
 } from "../prompts/versions";
 import { reportFailure } from "../server-failure";
 import { isMockAiEnabled, logSarvamCall, SarvamError } from "./client";
-import { CHAT_MODEL, complete105b, runSarvam105bJson } from "./structured";
+import { CHAT_MODEL, complete105b, runSarvam105bJson, strictFormat } from "./structured";
 import { askYesNo } from "./yes-no";
 import {
   mockNoteDraft,
@@ -140,6 +140,7 @@ export async function explainIdeaConnection(
     return "Both passages show how spaced retrieval reinforces long-term memory.";
   }
   const data = `<IDEA_A>\n${ideaA.slice(0, 500)}\n</IDEA_A>\n\n<IDEA_B>\n${ideaB.slice(0, 500)}\n</IDEA_B>`;
-  const result = await runSarvam105bJson(CONNECT_REASON_SYSTEM, data, connectReasonSchema, 150);
+  const result = await runSarvam105bJson(CONNECT_REASON_SYSTEM, data, connectReasonSchema, 150,
+    strictFormat("connection", { reason: { type: "string" } }), 12_000);
   return result.reason;
 }

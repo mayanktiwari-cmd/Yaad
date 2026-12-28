@@ -6,7 +6,7 @@ import {
 import { isUuid } from "@/lib/materials";
 import { getMaterialForVisitor } from "@/lib/materials-db";
 import { SarvamError } from "@/lib/sarvam/client";
-import { checkAndRecordUsage, UsageCapError } from "@/lib/usage-db";
+import { UsageCapError } from "@/lib/usage-db";
 import { errorMessage, getVisitorOrError, jsonWithVisitor } from "@/lib/visitor-http";
 
 export const runtime = "nodejs";
@@ -48,13 +48,8 @@ export async function POST(
       return jsonWithVisitor({ error: "Material not found." }, 404, auth.session);
     }
 
-    const existing = await listConnectionsForMaterial(auth.session.visitorId, id);
-    if (existing.length > 0) {
-      return jsonWithVisitor({ links: existing }, 200, auth.session);
-    }
-
-    await checkAndRecordUsage(auth.session.visitorId, "connects_to");
-    const links = await generateConnectionsForMaterial(auth.session.visitorId, material);
+    const automatic = new URL(request.url).searchParams.get("auto") === "1";
+    const links = await generateConnectionsForMaterial(auth.session.visitorId, material, automatic);
     return jsonWithVisitor({ links }, 200, auth.session);
   } catch (err) {
     if (err instanceof UsageCapError) {

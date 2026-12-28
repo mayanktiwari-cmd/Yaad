@@ -33,6 +33,7 @@ export const materialRowSchema = z.object({
   summary_json: paperSummaryValueSchema.nullable().optional(),
   summary_partial: z.boolean().optional(),
   arxiv_id: z.string().nullable().optional(),
+  discovery_pending: z.boolean().optional(),
   is_demo: z.boolean().optional(),
   page_count: z.number().optional(),
   original_mime: z.enum(["application/pdf", "image/jpeg", "image/png"]).nullish(),
@@ -50,6 +51,7 @@ export interface MaterialSummary {
   summary: PaperSummaryValue | null;
   summaryPartial: boolean;
   arxivId: string | null;
+  discoveryPending?: boolean;
   isDemo: boolean;
   pageCount: number;
   originalMime?: string | null;
@@ -79,6 +81,7 @@ export function toMaterialSummary(row: MaterialRow): MaterialSummary {
     summary: row.summary_json ?? null,
     summaryPartial: row.summary_partial ?? false,
     arxivId: row.arxiv_id ?? null,
+    discoveryPending: row.discovery_pending && !row.is_demo,
     isDemo: row.is_demo ?? false,
     pageCount: row.page_count ?? 1,
     originalMime: row.original_mime ?? null,
