@@ -8,6 +8,7 @@ import {
   SarvamError,
 } from "./client";
 import { MOCK_DOC_AI_TEXT } from "./mocks/doc-ai";
+import { MAX_PDF_PAGES } from "../image-server";
 import { languages } from "../languages";
 
 export const DOC_AI_MODEL = "sarvam-vision-v1";
@@ -15,7 +16,6 @@ export const SUPPORTED_LANGUAGES = languages;
 export type DocLanguage = (typeof SUPPORTED_LANGUAGES)[number];
 
 export const MIN_READABLE_CHARS = 20;
-export const MAX_PDF_PAGES = 10;
 const JOB_ID_PATTERN = /^[a-zA-Z0-9-]{4,80}$/;
 
 const parseStartSchema = z.object({

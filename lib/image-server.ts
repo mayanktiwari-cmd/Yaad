@@ -1,3 +1,4 @@
+export const MAX_PDF_PAGES = 10;
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
 export type DetectedImageMime = "image/jpeg" | "image/png";

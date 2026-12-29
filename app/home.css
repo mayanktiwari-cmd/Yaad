@@ -61,11 +61,8 @@ body:has(.welcome) .topbar .nav-link { color: var(--text); }
 .shelf time { font-size: .88rem; margin-top: auto; }
 .shelf :is(.modes,.recent) a:hover { box-shadow: var(--shadow); }
 @media (min-width: 42rem) {
-  .steps { grid-template-columns: repeat(3,minmax(0,1fr)); }
-  .modes { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .recent { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .steps, .modes, .recent { grid-template-columns: repeat(3,minmax(0,1fr)); }
 }
-@media (min-width: 62rem) { .modes { grid-template-columns: repeat(4,minmax(0,1fr)); } }
 @media (prefers-reduced-motion: no-preference) {
   @keyframes appear { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
   .eyebrow, .welcome h1, .welcome > p, .home-actions, .shelf.arrived { animation: appear .5s ease-out both; }

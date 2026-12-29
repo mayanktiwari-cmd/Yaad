@@ -17,7 +17,7 @@ async function probe(path, key) {
     if (key === "lesson") assert.equal(data.lesson, null, "A fresh guest should have no saved lesson.");
     else assert.ok(Array.isArray(data[key]) && data[key].length === 0, "Expected empty guest " + path);
   } else {
-    assert.match(await response.text(), path === "/read?mode=book" ? /Open PDF book/ : /Yaad/);
+    assert.match(await response.text(), path === "/read?mode=book" ? /Choose a PDF/ : /Yaad/);
   }
   return Math.round(performance.now() - start);
 }

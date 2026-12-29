@@ -8,6 +8,7 @@ import { speechLanguage, type Language } from "@/lib/languages";
 import { isUuid, MAX_TEXT_LENGTH, type MaterialSummary } from "@/lib/materials";
 import { noteRequest } from "@/lib/note-request";
 import { readUpload } from "@/lib/read-upload";
+import { usePdfWidth } from "./usePdfWidth";
 import { LanguageSelect } from "./LanguageSelect";
 import { SelectionMenu } from "./SelectionMenu";
 import { StudyTools } from "./SavedMaterialView";
@@ -33,8 +34,7 @@ async function scan(pdf: pdfjs.PDFDocumentProxy, page: number, language: Languag
 }
 
 export function BookPage({ filename, pdf, page, storage, zoom, setZoom, flow, setFlow }: Props) {
-  const frame = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
+  const { frame, width } = usePdfWidth();
   const [text, setText] = useState<string>();
   const [passage, setPassage] = useState("");
   const [reading, setReading] = useState<MaterialSummary>();
@@ -46,16 +46,6 @@ export function BookPage({ filename, pdf, page, storage, zoom, setZoom, flow, se
   const selected = language ?? reading?.language ?? speechLanguage(text ?? "");
   const content = reading?.extractedText || text;
   const reflow = flow && !!content;
-
-  useEffect(() => {
-    const node = frame.current;
-    if (!node) return;
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry.contentRect.width) setWidth(Math.floor(entry.contentRect.width));
-    });
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
 
   useEffect(() => {
     let current = true;

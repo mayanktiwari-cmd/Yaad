@@ -1,3 +1,10 @@
+import { MAX_PDF_PAGES, MAX_UPLOAD_BYTES } from "./image-server";
+
+// A compressed textbook can be small in bytes but have hundreds of pages.
+export function isShortPdf(bytes: number, pages: number) {
+  return bytes > 0 && bytes <= MAX_UPLOAD_BYTES && pages > 0 && pages <= MAX_PDF_PAGES;
+}
+
 // Keep only the last page and references to explicitly saved readings.
 // The PDF and its extracted text never go into browser storage.
 export function bookPrefix(scope: string) {

@@ -11,7 +11,10 @@ The preview is deployed separately from Git. This README describes the release o
 
 ## Read a full book
 
-Open [Book](https://preview-4vg2--yaad.amplify.app/read?mode=book) and choose a PDF on your device. Jump to a chapter by page number, switch to flowing text or zoom the original. Open the same file again in the same browser and workspace to resume. The browser keeps a local bookmark and references to pages you studied. It does not keep a second copy of the book.
+Open [Book or PDF](https://preview-4vg2--yaad.amplify.app/read?mode=book) and choose a PDF on your device. Yaad checks its size and page count locally.
+
+- **Up to 5 MB and 10 pages** open in a continuous scroll. Choose **Read PDF text** to send the document to Sarvam and save the reading, or continue on your device page by page.
+- **Above either limit**, Yaad loads pages as you read. Jump to a chapter by page number, switch to flowing text or zoom the original. Open the same file again in the same browser and workspace to resume. The browser keeps a local bookmark and references to pages you studied. It does not keep a second copy of the book.
 
 - **Browse** uses PDF.js byte ranges and renders the current page. Books bypass the 5 MB and ten-page cloud upload limits. Device memory, file layout and PDF support still matter. Use an unlocked PDF. A damaged index may require reading much more data.
 - **Study this page** saves the filename with the page number and the current page’s text to Library. Use the same chat, highlights, notebook, Teach it back, quiz and revision tools as for a scan. Study tools see the saved page, not the whole book. **Listen** sends text for speech only on request.

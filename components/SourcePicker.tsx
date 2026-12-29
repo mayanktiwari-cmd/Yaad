@@ -5,24 +5,17 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { switchTab } from "./tabKeys";
 import { PhotoPicker } from "./PhotoPicker";
-import { PageReader } from "./PageReader";
-import type { Language } from "@/lib/languages";
 
 const LocalBook = dynamic(() => import("./LocalBook"), { ssr: false, loading: () => <p>Opening book…</p> });
 
-type SourceTab = "book" | "photo" | "pdf" | "arxiv";
+type SourceTab = "book" | "photo" | "arxiv";
 
 export function SourcePicker({ initial, title, hint }: { initial: SourceTab; title: string; hint: string }) {
   const router = useRouter();
   const chooser = useRef<HTMLInputElement>(null);
   const [book, setBook] = useState<File>();
   const [tab, setTab] = useState<SourceTab>(initial);
-  const [uploadNumber, setUploadNumber] = useState(0);
-  const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [pdfError, setPdfError] = useState<string | null>(null);
-  const [pdfLang, setPdfLang] = useState<Language>("en-IN");
-  const [pdfReading, setPdfReading] = useState(false);
-
   const [arxivInput, setArxivInput] = useState("");
   const [arxivBusy, setArxivBusy] = useState(false);
   const [arxivError, setArxivError] = useState<string | null>(null);
@@ -32,24 +25,15 @@ export function SourcePicker({ initial, title, hint }: { initial: SourceTab; tit
 
   function handlePdfChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    setPdfError(null);
-    if (!file) {
-      setPdfFile(null);
-      return;
-    }
-    setPdfFile(null);
+    if (!file) return;
+    e.target.value = "";
     if (file.type !== "application/pdf" && !/\.pdf$/i.test(file.name)) {
       setPdfError("Please choose a PDF file.");
-      e.target.value = "";
       return;
     }
-    if (tab === "book" || file.size > 5 * 1024 * 1024) {
-      setBook(file);
-      e.target.value = "";
-      return;
-    }
-    setUploadNumber((n) => n + 1);
-    setPdfFile(file);
+    if (!file.size) return setPdfError("This file is empty. Choose another PDF.");
+    setPdfError(null);
+    setBook(file);
   }
 
   async function handleArxivImport(e: React.FormEvent) {
@@ -101,9 +85,8 @@ export function SourcePicker({ initial, title, hint }: { initial: SourceTab; tit
       <div className="tabs source-tabs" role="tablist" onKeyDown={switchTab} aria-label="Material source">
         {(
           [
-            ["book", "Book"],
+            ["book", "Book or PDF"],
             ["photo", "Photo"],
-            ["pdf", "PDF"],
             ["arxiv", "arXiv"],
           ] as const
         ).map(([key, label]) => (
@@ -122,55 +105,14 @@ export function SourcePicker({ initial, title, hint }: { initial: SourceTab; tit
       </div>
 
       {tab === "book" && <section className="card stack">
-        <h2 className="result-title">Read a full PDF book</h2>
-        <p>Open it from your device, even over 5 MB. Yaad loads pages as you go. The full book stays on your device.</p>
-        <button className="action-btn" onClick={() => chooser.current?.click()}>Open PDF book</button>
-        <input ref={chooser} type="file" id="book-upload" className="file-input" accept=".pdf,application/pdf" onChange={handlePdfChange} />
-        <small>Choose the same file again in this browser to resume. Listen sends page text to Sarvam. Study saves one page at a time.</small>
+        <button className="action-btn" onClick={() => chooser.current?.click()}>Choose a PDF</button>
+        <input ref={chooser} type="file" id="pdf-upload" className="file-input" accept=".pdf,application/pdf" onChange={handlePdfChange} />
+        <p>Short PDFs open in one scroll. Larger files load page by page on your device.</p>
+        <small>Open the same book here to resume. Nothing is uploaded just by opening a file.</small>
         {pdfError && <p className="error" role="alert">{pdfError}</p>}
       </section>}
 
       {tab === "photo" && <PhotoPicker />}
-
-      {tab === "pdf" && (
-        <section className="card" aria-label="Upload a PDF">
-          <label className="file-label" htmlFor="pdf-upload">
-            {pdfFile ? `Selected: ${pdfFile.name}` : "Choose a PDF"}
-          </label>
-          <input
-            id="pdf-upload"
-            className="file-input"
-            type="file"
-            accept="application/pdf"
-            onChange={handlePdfChange}
-            disabled={pdfReading}
-          />
-          <p className="hint">
-            Send up to 10 pages and 5 MB to Sarvam for a full summary. Larger files open on this device as books.
-          </p>
-          <button className="secondary-btn" disabled={pdfReading} onClick={() => {
-            if (pdfFile) { setBook(pdfFile); setPdfFile(null); }
-            else setTab("book");
-          }}>
-            {pdfFile ? "Read as a book instead" : "Over 10 pages? Open a book"}
-          </button>
-          {pdfError && (
-            <p className="error" role="alert">
-              {pdfError}
-            </p>
-          )}
-          <PageReader
-            key={pdfFile ? uploadNumber : "no-pdf"}
-            uploadBlob={pdfFile}
-            filename="document.pdf"
-            sourceType="pdf"
-            language={pdfLang}
-            onLanguageChange={setPdfLang}
-            disabled={false}
-            onReadingChange={setPdfReading}
-          />
-        </section>
-      )}
 
       {tab === "arxiv" && (
         <form className="card stack" onSubmit={handleArxivImport}>

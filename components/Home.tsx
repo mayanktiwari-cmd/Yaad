@@ -9,9 +9,8 @@ import { BookArt } from "./BookArt";
 import { StudyPlan } from "./StudyPlan";
 
 const modes = [
-  ["book", "Book", "Read a full PDF book and resume on the same device.", "M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1zM12 6v14"],
+  ["book", "Book or PDF", "Scroll through a short PDF or pick up a long book where you left off.", "M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1zM12 6v14"],
   ["research", "Research paper, document or form", "Unpack an arXiv paper or your own document.", "M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h5"],
-  ["pdf", "PDF summariser and learner", "Turn up to ten pages into a lesson and quiz.", "M5 3h14v18H5zM9 7h6M9 11h6M9 15l2 2 4-4"],
   ["topic", "Learn anything", "Study a topic with linked web sources.", "M4 11a8 8 0 1 1 16 0 8 8 0 0 1-16 0zM18 17l4 5M9 14l2-4 4-2-2 4z"],
 ] as const;
 

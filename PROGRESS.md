@@ -329,3 +329,9 @@ Read → Book opens a PDF from the device using the existing PDF.js worker. The 
 Preview returned 200 for practice and setup, then 403 on the address request before any WebSocket opened. The deployed route combined provider 401, 403 and 404, so the original cause is unresolved. The test guest was cleared. The updated client displays distinct safe messages for key rejection, billing, access, agent lookup, limits and disconnects. Cancelling during setup releases the call and late events cannot replace the next transcript.
 
 113 tests, lint, typecheck and production build passed. In local Chrome the actual SDK and server route handled simulated 401, 402, 403, 404 and 429 responses. A simulated successful call received the reading context and returned only the student's words. After deploying, try Start practice → Start call with a title different from the agent default. See VOICE_AGENT.md for the checks. Live success is still unverified.
+
+## Unified Book or PDF · 29 Dec
+
+One home card and file picker now serve both routes. Existing PDF links redirect to the book reader. Files up to 5 MB and 10 pages show a continuous local preview with whole-document study on confirmation. Larger or longer files load on demand. Both views share the same PDF.js worker and file handle. No new dependencies or migrations.
+
+114 tests, lint, typecheck, production build, all 19 disposable migrations, five SQL suites, local smoke and account isolation passed. Chrome checked the 10/11-page boundary, the old link, scrolling, optional per-page mode, invalid files and the 240-page book. It read 2,136,973 of 15,522,701 bytes on opening and restored page 175. Tested the camera, language controls and responsive layouts with simulated services. Try Read → Book or PDF with a short PDF, then a full book. No upload until an explicit study action.
