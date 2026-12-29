@@ -65,3 +65,13 @@ test("speech and translation read the text without Markdown table syntax or link
   assert.equal(answerText(text), "Stars\nFusion\nWhere, What\nStars, Carbon");
   assert.equal(answerText("The formula is |x| = 2 * 3 * 4."), "The formula is |x| = 2 * 3 * 4.");
 });
+
+test("a two-sentence request caps the streamed and saved Hindi explanation", async (t) => {
+  const first = "गर्म हवा ऊपर उठती है। वह ठंडी होती है।";
+  mockSarvam(t, { answers: [first + " पानी की बूँदें बनती हैं।"] });
+  let draft = "";
+  const result = await askTutor({ question: "Explain this in two sentences.", language: "hi-IN" },
+    { onText: text => { draft += text; } });
+  assert.equal(draft.trim(), first);
+  assert.equal(result.answer, first);
+});

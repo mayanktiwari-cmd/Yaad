@@ -18,6 +18,10 @@ export async function GET(request: Request) {
     return reply(await openCall(agent));
   } catch (err) {
     if (err instanceof UsageCapError) return reply({ error: err.message }, 429);
+    if (err instanceof SarvamError && [401, 403, 404].includes(err.status)) {
+      const error = reportFailure("live tutor access", err, "Live calls are unavailable. Use Speak or type below.");
+      return reply({ error }, 403);
+    }
     if (err instanceof SarvamError) return reply(studyFailure("live tutor", err), 502);
     return reply({ error: reportFailure("live tutor", err, "Live tutor unavailable.") }, 500);
   }

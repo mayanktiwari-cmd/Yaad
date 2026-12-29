@@ -54,3 +54,15 @@ const sample = await a("demo", "POST");
 assert.equal(sample.status, 201);
 assert.equal((await a("demo", "POST")).body.materialId, sample.body.materialId);
 assert.notEqual((await b("demo", "POST")).body.materialId, sample.body.materialId);
+
+const lesson = { topic: "How does rain form?", answer: "Droplets fall when they grow heavy." };
+assert.equal((await b("learn/latest", "PUT", lesson)).status, 200);
+assert.equal((await a("learn/latest")).body.lesson, null);
+assert.equal((await a("learn/latest", "DELETE")).status, 200);
+assert.deepEqual((await b("learn/latest")).body.lesson, lesson);
+assert.equal((await b("learn/latest", "PUT", { ...lesson, visitor_id: "other" })).status, 400);
+assert.equal((await b("learn/latest", "PUT", {
+  ...lesson, web: { facts: [{ text: "Test evidence.", url: "javascript:alert(1)" }] },
+})).status, 400);
+assert.equal((await b("profile", "DELETE")).status, 200);
+assert.equal((await b("learn/latest")).body.lesson, null);

@@ -1,11 +1,15 @@
 # Yaad Evaluation Results
 
-Generated: 2026-12-28T10:22:09.680Z
+Generated: 2026-12-28T13:28:58.993Z
 
 > A person gives every label in `eval/data/*.jsonl`, without seeing the model's score. The test cases were drafted with AI help and are not real student work. Sections without labels stay empty.
 
-## 1. Grading (80 human-labelled answers)
-- Status: **Cases and model scores are ready. Awaiting the author's labels** (`npm run eval:label grading`).
+## 1. Grading (50 test rows, 80 total)
+
+- Keyword baseline: exact 32.0%, within-1 80.0%, QWK 0.282
+- Sarvam Prism: exact 62.0%, within-1 94.0%, QWK 0.786, "Not sure" 18.0%
+- Prism 4x4 confusion matrix (rows=human 0..3, cols=pred 0..3): `[[10,5,1,0],[4,2,1,0],[0,3,10,0],[0,2,3,9]]`
+- Sarvam 105B: exact 36.0%, within-1 72.0%, QWK 0.197
 
 ## 2. Connects to (20 idea pairs)
 - Status: **Cases and model scores are ready. Awaiting the author's labels** (`npm run eval:label connections`).

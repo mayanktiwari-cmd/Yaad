@@ -1,6 +1,6 @@
 # Live tutor setup
 
-**Talk it through live** in Teach it back uses a Sarvam Voice Agent. It stays hidden until the three ids below are set. A call costs [₹3 to ₹3.50 a minute](https://docs.sarvam.ai/voice-agents/pricing), stops after five minutes and counts towards the daily limit.
+**Talk it through live** in Teach it back uses a Sarvam Voice Agent. It stays hidden until the three IDs and a separate server credential are set. A call costs [₹3 to ₹3.50 a minute](https://docs.sarvam.ai/voice-agents/pricing), stops after five minutes and counts towards the daily limit.
 
 ## 1. Create the agent
 
@@ -57,7 +57,15 @@ Do not paste the snippet into the site. Its `api-key` attribute would show your 
 
 ## 3. Save them and deploy
 
-Paste each value at the hidden prompt, then deploy as in [ACCOUNTS.md](ACCOUNTS.md#4-deploy-with-google-every-time).
+Use the API key for the agent’s workspace from **Deploy with Code** or the workspace’s API Keys page. Set it as a separate server secret. Keep the existing study key unchanged. Never share the code snippet or the key in chat. Leaving this value unset disables live calls while Speak still works.
+
+```sh
+aws amplifygen3 var set SARVAM_AGENT_API_KEY --secret --scope ALL --env preview --region ap-south-1
+```
+
+For a failed call, check the server log entry for `live tutor access`. A 401 or 403 means to check key access to this workspace. For 404, check all three IDs and the committed version. See the [browser SDK](https://docs.sarvam.ai/voice-agents/deploy/sdks/web) and [workspace guide](https://docs.sarvam.ai/api/platform/create-a-workspace).
+
+Paste each ID at the hidden prompt, then deploy as in [ACCOUNTS.md](ACCOUNTS.md#4-deploy-with-google-every-time).
 
 ```sh
 aws amplifygen3 var set SARVAM_AGENT_ORG_ID --secret --scope ALL --env preview --region ap-south-1

@@ -1,3 +1,4 @@
+import { limitProse, sentenceLimit } from "../answer-length";
 import { z } from "zod";
 import { ANSWER_STYLE, WEB_EVIDENCE } from "../prompts/lesson";
 import { PROMPT_VERSIONS, SIDE_CHAT_SYSTEM } from "../prompts/versions";
@@ -110,10 +111,24 @@ export async function askTutor(params: Question, live: Live = {}) {
   ].filter(Boolean).join("\n\n");
 
   const signal = AbortSignal.any([AbortSignal.timeout(DEADLINE_MS), ...(live.signal ? [live.signal] : [])]);
-  const write = async (prompt: string) => checkAnswer(
-    await stream105b({ system, affinity: params.affinity, user: prompt, maxTokens: 1800, signal, onText: (text) => live.onText?.(text) }),
-    question,
-  );
+  const limit = sentenceLimit(question);
+  const write = async (prompt: string) => {
+    let draft = "";
+    let sent = 0;
+    const text = await stream105b({
+      system, affinity: params.affinity, user: prompt, maxTokens: 1800, signal,
+      onText(piece) {
+        if (!limit) return live.onText?.(piece);
+        draft += piece;
+        const visible = limitProse(draft, limit);
+        if (visible.length > sent) {
+          live.onText?.(visible.slice(sent));
+          sent = visible.length;
+        }
+      },
+    });
+    return checkAnswer(limit ? limitProse(text, limit) : text, question);
+  };
   const answer = await write(user).catch((err: unknown) => {
     if (signal.aborted || !(err instanceof SarvamError) || err.status === 429 || (!err.retryable && err.status !== 502)) throw err;
     reportFailure("tutor retry", err, "Retrying the answer.");

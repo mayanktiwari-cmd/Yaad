@@ -199,7 +199,7 @@ export function ProfileView() {
         <h2 className="result-title">Delete my data</h2>
         <p className="material-snippet">
           Permanently removes every page, original file, note, chat, quiz, connection, and review
-          in this workspace, including your profile and reading progress. Your sign-in stays active.
+          in this workspace, including your profile, saved lesson and reading progress. Your sign-in stays active.
         </p>
         {!confirmDelete ? (
           <button

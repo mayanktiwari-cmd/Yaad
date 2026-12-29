@@ -26,7 +26,7 @@ export function ReadingChat({ material, passage, clear }: {
   const [messages, setMessages] = useState<ChatMessageItem[]>([]);
   const [speaking, setSpeaking] = useState(false);
   const [question, setQuestion] = useState("");
-  const [web, setWeb] = useState(true);
+  const [web, setWeb] = useState(false);
   const choice = useAnswerLanguage();
   const { language } = choice;
   const [spoken, setSpoken] = useState<Language>();
@@ -74,6 +74,7 @@ export function ReadingChat({ material, passage, clear }: {
         }).catch((err: unknown) => setError(err instanceof Error ? err.message : fallback));
       });
       if (!data) return;
+      if (useWeb) setWeb(false);
       if (data.messages?.length !== 2) throw new Error(fallback);
       setMessages((prev) => [...prev, ...data.messages].slice(-50));
       setStuck(data.isStuck);
@@ -146,7 +147,7 @@ export function ReadingChat({ material, passage, clear }: {
           <input type="checkbox" checked={web} disabled={!!pending}
             onChange={(event) => setWeb(event.target.checked)} />
           <span>Include web facts
-            <small>{web ? "Only your question goes to Tavily." : "Web search is off."}</small>
+            <small>{web ? "Only this question goes to Tavily. Avoid private details." : "Web search is off."}</small>
           </span>
         </label>
       </form>

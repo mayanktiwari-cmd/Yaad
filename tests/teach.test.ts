@@ -1,7 +1,7 @@
 import { generateConcepts } from "../lib/sarvam/teach";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { verifiedIdeas, coverage, learnerText } from "../lib/teach";
+import { protectsRecall, verifiedIdeas, coverage, learnerText } from "../lib/teach";
 
 test("only unique verbatim evidence survives, including OCR line wraps", () => {
   const item = { title: "A", idea: "Recall", quote: "Read the text." };
@@ -22,4 +22,11 @@ test("short readings check every distinct source sentence without a selection mo
 test("follow-up grading only includes learner contributions in order", () => {
   const rounds = [{ answer: " First ", question: "Hidden tutor hint" }];
   assert.equal(learnerText(rounds, " Second "), "First\nSecond");
+});
+
+test("the follow-up asks for a gap without supplying its sequence or copying the solution", () => {
+  const target = "Use a short gap first, then 3, 7, 14 and 30 days.";
+  assert.equal(protectsRecall(target, "When should you review, like 3, 7 and 14 days?"), false);
+  assert.equal(protectsRecall(target, "Should you use a short gap first then wait?"), false);
+  assert.equal(protectsRecall(target, "How do review intervals change over time?"), true);
 });

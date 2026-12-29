@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { evidenceLines, numbered } from "../evidence";
 import { deriveMaterialTitle } from "../materials";
-import { conceptSchema, coverage, verifiedIdeas, type Concept } from "../teach";
+import { protectsRecall, conceptSchema, coverage, verifiedIdeas, type Concept } from "../teach";
 import { FOLLOW_UP_PROMPT, IDEA_PROMPT } from "../prompts/teach";
 import { runSarvam105bJson, strictFormat, strictObject } from "./structured";
 import { askYesNo } from "./yes-no";
@@ -47,5 +47,6 @@ export async function followUp(idea: string, covered: boolean, answer: string) {
   const result = await runSarvam105bJson(FOLLOW_UP_PROMPT, JSON.stringify({ target: idea, covered, learner: answer.slice(-800) }),
     z.object({ question: z.string().trim().min(5).max(480) }), 450,
     strictFormat("next_question", { question: { type: "string" } }), 12_000);
-  return result.question;
+  if (covered || protectsRecall(idea, result.question)) return result.question;
+  return "What part of the reading have you left out? Explain it from memory.";
 }

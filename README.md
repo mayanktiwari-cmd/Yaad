@@ -36,7 +36,7 @@ The preview is deployed separately from Git. This README describes the release o
 | Sarvam 105B | Stream answers as they are written, draft notes, create quizzes, choose evidence and write follow-up questions |
 | Sarvam Prism | Check each teach-back idea, grade quiz answers, check whether an answer stays within the reading, detect confusion and link to past ideas |
 | Dictate | Turn a spoken note into tidy text with a suggested title, using the linked page to spell names and terms |
-| Voice Agents | Interview the student aloud about the reading, then hand their words to Prism. Needs a one-time [agent setup](VOICE_AGENT.md) |
+| Voice Agents | Interview the student aloud about the reading, then hand their words to Prism. Optional [workspace setup](VOICE_AGENT.md). Live authentication still needs verification |
 | Bulbul v4 Flash | Speak passages, answers, notes and follow-up questions on tap in 10 Indian languages and English |
 | Saaras v4 | Transcribe spoken questions, explanations and quiz answers in all 23 languages into editable text |
 | Mayura / Sarvam Translate | Translate alongside the original using Mayura for 11 languages and Sarvam Translate for the wider set of 23 |
@@ -109,7 +109,7 @@ The Next.js server verifies an Amplify session or a signed guest cookie before r
 - **Checked answers.** After an answer is written, Prism compares it with the text the tutor was given. Answers that go further are labelled, and so are answers it could not check. This is a judgement by a model, not proof.
 - **Evidence.** Original sentences supply the teach-back rubric. Short readings use up to five substantial sentences directly. Longer readings sample up to five ideas from the first 12,000 characters. For quizzes and AI notes the model picks a numbered line and the server copies its text, so a quote cannot be reworded. Each quiz question also stores one to three key points, and Prism checks them separately to name the one that was missed. Translation never changes grading inputs.
 - Sarvam 105B answers questions in Learn Anything and Read using general knowledge and the supplied reading context. It can format steps, lists and comparisons. The answer is independent of web results, so it can still be wrong or out of date.
-- Tavily Basic receives only the typed or voice-confirmed question (3–300 characters). In Read, turn off **Include web facts** before sending a private question. The four reading shortcuts skip search. Learn Anything and the separate related-question form always request search.
+- Tavily Basic receives only the typed or voice-confirmed question (3–300 characters). In Read, **Include web facts** defaults off. Checking it applies to one successful question. Learn Anything saves only the last completed standalone lesson per workspace, with a clear button. The four reading shortcuts skip search. Learn Anything and the separate related-question form always request search.
 - Yaad looks for a short sentence matching a highlighted term and the question subject. Otherwise a separate 105B call can select up to two sentences by number. **From the web** shows the original quotes and HTTPS links. Check the links for context. The match does not verify the whole answer. Search failure, irrelevant results and the monthly cap leave the main answer intact. Saved reading chats retain the displayed facts with the message.
 - **Limits.** Database transactions reserve 60 study actions per workspace and 600 per deployment per UTC day. A study action may involve multiple model calls. Search also has a ceiling of 1,000 reservations per deployment per UTC calendar month. Provider use outside this deployment is separate. Failed requests can consume a reservation.
 - **Failure handling.** All Sarvam calls go through the server client with timeouts, bounded retries, validation and metadata-only logging. The UI renders formatted text without raw HTML. Notes use idempotent saves and version checks. Audio stays in memory.
@@ -223,6 +223,8 @@ npm run eval:predict   # only after changing prompts or cases: adds missing mode
 - **Stuck messages and connections.** 20 each, with precision and recall.
 - **Chat.** 20 questions, some with no answer in the page. Does Prism agree with a person on whether the answer is supported?
 - **Page photos** need the author's own pictures and typed text for a character error rate.
+
+On the 50 held-out examples in the [grading evaluation](eval/RESULTS.md), Prism matched 62% of human grades exactly and 94% within one point. The keyword baseline matched 32% exactly. These are small-sample results.
 
 The cases were drafted with AI help and are not real student work. Labels are only ever given by a person. `eval:predict` refuses to write them. See [release checks](eval/SMOKE.md) for observed behaviour, failures and remaining checks.
 

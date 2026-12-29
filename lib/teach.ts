@@ -34,3 +34,17 @@ export function coverage(probability: number): Assessment["items"][number]["resu
 export function learnerText(rounds: { answer: string }[], draft: string) {
   return [...rounds.map((round) => round.answer), draft].map((s) => s.trim()).join("\n");
 }
+
+// Catch common giveaway questions even if the model ignores the instruction.
+export function protectsRecall(idea: string, question: string) {
+  const tokens = (text: string) => text.normalize("NFKC").toLowerCase().match(/[\p{L}\p{M}]+|\p{N}+/gu) ?? [];
+  const words = tokens(idea);
+  const asked = tokens(question);
+  const numbers = new Set(words.filter(word => /^\p{N}/u.test(word)));
+  if (asked.some(word => numbers.has(word))) return false;
+  const phrase = " " + asked.join(" ") + " ";
+  for (let i = 0; i + 6 <= words.length; i++) {
+    if (phrase.includes(" " + words.slice(i, i + 6).join(" ") + " ")) return false;
+  }
+  return true;
+}

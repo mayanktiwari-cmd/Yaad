@@ -1,5 +1,7 @@
 "use client";
 
+import { switchTab } from "./tabKeys";
+
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { PhotoPicker } from "./PhotoPicker";
@@ -87,7 +89,7 @@ export function SourcePicker({ initial = "photo" }: { initial?: SourceTab }) {
 
   return (
     <div className="stack">
-      <div className="tabs" role="tablist" aria-label="Material source">
+      <div className="tabs" role="tablist" onKeyDown={switchTab} aria-label="Material source">
         {(
           [
             ["photo", "Photo"],
@@ -99,6 +101,7 @@ export function SourcePicker({ initial = "photo" }: { initial?: SourceTab }) {
             key={key}
             type="button"
             role="tab"
+            tabIndex={tab === key ? 0 : -1}
             aria-selected={tab === key}
             className={tab === key ? "tab-btn active" : "tab-btn"}
             onClick={() => setTab(key)}

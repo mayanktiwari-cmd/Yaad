@@ -1,5 +1,7 @@
 "use client";
 
+import { switchTab } from "./tabKeys";
+
 import { NoteTools } from "./NoteTools";
 import { CopyToNotebook } from "./NotebookPicker";
 import { Translate } from "./Translate";
@@ -79,7 +81,7 @@ export function NotesManager({ initialTab, initialId }: { initialTab: NoteKind; 
 
   return (
     <div className="stack">
-      <div className="tabs" role="tablist" aria-label="Notes tabs">
+      <div className="tabs" role="tablist" onKeyDown={switchTab} aria-label="Notes tabs">
         {(
           [
             ["ai", "AI notes"],
@@ -91,6 +93,7 @@ export function NotesManager({ initialTab, initialId }: { initialTab: NoteKind; 
             key={key}
             type="button"
             role="tab"
+            tabIndex={tab === key ? 0 : -1}
             aria-selected={tab === key}
             className={tab === key ? "tab-btn active" : "tab-btn"}
             onClick={() => {

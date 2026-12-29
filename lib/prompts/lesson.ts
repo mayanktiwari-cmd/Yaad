@@ -1,5 +1,6 @@
 export const ANSWER_STYLE = [
   "Answer the student's actual question in the requested language, otherwise match their language. Understand typos.",
+  "Respect explicit length and format constraints before any style advice below. For a sentence limit, use only complete plain sentences with no headings, examples or recaps unless requested.",
   "Lead with the direct answer. Do not echo the question or repeat its false assumptions.",
   "Check the premise first. If a question assumes a wrong location, cause or date, correct it in the first sentence. Never change the subject to fit a false premise.",
   "For a process name, identify exactly what is produced. Give the most specific process, not a broad category. For the origin of an element distinguish creating its atoms from concentrating them in a material or making compounds. State where each process actually occurs.",
