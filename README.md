@@ -2,7 +2,7 @@
 
 **Sarvam Year-End Hackathon 2026 · Resolution 01 · Read More Books**
 
-[Open Yaad](https://preview-4vg2--yaad.amplify.app) · [Try a PDF](https://preview-4vg2--yaad.amplify.app/read?mode=book) · [Run locally](#run-locally) · [Evaluation](eval/RESULTS.md)
+**[Watch the demo video](https://drive.google.com/file/d/1d5A8xwzflhT9pDWwq31wUcoam4XevFNh/view)** · [Open Yaad](https://preview-4vg2--yaad.amplify.app) · [Try a PDF](https://preview-4vg2--yaad.amplify.app/read?mode=book) · [Run locally](#run-locally) · [Evaluation](eval/RESULTS.md)
 
 A paragraph can feel familiar until you close the book and try to explain it. Yaad helps readers practise that moment in their own language. Explain a passage aloud, compare what you remembered with sentences from the book, and try the same ideas again tomorrow.
 
