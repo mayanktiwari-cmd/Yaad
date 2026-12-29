@@ -4,7 +4,7 @@
 
 ## 1. Create the agent
 
-Open [Agents](https://indus.sarvam.ai/samvaad/build/my-agents) and choose **Create from Scratch**.
+Sign in to Sarvam Voice Agents. In **Build → Agents**, choose **Create from Scratch**. See the [agent workspace guide](https://docs.sarvam.ai/voice-agents/build/navigating-workspace).
 
 **Variables tab → Input variables.** Add these three names exactly, and leave each one switched on for the LLM. Give each a short default so the test panel works.
 
@@ -51,7 +51,7 @@ Test it in the test panel, then **commit** a version. Calls fail for an agent wi
 
 ## 2. Copy the ids
 
-Open [Deploy with Code](https://indus.sarvam.ai/samvaad/deploy/with-code), choose the agent, then **Embed**. The snippet contains `org-id`, `workspace-id` and `app-id`. Copy only those.
+Open **Deploy with Code**, choose the agent, then **Embed**. See [Sarvam’s integration guide](https://docs.sarvam.ai/voice-agents/deploy/deploy-with-code). The snippet contains `org-id`, `workspace-id` and `app-id`. Copy only those.
 
 Do not paste the snippet into the site. Its `api-key` attribute would show your key to every visitor. Yaad keeps the key on the server and gives the browser a single-use address instead.
 

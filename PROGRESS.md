@@ -335,3 +335,9 @@ Preview returned 200 for practice and setup, then 403 on the address request bef
 One home card and file picker now serve both routes. Existing PDF links redirect to the book reader. Files up to 5 MB and 10 pages show a continuous local preview with whole-document study on confirmation. Larger or longer files load on demand. Both views share the same PDF.js worker and file handle. No new dependencies or migrations.
 
 114 tests, lint, typecheck, production build, all 19 disposable migrations, five SQL suites, local smoke and account isolation passed. Chrome checked the 10/11-page boundary, the old link, scrolling, optional per-page mode, invalid files and the 240-page book. It read 2,136,973 of 15,522,701 bytes on opening and restored page 175. Tested the camera, language controls and responsive layouts with simulated services. Try Read → Book or PDF with a short PDF, then a full book. No upload until an explicit study action.
+
+## Hackathon repository and guest walkthrough · 29 Dec
+
+The README now starts with the Read More Books track, live guest path and example question. Linked reading, architecture and deployment guides preserve the detailed instructions. The Sarvam table points to all eight integrations. The template covers optional web search, workspace calls and storage. Local Amplify state, private environment files and key files are ignored. Visitor tests generate temporary signing material.
+
+Clean checkout with Node 22 and npm ci passed 114 tests, lint, typecheck and build. The grading report matched after excluding the timestamp. The public form, repository and live app opened in fresh private Chrome sessions. Try demo opened a sample reading, the Book or PDF link opened the picker and Skip ahead 3 days made one sample review due. Guest data was cleared. No new model calls or migrations. The project owner is supplying the video and submitting the form.

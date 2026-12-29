@@ -23,7 +23,7 @@ If no HTTPS address appears, check the active backend in Amplify before continui
 
 ### 2. Create a Google web client
 
-1. In [Google Auth Platform](https://console.cloud.google.com/auth/overview), select a project or create one for Yaad.
+1. Sign in to Google Cloud and open **Google Auth Platform**. Select a project or create one for Yaad.
 2. Choose **Get started** if prompted. Enter Yaad, a support email and developer contact email. Choose **External** for personal Gmail accounts. Save. Under **Audience**, add your account under **Test users** while testing.
 3. Under **Clients**, choose **Create client** and **Web application**. Name it Yaad Preview. Under **Authorized redirect URIs**, add exactly the HTTPS address from step 1. Create the client. Save the client ID and secret privately when shown.
 4. Keep **Try demo** available for anyone who doesn't have a test account.

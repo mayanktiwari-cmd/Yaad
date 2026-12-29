@@ -6,8 +6,13 @@ next-env.d.ts
 *.tsbuildinfo
 
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+.secrets/
+amplify.local.json
+*.pem
+*.p12
+*.key
 
 .DS_Store
 *.log

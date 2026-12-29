@@ -1,4 +1,8 @@
-# Release checks, 28 December 2026
+# Release checks · 28–29 December 2026
+
+[Latest submission check](#submission-check-on-29-december) · [Grading and latency](RESULTS.md)
+
+These notes follow successive builds in chronological order. Each result describes the release under test at that time.
 
 These observations use invented study material and disposable workspaces. The human-labelled evaluation remains in [RESULTS.md](RESULTS.md). No accuracy, retention or production-capacity claim follows from these checks.
 
@@ -76,7 +80,7 @@ Real models and sample text on a local production build unless noted.
 - **Final run through the app's own code, no retries needed.** Quizzes 24 of 24, AI notes 24 of 24, key ideas 16 of 16, follow-up questions 16 of 16, summaries 12 of 12 and connection reasons 12 of 12. English and Hindi for quizzes and notes, one sample text each. Prism refused a shopping list in 11 of 12 tries. The other ended in a writing error that no longer matters once Prism refuses.
 - **Rate limit.** Scoring 80 cases four at a time reached Sarvam's per-minute limit. The evaluation script now waits. In the app a student sees "Sarvam is busy".
 
-## Outstanding checks
+## Outstanding checks on 28 December
 
 Repeat the full flow with a real account and a physical microphone. Call the live tutor with a real agent. Verify Google redirects, email delivery, private S3 access, mobile Safari, installed voices, answer accuracy and search relevance with fresh results, and all fifteen applied migrations. Run the human-labelled evaluation before reporting quality scores. See [the data format](data/README.md).
 
@@ -90,3 +94,11 @@ A production build on localhost opened an invented 240-page, 15,522,701-byte PDF
 - Chrome checked 320, 390 and 1440 px layouts for the book. The existing upload, camera, chat, language and responsive checks passed with simulated providers. Phone hardware and very large PDFs remain device-dependent.
 
 Before this release the deployed preview failed to obtain a signed live call address. Normal speech worked. A separate voice workspace secret now gates the call control. A successful real call and transcript handoff still need verification after deployment.
+
+## Submission check on 29 December
+
+In a fresh Chrome session, the public preview opened **Try demo** without sign-in, showed the sample reading and question field, and made the sample note due through **Revise → Skip ahead 3 days (Demo)**. The separate book link opened the shared PDF picker. The disposable guest workspaces were cleared. The public repository also loaded signed out.
+
+The earlier live tutor issue was traced to an upstream 401. The project owner subsequently reported the integration working. The final anonymous check covered the guest experience and did not initiate a paid call. Screenshots in the guides show the deployed demo. The example question is a draft.
+
+A clean installation with Node 22 passed 114 unit tests, lint, TypeScript and the production build. Recomputing the evaluation from the checked-in data changed only the report timestamp. The 19 migrations and five SQL suites were checked on a disposable database during the unified reader release.
