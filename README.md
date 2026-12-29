@@ -9,6 +9,15 @@ A student can understand a textbook page with help and still struggle to explain
 
 The preview is deployed separately from Git. This README describes the release on main.
 
+## Read a full book
+
+Open [Book](https://preview-4vg2--yaad.amplify.app/read?mode=book) and choose a PDF on your device. Jump to a chapter by page number, switch to flowing text or zoom the original. Open the same file again in the same browser and workspace to resume. The browser keeps a local bookmark and references to pages you studied. It does not keep a second copy of the book.
+
+- **Browse** uses PDF.js byte ranges and renders the current page. Books bypass the 5 MB and ten-page cloud upload limits. Device memory, file layout and PDF support still matter. Use an unlocked PDF. A damaged index may require reading much more data.
+- **Study this page** saves the filename with the page number and the current page’s text to Library. Use the same chat, highlights, notebook, Teach it back, quiz and revision tools as for a scan. Study tools see the saved page, not the whole book. **Listen** sends text for speech only on request.
+- **Scan this page** sends one rendered page to Document AI for a scan without usable text. Only the resulting text and page title go into Library. Private cloud originals remain available for normal uploads.
+- **Delete my data** clears the workspace and local bookmarks on this browser. Clear site data separately on other devices.
+
 ## Try it in a minute
 
 1. Choose **Try demo** on Home. The sample uses original text about remembering what you read.
@@ -22,7 +31,7 @@ The preview is deployed separately from Git. This README describes the release o
 | Page | What students can do |
 |---|---|
 | Home | Resume one of three recent readings at a saved paragraph or PDF page. Use the daily plan and follow links between related ideas. |
-| Read | Scan JPEG or PNG, open a PDF up to 10 pages and 5 MB or import an arXiv paper. View the original when available, chat, summarise, take a quiz and practise recall. |
+| Read | Read a full PDF locally, scan JPEG or PNG, upload a short PDF (10 pages, 5 MB) or import an arXiv paper. View the original when available, chat, summarise, take a quiz and practise recall. |
 | Learn anything | Ask by text or voice, read or listen to a direct explanation and check short supporting facts against their sources. |
 | Library and Notes | Search readings, saved chats and notes. Compare up to three readings. Organise notes into subject folders and print or save a PDF. |
 | Revise | Recall a due idea by voice or text before the note appears. Prism suggests a result and the student decides. Reviews follow a 2, 3, 7, 14 and 30 day schedule. Partial recall repeats an interval. A miss resets it to two days. |
@@ -140,7 +149,7 @@ The Next.js server verifies an Amplify session or a signed guest cookie before r
    ```bash
    aws amplifygen3 local migration apply
    ```
-   Apply all eighteen migrations in order. They install the study tables, atomic note saves, private file metadata, teach-back and usage reservations, profiles, positions, the search budget, supporting facts, multilingual replies, study plans, workspace search, memory challenges, related-reading search, quiz key points, foreign-key indexes and automatic connections. Migration 18 adds a nullable answer language to each existing profile. For a disposable test database, run `psql -X -v ON_ERROR_STOP=1 -f tests/sql/notes.sql` with the test database selected. The SQL test rolls back its fixtures.
+   Apply all nineteen migrations in order. They install the study tables, atomic note saves, private file metadata, teach-back and usage reservations, profiles, positions, the search budget, supporting facts, multilingual replies, study plans, workspace search, memory challenges, related-reading search, quiz key points, foreign-key indexes and automatic connections. Migration 18 adds a nullable answer language to each existing profile. Migration 19 saves the last completed Learn anything lesson per owner. For a disposable test database, run `psql -X -v ON_ERROR_STOP=1 -f tests/sql/notes.sql` with the test database selected. The SQL test rolls back its fixtures.
 
 5. **Start the dev server** if Amplify has not already started it. Use the backend URL provided by the running local stack.
    ```bash

@@ -4,7 +4,7 @@ export const MAX_ORIGINAL_BYTES = 15 * 1024 * 1024;
 export const JPEG_QUALITY = 0.85;
 
 // Both the camera and gallery submit the same bounded JPEG to the page reader.
-export async function pageJpeg(source: ImageBitmap | HTMLVideoElement): Promise<Blob> {
+export async function pageJpeg(source: ImageBitmap | HTMLVideoElement | HTMLCanvasElement): Promise<Blob> {
   const { width, height } = "videoWidth" in source
     ? fitDimensions(source.videoWidth, source.videoHeight)
     : fitDimensions(source.width, source.height);

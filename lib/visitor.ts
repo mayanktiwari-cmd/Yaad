@@ -78,3 +78,8 @@ export function resolveVisitorFromRequest(request: Request): {
   const setCookieHeader = `${VISITOR_COOKIE_NAME}=${encodeURIComponent(signed)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${ONE_YEAR_SECONDS}${secure}`;
   return { visitorId, setCookieHeader };
 }
+
+// A storage namespace only. Domain separation keeps it distinct from a cookie signature.
+export function bookScope(owner: string) {
+  return createHmac("sha256", getVisitorSecret()).update("local-books:" + owner).digest("base64url");
+}

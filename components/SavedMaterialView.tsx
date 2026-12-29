@@ -19,7 +19,6 @@ export function SavedMaterialView({ id }: { id: string }) {
   const [position, setPosition] = useState<Position | null>();
   const [expanded, setExpanded] = useState(false);
   const [material, setMaterial] = useState<MaterialSummary | null>(null);
-  const [selectedPassage, setSelectedPassage] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -66,6 +65,20 @@ export function SavedMaterialView({ id }: { id: string }) {
     <SpeechPlayer>
     <div className="study-reader">
       <DocumentViewer initial={position} material={material} expanded={expanded} setExpanded={setExpanded} />
+      <StudyTools initial={material} onAsk={() => setExpanded(false)} />
+      <Link href="/read" className="inline-link another-page">+ Add another page or paper</Link>
+    </div>
+    </SpeechPlayer>
+  );
+}
+
+export function StudyTools({ initial, passage = "", onAsk }: {
+  initial: MaterialSummary; passage?: string; onAsk?: () => void;
+}) {
+  const [selectedPassage, setSelectedPassage] = useState(passage);
+  const [material, setMaterial] = useState(initial);
+  return (
+    <>
       <div className="study-panel">
         <ReadingChat material={material} passage={selectedPassage} clear={() => setSelectedPassage("")} />
         <TeachBack key={material.id} id={material.id} />
@@ -79,7 +92,7 @@ export function SavedMaterialView({ id }: { id: string }) {
         </details>
       </div>
       <SelectionMenu materialId={material.id} language={material.language} onAsk={(text) => {
-        setExpanded(false);
+        onAsk?.();
         setSelectedPassage(text);
         requestAnimationFrame(() => {
           const input = document.getElementById("doubt-input");
@@ -87,8 +100,6 @@ export function SavedMaterialView({ id }: { id: string }) {
           input?.scrollIntoView({ block: "center" });
         });
       }} />
-      <Link href="/read" className="inline-link another-page">+ Add another page or paper</Link>
-    </div>
-    </SpeechPlayer>
+    </>
   );
 }

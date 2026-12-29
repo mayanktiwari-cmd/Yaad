@@ -66,3 +66,9 @@ assert.equal((await b("learn/latest", "PUT", {
 })).status, 400);
 assert.equal((await b("profile", "DELETE")).status, 200);
 assert.equal((await b("learn/latest")).body.lesson, null);
+
+const scope = (await a("session")).body.bookScope;
+assert.ok(scope);
+assert.equal((await a("session")).body.bookScope, scope);
+assert.notEqual((await b("session")).body.bookScope, scope);
+assert.equal((await a("profile", "DELETE")).body.bookScope, scope);

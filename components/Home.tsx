@@ -9,7 +9,7 @@ import { BookArt } from "./BookArt";
 import { StudyPlan } from "./StudyPlan";
 
 const modes = [
-  ["book", "Book", "Scan a page and ask about a passage.", "M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1zM12 6v14"],
+  ["book", "Book", "Read a full PDF book and resume on the same device.", "M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1zM12 6v14"],
   ["research", "Research paper, document or form", "Unpack an arXiv paper or your own document.", "M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h5"],
   ["pdf", "PDF summariser and learner", "Turn up to ten pages into a lesson and quiz.", "M5 3h14v18H5zM9 7h6M9 11h6M9 15l2 2 4-4"],
   ["topic", "Learn anything", "Study a topic with linked web sources.", "M4 11a8 8 0 1 1 16 0 8 8 0 0 1-16 0zM18 17l4 5M9 14l2-4 4-2-2 4z"],
@@ -70,7 +70,7 @@ export function Home() {
 
   return <div className="home">
     <section className="welcome">
-      <p className="eyebrow">Read in English. Understand in your language.</p>
+      <p className="eyebrow">Read in one language. Learn in another.</p>
       <h1>Read it. Teach it.<br />Remember it.</h1>
       <p>Ask about any page, explain it aloud in your own words, and Yaad brings back what you missed.</p>
       <div className="home-actions">

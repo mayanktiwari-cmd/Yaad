@@ -1,15 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { noteRequest } from "@/lib/note-request";
+import { readUpload } from "@/lib/read-upload";
 import { saveReading } from "@/lib/open-reading";
 import { useRouter } from "next/navigation";
 
 import type { Language } from "@/lib/languages";
 import { LanguageSelect } from "./LanguageSelect";
 
-const POLL_INTERVAL_MS = 2000;
-const POLL_MAX_MS = 60_000;
 
 interface PageReaderProps {
   uploadBlob: Blob | null;
@@ -70,50 +68,11 @@ export function PageReader({
 
     try {
       if (extractedText) return await openStudy(extractedText, pageCount, controller.signal);
-      const form = new FormData();
-      form.append("file", uploadBlob, filename);
-      form.append("language", language);
-
-      const startData = await noteRequest<{ jobId: string }>(
-        "/api/pages/read", "Couldn’t start reading. Please try again.",
-        { method: "POST", body: form, signal: controller.signal },
-      );
-      if (!startData.jobId) throw new Error("Couldn’t start reading.");
-
-      const deadline = Date.now() + POLL_MAX_MS;
       setStatusMessage("Reading text with Sarvam Document AI...");
-
-      while (Date.now() < deadline) {
-        const pollData = await noteRequest<{
-          status: string; text?: string; pageCount?: number; message?: string;
-        }>(
-          `/api/pages/read/${encodeURIComponent(startData.jobId)}`,
-          "Couldn’t check reading progress. Try again.",
-          { signal: controller.signal },
-        );
-        if (pollData.status === "completed" && typeof pollData.text === "string") {
-          setExtractedText(pollData.text);
-          setPageCount(pollData.pageCount ?? 1);
-          await openStudy(pollData.text, pollData.pageCount ?? 1, controller.signal);
-          return;
-        }
-        if (pollData.status === "unreadable" || pollData.status === "failed") {
-          throw new Error(pollData.message ?? "Could not read text from this file.");
-        }
-        await new Promise<void>((resolve, reject) => {
-          const timer = setTimeout(resolve, POLL_INTERVAL_MS);
-          controller.signal.addEventListener(
-            "abort",
-            () => {
-              clearTimeout(timer);
-              reject(new DOMException("Aborted", "AbortError"));
-            },
-            { once: true },
-          );
-        });
-      }
-
-      throw new Error("Reading took too long (over 60 seconds). Please try again.");
+      const { text, count } = await readUpload(uploadBlob, filename, language, controller.signal);
+      setExtractedText(text);
+      setPageCount(count);
+      await openStudy(text, count, controller.signal);
     } catch (err) {
       if (err instanceof Error && err.name === "AbortError") return;
       setError(err instanceof Error ? err.message : "Could not read that file.");

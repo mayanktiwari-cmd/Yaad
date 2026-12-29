@@ -1,5 +1,6 @@
 "use client";
 
+import { clearBookmarks } from "@/lib/book";
 import { clearTemporaryOriginal } from "@/lib/open-reading";
 
 import Link from "next/link";
@@ -103,10 +104,14 @@ export function ProfileView() {
         const data = (await res.json()) as { error?: string };
         throw new Error(data.error ?? "Could not delete your data.");
       }
+      const { bookScope } = await res.json() as { bookScope: string };
+      let bookmarksCleared = true;
+      try { clearBookmarks(bookScope); } catch { bookmarksCleared = false; }
       clearTemporaryOriginal();
       window.dispatchEvent(new Event("yaad-data-cleared"));
       setConfirmDelete(false);
-      setDeletedMsg("Your profile and study data were deleted. Your sign-in still works.");
+      setDeletedMsg(bookmarksCleared ? "Your study data and bookmarks on this device were deleted. Your sign-in still works."
+        : "Study data deleted. Clear site data in this browser to remove local bookmarks.");
       await reloadStats();
       window.dispatchEvent(new Event("yaad-reviews-changed"));
     } catch (err) {

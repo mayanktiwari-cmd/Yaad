@@ -340,3 +340,23 @@ body:has(.speech-bar) .main { padding-bottom: 15rem; }
   display: inline-flex; align-items: center; min-height: 44px;
   color: var(--ink); font-size: .92rem; overflow-wrap: anywhere;
 }
+
+.source-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .15rem; }
+.source-tabs .tab-btn { padding-inline: .15rem; }
+.local-book { gap: .6rem; }
+.local-book .row-between h1 { flex: 1; min-width: 0; margin: 0; font-size: clamp(1.25rem, 4vw, 1.7rem); line-height: 1.3; }
+.local-book progress { width: 100%; height: .4rem; accent-color: var(--accent); }
+.book-nav, .book-nav form { display: flex; align-items: center; justify-content: space-between; gap: .35rem; }
+.book-nav form { font-size: .9rem; font-variant-numeric: tabular-nums; }
+.book-nav input { width: 4.4rem; min-height: 44px; text-align: center; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: .75rem; }
+.local-book .book-nav button { padding-inline: .5rem; }
+.local-book .book-nav > button { font-size: 1.35rem; line-height: 1; }
+.local-book .doc-controls { border-top: none; border-radius: 20px 20px 0 0; }
+.local-book .doc-scroll { max-height: 62dvh; overscroll-behavior-inline: contain; }
+.local-book .doc-help { padding: .8rem; }
+.local-book .doc-help .row-between { gap: .45rem; flex-wrap: wrap; }
+.local-book .doc-help select { max-width: 9rem; }
+.local-book .doc-help p { margin: .6rem 0; }
+.local-book .doc-help small { font-size: .82rem; }
+.local-book .react-pdf__Page { width: fit-content; margin: auto; }
+.local-book .doc-view .doc-controls button { padding-inline: .4rem; }

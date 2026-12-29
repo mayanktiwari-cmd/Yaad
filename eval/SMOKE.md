@@ -79,3 +79,14 @@ Real models and sample text on a local production build unless noted.
 ## Outstanding checks
 
 Repeat the full flow with a real account and a physical microphone. Call the live tutor with a real agent. Verify Google redirects, email delivery, private S3 access, mobile Safari, installed voices, answer accuracy and search relevance with fresh results, and all fifteen applied migrations. Run the human-labelled evaluation before reporting quality scores. See [the data format](data/README.md).
+
+## Full PDF books · 29 December
+
+A production build on localhost opened an invented 240-page, 15,522,701-byte PDF in Chrome. The fixture interleaved each page dictionary with an uncompressed content stream. It included an image-only test page. The test instrumented File.slice and watched outgoing requests.
+
+- Opening the book initially read the full file because large byte ranges overlapped the page index. With 8 KiB ranges, the sum of file slices at opening was 2,136,973 bytes, including bookmark samples. This measures requested file bytes for one layout. It does not measure RAM or predict every PDF.
+- Browsing, jumping to page 175, changing zoom, switching to Text and reopening the same file sent no page content. Saving that page sent only its title, language, single-page text and metadata. The adjacent page marker was absent. Reopening a studied page reused its reading. Highlighting another page saved a sticky note.
+- Scanning page 199 sent one JPEG to a simulated OCR endpoint. A disposable local PostgreSQL database stored the resulting text. Deleting data removed the local bookmarks. A malformed PDF showed a readable error.
+- Chrome checked 320, 390 and 1440 px layouts for the book. The existing upload, camera, chat, language and responsive checks passed with simulated providers. Phone hardware and very large PDFs remain device-dependent.
+
+Before this release the deployed preview failed to obtain a signed live call address. Normal speech worked. A separate voice workspace secret now gates the call control. A successful real call and transcript handoff still need verification after deployment.

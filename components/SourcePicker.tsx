@@ -1,17 +1,21 @@
 "use client";
 
-import { switchTab } from "./tabKeys";
-
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { switchTab } from "./tabKeys";
 import { PhotoPicker } from "./PhotoPicker";
 import { PageReader } from "./PageReader";
 import type { Language } from "@/lib/languages";
 
-type SourceTab = "photo" | "pdf" | "arxiv";
+const LocalBook = dynamic(() => import("./LocalBook"), { ssr: false, loading: () => <p>Opening book…</p> });
 
-export function SourcePicker({ initial = "photo" }: { initial?: SourceTab }) {
+type SourceTab = "book" | "photo" | "pdf" | "arxiv";
+
+export function SourcePicker({ initial, title, hint }: { initial: SourceTab; title: string; hint: string }) {
   const router = useRouter();
+  const chooser = useRef<HTMLInputElement>(null);
+  const [book, setBook] = useState<File>();
   const [tab, setTab] = useState<SourceTab>(initial);
   const [uploadNumber, setUploadNumber] = useState(0);
   const [pdfFile, setPdfFile] = useState<File | null>(null);
@@ -33,13 +37,14 @@ export function SourcePicker({ initial = "photo" }: { initial?: SourceTab }) {
       setPdfFile(null);
       return;
     }
-    if (file.type !== "application/pdf") {
+    setPdfFile(null);
+    if (file.type !== "application/pdf" && !/\.pdf$/i.test(file.name)) {
       setPdfError("Please choose a PDF file.");
       e.target.value = "";
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setPdfError("PDF is too large (max 5 MB, 10 pages).");
+    if (tab === "book" || file.size > 5 * 1024 * 1024) {
+      setBook(file);
       e.target.value = "";
       return;
     }
@@ -87,14 +92,19 @@ export function SourcePicker({ initial = "photo" }: { initial?: SourceTab }) {
     }
   }
 
-  return (
+  if (book) return <LocalBook file={book} close={() => setBook(undefined)} />;
+
+  return <>
+    <h1 className="page-title">{title}</h1>
+    <p className="tagline">{hint}</p>
     <div className="stack">
-      <div className="tabs" role="tablist" onKeyDown={switchTab} aria-label="Material source">
+      <div className="tabs source-tabs" role="tablist" onKeyDown={switchTab} aria-label="Material source">
         {(
           [
+            ["book", "Book"],
             ["photo", "Photo"],
             ["pdf", "PDF"],
-            ["arxiv", "arXiv paper"],
+            ["arxiv", "arXiv"],
           ] as const
         ).map(([key, label]) => (
           <button
@@ -111,12 +121,21 @@ export function SourcePicker({ initial = "photo" }: { initial?: SourceTab }) {
         ))}
       </div>
 
+      {tab === "book" && <section className="card stack">
+        <h2 className="result-title">Read a full PDF book</h2>
+        <p>Open it from your device, even over 5 MB. Yaad loads pages as you go. The full book stays on your device.</p>
+        <button className="action-btn" onClick={() => chooser.current?.click()}>Open PDF book</button>
+        <input ref={chooser} type="file" id="book-upload" className="file-input" accept=".pdf,application/pdf" onChange={handlePdfChange} />
+        <small>Choose the same file again in this browser to resume. Listen sends page text to Sarvam. Study saves one page at a time.</small>
+        {pdfError && <p className="error" role="alert">{pdfError}</p>}
+      </section>}
+
       {tab === "photo" && <PhotoPicker />}
 
       {tab === "pdf" && (
         <section className="card" aria-label="Upload a PDF">
           <label className="file-label" htmlFor="pdf-upload">
-            {pdfFile ? `Selected: ${pdfFile.name}` : "Choose a PDF (max 10 pages, 5 MB)"}
+            {pdfFile ? `Selected: ${pdfFile.name}` : "Choose a PDF"}
           </label>
           <input
             id="pdf-upload"
@@ -127,8 +146,14 @@ export function SourcePicker({ initial = "photo" }: { initial?: SourceTab }) {
             disabled={pdfReading}
           />
           <p className="hint">
-            Reading sends your PDF to Sarvam and saves the text. With storage connected, your library keeps a private copy.
+            Send up to 10 pages and 5 MB to Sarvam for a full summary. Larger files open on this device as books.
           </p>
+          <button className="secondary-btn" disabled={pdfReading} onClick={() => {
+            if (pdfFile) { setBook(pdfFile); setPdfFile(null); }
+            else setTab("book");
+          }}>
+            {pdfFile ? "Read as a book instead" : "Over 10 pages? Open a book"}
+          </button>
           {pdfError && (
             <p className="error" role="alert">
               {pdfError}
@@ -194,5 +219,5 @@ export function SourcePicker({ initial = "photo" }: { initial?: SourceTab }) {
         </p>
       )}
     </div>
-  );
+  </>;
 }

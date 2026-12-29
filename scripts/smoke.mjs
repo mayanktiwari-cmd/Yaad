@@ -14,14 +14,16 @@ async function probe(path, key) {
     assert.match(response.headers.get("content-type") ?? "", /application\/json/);
     assert.match(response.headers.get("cache-control") ?? "", /no-store/);
     const data = await response.json();
-    assert.ok(Array.isArray(data[key]) && data[key].length === 0, "Expected empty guest " + path);
+    if (key === "lesson") assert.equal(data.lesson, null, "A fresh guest should have no saved lesson.");
+    else assert.ok(Array.isArray(data[key]) && data[key].length === 0, "Expected empty guest " + path);
   } else {
-    assert.match(await response.text(), /Yaad/);
+    assert.match(await response.text(), path === "/read?mode=book" ? /Open PDF book/ : /Yaad/);
   }
   return Math.round(performance.now() - start);
 }
-for (const path of ["/", "/login", "/learn", "/read"]) console.info(path, await probe(path), "ms");
+for (const path of ["/", "/login", "/learn", "/read", "/read?mode=book"]) console.info(path, await probe(path), "ms");
 const requests = [["/api/notes","notes"], ["/api/positions","readings"], ["/api/materials","materials"]];
 const times = await Promise.all([...requests, ...requests].map(([path,key]) => probe(path,key)));
 console.info("Six independent guest reads passed. Slowest request", Math.max(...times), "ms");
 console.info("Memory challenge queue", await probe("/api/revise?view=memory", "items"), "ms");
+console.info("Private lesson storage", await probe("/api/learn/latest", "lesson"), "ms");

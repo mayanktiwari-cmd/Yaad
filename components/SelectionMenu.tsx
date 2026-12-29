@@ -14,7 +14,7 @@ import type { Language } from "@/lib/languages";
 type Clip = { text: string; x: number; y: number; source: boolean };
 
 export function SelectionMenu({ materialId, language, onAsk }: {
-  materialId: string;
+  materialId: string | null;
   language: Language;
   onAsk: (text: string) => void;
 }) {
@@ -115,7 +115,7 @@ export function SelectionMenu({ materialId, language, onAsk }: {
           setClip(null);
           window.getSelection()?.removeAllRanges();
           onAsk(clip.text);
-        }}>Ask</button>}
+        }}>{materialId ? "Ask" : "Save page and ask"}</button>}
       </div>
       {!target && !flashcard(clip.text) && <small>Select a phrase of 4–160 characters with at least two words for a flashcard.</small>}
       {clip.source && !long && clip.text.length > 3000 && <p>Choose up to 3,000 characters to ask a question.</p>}
