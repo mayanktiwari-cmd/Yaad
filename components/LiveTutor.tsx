@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { ConversationAgent } from "@yaad/sarvam-browser";
+import { callMessage, liveFailure } from "@/lib/live-errors";
 import { noteRequest } from "@/lib/note-request";
 import type { VoiceAgent } from "@/lib/sarvam/voice-agent";
 import { usePlayback } from "./SpeechPlayer";
@@ -23,7 +24,7 @@ export function LiveTutor({ materialId, disabled, onBusy, onDone }: {
   const [state, setState] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
   const [error, setError] = useState("");
-  const call = useRef<{ agent: ConversationAgent; finish: () => void } | null>(null);
+  const call = useRef<{ agent?: ConversationAgent; finish: (discard?: boolean) => void } | null>(null);
   const timer = useRef<number>(0);
 
   useEffect(() => {
@@ -35,8 +36,9 @@ export function LiveTutor({ materialId, disabled, onBusy, onDone }: {
       });
     return () => {
       controller.abort();
-      window.clearTimeout(timer.current);
-      void call.current?.agent.stop().catch(() => undefined);
+      const active = call.current;
+      active?.finish(true);
+      void active?.agent?.stop().catch(() => console.warn("Live audio cleanup failed."));
     };
   }, [materialId]);
 
@@ -44,10 +46,11 @@ export function LiveTutor({ materialId, disabled, onBusy, onDone }: {
   function end() {
     const active = call.current;
     active?.finish();
-    void active?.agent.stop().catch(() => undefined);
+    void active?.agent?.stop().catch(() => console.warn("Live audio cleanup failed."));
   }
 
   async function start({ agent, variables }: { agent: VoiceAgent; variables?: Record<string, string> }) {
+    if (call.current) return;
     setError("");
     setTurns([]);
     setState("connecting");
@@ -55,17 +58,25 @@ export function LiveTutor({ materialId, disabled, onBusy, onDone }: {
     stopPlayback();
     const heard: Turn[] = [];
     let finished = false;
-    const finish = () => {
+    const finish = (discard = false) => {
       if (finished) return;
       finished = true;
       window.clearTimeout(timer.current);
       call.current = null;
+      if (discard) return;
       setState("");
       onBusy(false);
       onDone(heard.filter(({ mine }) => mine).map(({ text }) => text).join(" "));
     };
+    call.current = { finish };
+    const disconnected = () => {
+      if (finished) return;
+      setError(liveFailure("connection").error);
+      end();
+    };
     try {
       const { BrowserAudioInterface, ConversationAgent, InteractionType } = await import("@yaad/sarvam-browser");
+      if (finished) return;
       const live = new ConversationAgent({
         apiKey: "", baseUrl: "/api/live/",
         audioInterface: new BrowserAudioInterface(),
@@ -81,21 +92,23 @@ export function LiveTutor({ materialId, disabled, onBusy, onDone }: {
           heard.push({ mine: String(role) === "user", text: content.trim() });
           setTurns([...heard]);
         },
-        endCallback: async () => finish(),
+        telemetryCallback: ({ name }) => {
+          if (name === "ws_disconnected") disconnected();
+        },
+        endCallback: async () => { if (!finished) end(); },
       });
       call.current = { agent: live, finish };
       await live.start();
+      // The SDK can finish fetching its address after the user pressed End.
+      if (finished) return await live.stop();
       const connected = await live.waitForConnect(10);
       if (finished) return;
-      if (!connected) throw new Error("No connection");
+      if (!connected) return disconnected();
       timer.current = window.setTimeout(end, CALL_LIMIT_MS);
     } catch (err) {
       if (finished) return;
       end();
-      finish();
-      setError(err instanceof DOMException && err.name === "NotAllowedError"
-        ? "Allow microphone access in your browser, then try again."
-        : "Couldn’t start the live tutor. You can still speak or type your explanation.");
+      setError(callMessage(err));
     }
   }
 

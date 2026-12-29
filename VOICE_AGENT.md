@@ -57,13 +57,13 @@ Do not paste the snippet into the site. Its `api-key` attribute would show your 
 
 ## 3. Save them and deploy
 
-Use the API key for the agent’s workspace from **Deploy with Code** or the workspace’s API Keys page. Set it as a separate server secret. Keep the existing study key unchanged. Never share the code snippet or the key in chat. Leaving this value unset disables live calls while Speak still works.
+In the same workspace as the committed agent, open [Voice Agents → Settings → API Key](https://docs.sarvam.ai/voice-agents/settings/api-key). Create a key there if you need one. Set it as a separate server secret. Keep the existing study key unchanged. Never share the code snippet or the key in chat. Leaving this value unset disables live calls while Speak still works.
 
 ```sh
 aws amplifygen3 var set SARVAM_AGENT_API_KEY --secret --scope ALL --env preview --region ap-south-1
 ```
 
-For a failed call, check the server log entry for `live tutor access`. A 401 or 403 means to check key access to this workspace. For 404, check all three IDs and the committed version. See the [browser SDK](https://docs.sarvam.ai/voice-agents/deploy/sdks/web) and [workspace guide](https://docs.sarvam.ai/api/platform/create-a-workspace).
+The [web SDK](https://docs.sarvam.ai/voice-agents/deploy/sdks/web) uses the latest committed version. A successful dashboard test alone doesn't verify the key or the committed version.
 
 Paste each ID at the hidden prompt, then deploy as in [ACCOUNTS.md](ACCOUNTS.md#4-deploy-with-google-every-time).
 
@@ -81,7 +81,18 @@ aws amplifygen3 var set SARVAM_AGENT_APP_ID --secret --scope ALL --env preview -
 
 ## 4. Check it
 
-Open a reading, choose **Start practice**, then **Start call**. Explain one idea, tap **End call** and confirm that your words appear in the answer box. Choose **Check explanation**. If the call does not start, check that the agent has a committed version and that the ids match.
+Open a reading, choose **Start practice**, then **Start call**. Explain one idea, tap **End call** and confirm that your words appear in the answer box. Choose **Check explanation**. Try a title different from the test default. Check that Yaad asks about the current reading.
+
+If the call fails, check the message under **Start call**. No log access is required.
+
+| Displayed code | Next check |
+| --- | --- |
+| 401 | Replace only the Voice Agents key with a valid key for this workspace. |
+| 402 | Check the workspace balance and billing status. |
+| 403 | Confirm the key has access to this workspace and agent. Ask Sarvam support about access if it persists. |
+| 404 | Compare all three IDs with Deploy with Code and commit a version. |
+
+A daily limit, a busy provider, a timeout and a dropped connection each have separate messages. Keep using **Speak** or type while live tutoring is unavailable.
 
 ## Browser SDK maintenance
 

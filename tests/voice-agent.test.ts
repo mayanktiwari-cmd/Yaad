@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { callMessage, liveFailure, providerFailure } from "../lib/live-errors";
 import { openCall, voiceAgent } from "../lib/sarvam/voice-agent";
 import { offline } from "./sarvam-mock";
 
@@ -34,4 +35,19 @@ test("a call uses our agent, keeps the key on the server and accepts only Sarvam
     await assert.rejects(openCall(agent), /unexpected response/);
   }
   assert.ok(calls.mock.callCount() > 1);
+});
+
+test("live tutor distinguishes API access, billing, agent visibility and temporary failures", () => {
+  for (const [status, hint] of [
+    [401, /key \(401\)/], [402, /payment.*402/], [403, /permissions/],
+    [404, /commit a version/], [429, /too many calls/], [504, /too long/],
+  ] as const) {
+    const body = providerFailure(status);
+    const error = Object.assign(new Error("Server error: " + JSON.stringify(body)), { statusCode: 502 });
+    assert.match(callMessage(error), hint);
+  }
+  assert.match(callMessage(new Error(JSON.stringify(liveFailure("limit")))), /tomorrow/);
+  assert.match(callMessage(new DOMException("private", "NotAllowedError")), /Allow microphone/);
+  assert.match(callMessage(Object.assign(new Error("private"), { statusCode: 401 })), /session expired/);
+  assert.doesNotMatch(callMessage(new Error('{"code":"voice_unknown","error":"private"}')), /private/);
 });

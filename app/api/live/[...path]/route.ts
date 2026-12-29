@@ -1,5 +1,5 @@
 import { SarvamError } from "@/lib/sarvam/client";
-import { studyFailure } from "@/lib/sarvam/failure";
+import { liveFailure, providerFailure } from "@/lib/live-errors";
 import { openCall, voiceAgent } from "@/lib/sarvam/voice-agent";
 import { reportFailure } from "@/lib/server-failure";
 import { checkAndRecordUsage, UsageCapError } from "@/lib/usage-db";
@@ -12,17 +12,20 @@ export async function GET(request: Request) {
   if (!auth.ok) return auth.response;
   const reply = (data: object, status = 200) => jsonWithVisitor(data, status, auth.session);
   const agent = voiceAgent();
-  if (!agent) return reply({ error: "Live tutor isn’t set up." }, 503);
+  if (!agent) return reply(liveFailure("settings"), 503);
   try {
     await checkAndRecordUsage(auth.session.visitorId, "live_call");
     return reply(await openCall(agent));
   } catch (err) {
-    if (err instanceof UsageCapError) return reply({ error: err.message }, 429);
-    if (err instanceof SarvamError && [401, 403, 404].includes(err.status)) {
-      const error = reportFailure("live tutor access", err, "Live calls are unavailable. Use Speak or type below.");
-      return reply({ error }, 403);
+    if (err instanceof UsageCapError) return reply(liveFailure("limit"), 429);
+    if (err instanceof SarvamError) {
+      const failure = providerFailure(err.status);
+      reportFailure("live tutor access", err, failure.error);
+      // Keep upstream authentication separate from the student's own session.
+      return reply(failure, err.status === 429 ? 429 : 502);
     }
-    if (err instanceof SarvamError) return reply(studyFailure("live tutor", err), 502);
-    return reply({ error: reportFailure("live tutor", err, "Live tutor unavailable.") }, 500);
+    const failure = liveFailure("unavailable");
+    reportFailure("live tutor", err, failure.error);
+    return reply(failure, 500);
   }
 }
